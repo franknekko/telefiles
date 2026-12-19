@@ -8,17 +8,24 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
 import androidx.core.content.pm.PackageInfoCompat
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.withContext
+import org.json.JSONArray
+import java.io.File
+import java.net.HttpURLConnection
+import java.net.URL
 
 /**
- * Updates without a store: new versions are posted as APK into the public channel @telefiles_updates, with
- * "versionCode: N" in the caption. The app reads that channel (without joining it), offers a newer one,
+ * Updates without a store: every Android version is a release "android-<versionCode>" with the APK on GitHub
+ * (franknekko/telefiles). The app asks GitHub for the newest one, offers it if it is newer than itself,
  * downloads it and hands it to Android's installer – one tap to install, as Android requires for apps outside a store.
  */
 object Updater {
-    const val CHANNEL = "telefiles_updates"
+    const val REPO = "franknekko/telefiles"
+    /** The old Telegram update channel (no longer read): still kept out of the folder list. */
     const val TITLE = "Telefiles Updates"
-    data class Upd(val code: Long, val fileId: Long, val size: Long, val note: String)
+    data class Upd(val code: Long, val url: String, val size: Long, val note: String)
 
     var available by mutableStateOf<Upd?>(null)
     var progress by mutableStateOf(-1f) // -1: not downloading
@@ -31,25 +38,23 @@ object Updater {
     suspend fun check(ctx: Context, force: Boolean = false) {
         if (checked && !force) return
         checked = true
-        val chat = TdClient.call(req("@type" to "searchPublicChat", "username" to CHANNEL))
-        if (chat.type != "chat") return
-        val id = chat.i("id")
-        var msgs = emptyList<J>()
-        for (n in 0 until 3) { // the first call on a channel you are not in often returns only a part
-            msgs = TdClient.call(req("@type" to "getChatHistory", "chat_id" to id, "from_message_id" to 0, "offset" to 0, "limit" to 20, "only_local" to false)).a("messages")
-            if (msgs.size > 1) break
-            delay(400)
-        }
-        val best = msgs.mapNotNull { m ->
-            val c = m.d("content") ?: return@mapNotNull null
-            if (c.type != "messageDocument") return@mapNotNull null
-            val doc = c.d("document") ?: return@mapNotNull null
-            if (!(doc.s("file_name") ?: "").endsWith(".apk", true)) return@mapNotNull null
-            val text = c.d("caption")?.s("text") ?: ""
-            val code = Regex("""versionCode:\s*(\d+)""").find(text)?.groupValues?.get(1)?.toLongOrNull() ?: return@mapNotNull null
-            val f = doc.d("document") ?: return@mapNotNull null
-            Upd(code, f.i("id"), f.i("size"), text.lines().filterNot { it.contains("versionCode:") }.joinToString("\n").trim())
-        }.maxByOrNull { it.code } ?: return
+        val best = withContext(Dispatchers.IO) {
+            val c = URL("https://api.github.com/repos/$REPO/releases?per_page=20").openConnection() as HttpURLConnection
+            c.setRequestProperty("Accept", "application/vnd.github+json")
+            c.connectTimeout = 15_000; c.readTimeout = 15_000
+            try {
+                if (c.responseCode != 200) return@withContext null
+                val arr = JSONArray(c.inputStream.bufferedReader().readText())
+                (0 until arr.length()).mapNotNull { i ->
+                    val r = arr.getJSONObject(i)
+                    if (r.optBoolean("draft") || r.optBoolean("prerelease")) return@mapNotNull null
+                    val code = Regex("""^android-(\d+)$""").find(r.optString("tag_name"))?.groupValues?.get(1)?.toLongOrNull() ?: return@mapNotNull null
+                    val assets = r.optJSONArray("assets") ?: return@mapNotNull null
+                    val apk = (0 until assets.length()).map { assets.getJSONObject(it) }.firstOrNull { it.optString("name").endsWith(".apk", true) } ?: return@mapNotNull null
+                    Upd(code, apk.optString("browser_download_url"), apk.optLong("size"), r.optString("body").trim())
+                }.maxByOrNull { it.code }
+            } finally { c.disconnect() }
+        } ?: return
         val skipped = ctx.getSharedPreferences("update", Context.MODE_PRIVATE).getLong("skip", 0)
         if (best.code > own(ctx) && (force || best.code != skipped)) available = best
     }
@@ -59,26 +64,31 @@ object Updater {
         available = null
     }
 
-    /** Downloads the APK (with progress) and opens Android's installer. */
+    /** Downloads the APK from GitHub (with progress) and opens Android's installer. */
     suspend fun install(ctx: Context) {
         val u = available ?: return
         error = null
         progress = 0f
-        TdClient.send(req("@type" to "downloadFile", "file_id" to u.fileId, "priority" to 32, "offset" to 0, "limit" to 0, "synchronous" to false))
-        while (true) {
-            val f = TdClient.call(req("@type" to "getFile", "file_id" to u.fileId))
-            val local = f.d("local")
-            if (f.type != "file" || local == null) { error = "Download fehlgeschlagen."; progress = -1f; return }
-            if (local.b("is_downloading_completed")) {
-                progress = -1f
-                available = null
-                openFile(ctx, local.s("path") ?: return, "application/vnd.android.package-archive")
-                return
-            }
-            if (!local.b("is_downloading_active") && local.i("downloaded_size") == 0L && progress > 0f) { error = "Download unterbrochen."; progress = -1f; return }
-            progress = if (u.size > 0) local.i("downloaded_size").toFloat() / u.size else 0f
-            delay(400)
+        val dir = File(ctx.cacheDir, "update").apply { mkdirs(); listFiles()?.forEach { it.delete() } }
+        val out = File(dir, "Telefiles-${u.code}.apk")
+        val ok = withContext(Dispatchers.IO) {
+            val c = URL(u.url).openConnection() as HttpURLConnection // GitHub redirects to its file server; followed automatically (both https)
+            c.connectTimeout = 20_000; c.readTimeout = 30_000
+            try {
+                if (c.responseCode != 200) return@withContext false
+                val total = c.contentLengthLong.takeIf { it > 0 } ?: u.size
+                var done = 0L
+                c.inputStream.use { inp -> out.outputStream().use { o ->
+                    val buf = ByteArray(64 * 1024)
+                    while (true) { val n = inp.read(buf); if (n < 0) break; o.write(buf, 0, n); done += n; if (total > 0) progress = done.toFloat() / total }
+                } }
+                total <= 0 || done == total
+            } finally { c.disconnect() }
         }
+        progress = -1f
+        if (!ok) { out.delete(); error = "Download fehlgeschlagen. Bitte später nochmal versuchen."; return }
+        available = null
+        openFile(ctx, out.path, "application/vnd.android.package-archive")
     }
 }
 
