@@ -1,0 +1,49 @@
+<!doctype html><html><head><meta charset="utf-8"><link rel="stylesheet" href="style.css"><script src="base.js"></script>
+<style>
+  .phone { position: absolute; top: 70px; width: 390px; height: 840px; border-radius: 56px; background: #111; padding: 12px; box-shadow: 0 40px 80px -20px rgb(16 24 40 / .4); }
+  .scr { width: 100%; height: 100%; border-radius: 45px; background: #fafafa; overflow: hidden; position: relative; }
+  .notch { position: absolute; left: 50%; top: 12px; width: 110px; height: 30px; background: #111; border-radius: 20px; transform: translateX(-50%); z-index: 9; }
+  .status { height: 52px; display: flex; justify-content: space-between; align-items: flex-end; padding: 0 30px 6px; font-size: 14px; font-weight: 600; }
+  .hd { display: flex; justify-content: space-between; align-items: center; padding: 8px 18px 4px; }
+  .hd h2 { font-size: 24px; letter-spacing: -.02em; }
+  .hd .icons { display: flex; gap: 14px; color: #414651; }
+  .srt { display: flex; justify-content: space-between; align-items: center; padding: 6px 18px 8px; font-size: 13px; color: #535862; }
+  .list { padding: 0 8px; }
+  .list .row { background: #fff; margin-bottom: 6px; box-shadow: 0 0 0 1px #eef0f2; padding: 10px 12px; }
+  .dock { position: absolute; left: 12px; right: 12px; bottom: 18px; display: flex; gap: 8px; }
+  .dock > div { height: 56px; border-radius: 999px; background: rgb(255 255 255 / .92); box-shadow: 0 8px 24px rgb(16 24 40 / .14), 0 0 0 1px #e9eaeb; display: flex; align-items: center; padding: 0 8px; gap: 4px; font-size: 13px; font-weight: 600; }
+  .dock .l { flex: 1.4; } .dock .r { flex: 1; justify-content: space-around; color: #717680; }
+  .dock .tab { background: #181d27; color: #fff; padding: 8px 14px; border-radius: 999px; display: flex; align-items: center; gap: 6px; }
+  .fab { position: absolute; right: 18px; bottom: 92px; width: 58px; height: 58px; border-radius: 50%; background: #181d27; color: #fff; display: grid; place-items: center; box-shadow: 0 10px 20px rgb(0 0 0 / .25); }
+  .feed .card { background: #fff; margin: 0 10px 12px; border-radius: 18px; box-shadow: 0 0 0 1px #eef0f2; overflow: hidden; }
+  .feed .who { display: flex; gap: 10px; align-items: center; padding: 12px 14px 8px; font-size: 13px; }
+  .av { width: 34px; height: 34px; border-radius: 50%; display: grid; place-items: center; color: #fff; font-weight: 700; font-size: 13px; flex: none; }
+  .feed p { padding: 0 14px 12px; font-size: 14px; line-height: 1.45; color: #414651; }
+  .feed .pic { height: 190px; margin-bottom: 12px; }
+  .chat .row { background: transparent; box-shadow: none; padding: 9px 12px; margin: 0; }
+  .badge { background: #2aabee; color: #fff; font-size: 11px; font-weight: 700; padding: 1px 7px; border-radius: 999px; }
+  .player { position: absolute; left: 10px; right: 10px; bottom: 90px; background: #181d27; color: #fff; border-radius: 18px; padding: 10px 12px; display: flex; gap: 10px; align-items: center; }
+  .wave { flex: 1; display: flex; gap: 2px; align-items: center; height: 26px; }
+  .wave i { flex: 1; border-radius: 2px; background: #fff; display: block; }
+</style></head><body>
+<div class="phone" style="left:160px"><div class="scr" id="a"></div><div class="notch"></div></div>
+<div class="phone" style="left:605px;top:40px"><div class="scr" id="b"></div><div class="notch"></div></div>
+<div class="phone" style="left:1050px"><div class="scr" id="c"></div><div class="notch"></div></div>
+<script>
+const status = '<div class="status"><span>9:41</span><span style="display:flex;gap:6px;align-items:center"><svg width="18" height="12" viewBox="0 0 18 12"><rect x="0" y="8" width="3" height="4" rx="1"/><rect x="5" y="5" width="3" height="7" rx="1"/><rect x="10" y="2" width="3" height="10" rx="1"/><rect x="15" y="0" width="3" height="12" rx="1"/></svg><svg width="26" height="13" viewBox="0 0 26 13"><rect x=".5" y=".5" width="22" height="12" rx="3.5" fill="none" stroke="#181d27" opacity=".4"/><rect x="2" y="2" width="17" height="9" rx="2"/><rect x="24" y="4" width="1.6" height="5" rx=".8" opacity=".4"/></svg></span></div>'
+const dock = (left, active) => `<div class="dock"><div class="l"><span class="tab">${folder('#2aabee', 20)} ${left}</span></div><div class="r"><span style="${active === 'files' ? 'color:#181d27' : ''}">${folder('#9b7bf2', 22)}</span><span style="${active === 'chats' ? 'color:#181d27' : ''}">💬</span><span style="${active === 'feed' ? 'color:#181d27' : ''}">📰</span></div></div>`
+document.getElementById('a').innerHTML = status + `<div class="hd"><h2>Meine Dateien</h2><div class="icons">${ic.search}${ic.menu}</div></div>
+<div class="srt"><span>Datum ↓</span><span style="display:flex;gap:12px">${ic.filter}${ic.list}</span></div>
+<div class="list">${[['Fotos', '#2aabee', '3 Unterordner'], ['Projekte', '#f4a259', '5 Unterordner'], ['Musik', '#9b7bf2', '1.204 Dateien'], ['Uni', '#8bc48a', '2 Unterordner']].map(([t, c, s]) => `<div class="row">${folder(c, 38)}<div class="mid"><span class="t">${t}</span><span class="s">Ordner · ${s}</span></div></div>`).join('')}
+${[['Urlaub Kreta 2026.mp4', 'mp4', '2,3 GB'], ['Mixdown v3.wav', 'wav', '84,2 MB'], ['Steuererklärung.pdf', 'pdf', '1,9 MB']].map(([t, e, s]) => `<div class="row">${fileIcon(e, 38)}<div class="mid"><span class="t">${t}</span><span class="s">${KIND[e][0]} · ${s}</span></div></div>`).join('')}</div>
+<div class="fab">${ic.plus}</div>` + dock('Meine Dateien', 'files')
+document.getElementById('b').innerHTML = status + `<div class="hd"><h2>Kanäle</h2><div class="icons">${ic.search}</div></div>
+<div class="srt"><span><b style="color:#181d27">12 neue Posts</b> in 4 Kanälen</span></div>
+<div class="feed">
+  <div class="card"><div class="who"><span class="av" style="background:#f79009">S</span><div><b>Synth Weekly</b><div style="color:#717680;font-size:12px">vor 12 Min.</div></div></div><div class="pic" style="background:radial-gradient(circle at 70% 30%,#ffd29d,transparent 50%),linear-gradient(135deg,#3a1c71,#d76d77 60%,#ffaf7b)"></div><p><b>Neuer Analog-Synth vorgestellt.</b> Vier Stimmen, echte Filter und ein Sequencer, der sich anfühlt wie ein Instrument.</p></div>
+  <div class="card"><div class="who"><span class="av" style="background:#16b364">D</span><div><b>Design Daily</b><div style="color:#717680;font-size:12px">vor 1 Std.</div></div></div><p>10 Fonts, die 2027 überall sein werden – mit Download-Links und Beispielen.</p></div>
+</div>` + dock('Projekte', 'feed')
+document.getElementById('c').innerHTML = status + `<div class="hd"><h2>Chats</h2><div class="icons">${ic.search}</div></div>
+<div class="chat list" style="padding-top:6px">${[['Lena', '#e5737d', 'Hast du die Fotos schon hochgeladen?', '2'], ['Band 🎸', '#7a5af8', 'Max: Mixdown v3 klingt super!', '5'], ['Mama', '#16b364', 'Sprachnachricht · 0:42', ''], ['Uni Gruppe', '#0ba5ec', 'Skript Kapitel 4.pdf', ''], ['Jonas', '#f79009', 'Bis morgen 👋', ''], ['Notizen', '#535862', 'Einkauf: Milch, Kaffee', '']].map(([n, c, m, u]) => `<div class="row"><span class="av" style="background:${c};width:46px;height:46px">${n[0]}</span><div class="mid"><span class="t">${n}</span><span class="s" style="white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${m}</span></div>${u ? `<span class="badge">${u}</span>` : ''}</div>`).join('')}</div>
+<div class="player">${fileIcon('mp3', 32)}<div style="flex:none;font-size:12px;line-height:1.3"><b>Podcast #48</b><br><span style="opacity:.6">12:31 / 48:10</span></div><div class="wave">${Array.from({ length: 34 }, (_, i) => `<i style="height:${6 + Math.abs(Math.sin(i * 1.7) * 18 + Math.cos(i * .6) * 4)}px;opacity:${i < 10 ? 1 : .35}"></i>`).join('')}</div>${ic.pause}</div>` + dock('Musik', 'chats')
+</script></body></html>

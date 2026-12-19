@@ -1,0 +1,36 @@
+<!doctype html><html><head><meta charset="utf-8"><link rel="stylesheet" href="style.css"><script src="base.js"></script>
+<style>
+  body { background: radial-gradient(1100px 700px at 15% 10%, #1b2b45 0, transparent 60%), radial-gradient(900px 700px at 90% 90%, #3a2230 0, transparent 60%), #0b0d12; }
+  .win { left: 110px; top: 175px; width: 1380px; height: 650px; background: #0c0e12; color: #f7f7f7; box-shadow: 0 40px 80px -20px rgb(0 0 0 / .6), 0 0 0 1px #22262f; }
+  .vh { height: 58px; display: flex; align-items: center; gap: 16px; padding: 0 22px; border-bottom: 1px solid #22262f; font-weight: 600; font-size: 15px; color: #cecfd2; }
+  .vh .sp { flex: 1; }
+  .page { display: grid; grid-template-columns: 1fr 470px; gap: 44px; padding: 44px 90px; }
+  h1 { font-size: 44px; line-height: 1.1; letter-spacing: -.03em; grid-column: 1 / -1; margin-bottom: 4px; }
+  .txt p { font-size: 17px; line-height: 1.65; color: #cecfd2; margin-bottom: 16px; }
+  .txt b { color: #fff; }
+  .vid { border-radius: 18px; height: 300px; position: relative; overflow: hidden; background: radial-gradient(circle at 75% 25%, #ffd29d 0, transparent 35%), linear-gradient(140deg, #0f2027, #203a43 45%, #2c5364); box-shadow: 0 20px 40px rgb(0 0 0 / .4); }
+  .vid .hill { position: absolute; left: -10%; right: -10%; bottom: -40px; height: 170px; border-radius: 50% 50% 0 0; background: linear-gradient(#11303d, #07141a); }
+  .vid .hill2 { position: absolute; left: 30%; right: -30%; bottom: -70px; height: 190px; border-radius: 50% 50% 0 0; background: linear-gradient(#0b2530, #040c10); }
+  .playc { position: absolute; inset: 0; margin: auto; width: 70px; height: 70px; border-radius: 50%; background: rgb(0 0 0 / .5); color: #fff; display: grid; place-items: center; backdrop-filter: blur(6px); }
+  .dur { position: absolute; right: 12px; bottom: 12px; background: rgb(0 0 0 / .6); color: #fff; font-size: 12px; padding: 2px 8px; border-radius: 7px; }
+  .meta { margin-top: 14px; font-size: 13px; color: #94979c; display: flex; gap: 14px; }
+  .tags span { display: inline-block; font-size: 13px; padding: 4px 11px; border-radius: 999px; background: #22262f; color: #cecfd2; margin: 0 6px 6px 0; }
+</style></head><body>
+<div class="win">
+  <div class="vh">${'' /* placeholder replaced by script */}</div>
+  <div class="page">
+    <h1>Unser neues Studio-Setup – alles, was wir 2026 gelernt haben</h1>
+    <div class="txt">
+      <p><b>Ein Jahr, drei Umzüge und unzählige Kabel später</b> steht endlich ein Studio, in dem Aufnahmen einfach Spaß machen. Hier ist alles, was wir unterwegs gelernt haben.</p>
+      <p>Das Wichtigste zuerst: Akustik schlägt Ausrüstung. Zwei Absorber hinter dem Sprecher und ein dicker Teppich haben mehr gebracht als das teure Mikrofon.</p>
+      <p>Alle Rohaufnahmen landen direkt in Telegram – sortiert in Ordnern, auf jedem Gerät sofort da, ohne Speicherlimit.</p>
+      <div class="tags" style="margin-top:20px"><span>#studio</span><span>#podcast</span><span>#setup</span></div>
+    </div>
+    <div><div class="vid"><div class="hill"></div><div class="hill2"></div><span class="playc"></span><span class="dur">4:32</span></div>
+      <div class="meta"><span>Studio-Tour.mp4</span><span>·</span><span>486 MB</span><span>·</span><span>streamt sofort</span></div></div>
+  </div>
+</div>
+<script>
+document.querySelector('.vh').innerHTML = `${ic.close}<span>Unser neues Studio-Setup – alles, was wir 2026 gelernt haben</span><span class="sp"></span>${ic.down}`
+document.querySelector('.playc').innerHTML = ic.play
+</script></body></html>

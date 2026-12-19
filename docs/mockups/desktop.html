@@ -1,0 +1,47 @@
+<!doctype html><html><head><meta charset="utf-8"><link rel="stylesheet" href="style.css"><script src="base.js"></script>
+<style>
+  .win { left: 70px; top: 60px; width: 1460px; height: 880px; }
+  .app { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; padding: 14px; height: calc(100% - 44px); background: #fafafa; }
+  .pane { background: #fff; border-radius: 16px; box-shadow: 0 0 0 1px #e9eaeb; padding: 16px 14px; overflow: hidden; position: relative; }
+  .top { display: flex; align-items: center; justify-content: space-between; margin-bottom: 14px; }
+  h1 { font-size: 26px; letter-spacing: -.02em; margin: 2px 6px 14px; }
+  .tools { display: flex; gap: 8px; align-items: center; margin: 0 6px 12px; }
+  .heads { display: flex; font-size: 12px; color: #717680; font-weight: 500; padding: 0 14px 6px; border-bottom: 1px solid #f0f1f3; margin-bottom: 6px; }
+  .gal { display: grid; grid-template-columns: repeat(3, 1fr); gap: 14px; padding: 4px 6px; }
+  .card { border-radius: 14px; overflow: hidden; box-shadow: 0 0 0 1px #e9eaeb; background: #fff; }
+  .card .img { height: 214px; position: relative; display: grid; place-items: center; }
+  .card .img.folder { background: #f7f7f8; }
+  .card .meta { padding: 9px 12px 11px; line-height: 1.35; }
+  .card .meta b { font-weight: 500; font-size: 14px; display: block; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .card .meta span { font-size: 12px; color: #717680; }
+  .dur { position: absolute; right: 8px; bottom: 8px; background: rgb(0 0 0 / .6); color: #fff; font-size: 11px; padding: 1px 6px; border-radius: 6px; }
+  .playc { position: absolute; width: 44px; height: 44px; border-radius: 50%; background: rgb(0 0 0 / .45); color: #fff; display: grid; place-items: center; }
+  .ghost { position: absolute; left: 640px; top: 468px; display: flex; align-items: center; gap: 8px; background: #181d27; color: #fff; padding: 8px 14px 8px 10px; border-radius: 12px; font-size: 13px; font-weight: 600; box-shadow: 0 12px 24px rgb(0 0 0 / .25); transform: rotate(-3deg); z-index: 5; }
+  .drop { box-shadow: inset 0 0 0 2px #2aabee; background: #eaf6fd !important; }
+</style></head><body>
+<div class="win"><div class="bar"><i style="background:#ff5f57"></i><i style="background:#febc2e"></i><i style="background:#28c840"></i><div class="url">telefiles.app</div></div>
+<div class="app">
+  <div class="pane" id="L"></div>
+  <div class="pane" id="R"></div>
+</div></div>
+<div class="ghost">2 Objekte</div>
+<script>
+const L = document.getElementById('L'), R = document.getElementById('R')
+const folders = [['Fotos', '#2aabee', '3 Unterordner · 18,4 GB'], ['Projekte', '#f4a259', '5 Unterordner · 6,1 GB'], ['Musik', '#9b7bf2', '1.204 Dateien · 42,7 GB'], ['Uni', '#8bc48a', '2 Unterordner · 880 MB'], ['Rechnungen', '#e5737d', '64 Dateien · 120 MB']]
+const files = [['Urlaub Kreta 2026.mp4', 'mp4', '2,3 GB', 'Heute, 09:12', true], ['Mixdown v3.wav', 'wav', '84,2 MB', 'Heute, 08:40', true], ['Steuererklärung 2025.pdf', 'pdf', '1,9 MB', 'Gestern'], ['Präsentation Q4.key', 'key', '48 MB', '17. Dez.']]
+L.innerHTML = `<div class="top"><span class="pill"><span class="on">Dateien</span><span>Kanäle</span><span>Chats</span></span><span style="color:#535862">${ic.menu}</span></div>
+<h1>Meine Dateien <span style="color:#a4a7ae;vertical-align:middle">${ic.dots}</span></h1>
+<div class="tools"><div class="search" style="flex:1">${ic.search} Überall suchen</div><span class="btn dark">${ic.plus} Neu</span></div>
+<div class="tools" style="gap:6px"><span class="chip on">Alle</span><span class="chip">Bilder</span><span class="chip">Videos</span><span class="chip">Audio</span><span class="chip">PDFs</span><span class="chip">Posts</span><span style="flex:1"></span><span style="color:#717680">${ic.list}</span><span style="color:#c0c2c7">${ic.grid}</span></div>
+<div class="heads"><span style="flex:1;padding-left:54px">Name</span><span style="width:110px">Datum</span><span style="width:110px">Größe</span></div>
+${folders.map(([t, c, s], i) => `<div class="row ${i === 1 ? 'drop' : ''}">${folder(c, 40)}<div class="mid"><span class="t">${t}</span><span class="s">Ordner · ${s}</span></div><span class="c">${['Heute', 'Gestern', '14. Dez.', '2. Dez.', '28. Nov.'][i]}</span><span class="c">${s.split(' · ').pop()}</span></div>`).join('')}
+${files.map(([t, e, s, d, sel]) => `<div class="row ${sel ? 'sel' : ''}">${fileIcon(e, 40)}<div class="mid"><span class="t">${t}</span><span class="s">${KIND[e][0]} · ${s}</span></div><span class="c">${d}</span><span class="c">${s}</span></div>`).join('')}`
+const g = [['linear-gradient(135deg,#ff9a76,#ffcf71 60%,#7ec8e3)', 'Moodboard.jpg', 'JPG · 4,2 MB'], ['linear-gradient(160deg,#2b5876,#4e4376)', 'Teaser final.mov', 'MOV · 640 MB', '1:24'], ['linear-gradient(135deg,#a8e063,#56ab2f)', 'Logo Varianten.jpg', 'JPG · 2,1 MB'], ['radial-gradient(circle at 30% 30%,#fbd3e9,#bb377d)', 'Cover Album.jpg', 'JPG · 6,8 MB'], ['linear-gradient(135deg,#232526,#414345)', 'Making-of.mp4', 'MP4 · 1,1 GB', '12:08']]
+R.innerHTML = `<div class="top"><span class="pill"><span class="on">Dateien</span><span>Kanäle</span><span>Chats</span></span><span style="color:#535862">${ic.close}</span></div>
+<h1 style="display:flex;align-items:center;gap:10px"><span style="color:#a4a7ae;font-weight:500;font-size:20px">Meine Dateien ›</span> Projekte</h1>
+<div class="tools"><div class="search" style="flex:1">${ic.search} In „Projekte“ suchen</div><span style="color:#c0c2c7">${ic.list}</span><span style="color:#181d27">${ic.grid}</span></div>
+<div class="gal">
+  <div class="card"><div class="img folder">${folder('#f4a259', 96)}</div><div class="meta"><b>Kunde Nordlicht</b><span>Ordner · 1,2 GB</span></div></div>
+  ${g.map(([bg, t, s, dur]) => `<div class="card"><div class="img" style="background:${bg}">${dur ? `<span class="playc">${ic.play}</span><span class="dur">${dur}</span>` : ''}</div><div class="meta"><b>${t}</b><span>${s}</span></div></div>`).join('')}
+</div>`
+</script></body></html>
