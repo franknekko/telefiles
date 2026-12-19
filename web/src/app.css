@@ -1,0 +1,38 @@
+:root {
+  --bg: #fff; --side0: #fafafa; --side: #fafafa; --card: #fff; --fg: #181d27; --fg2: #414651; --muted: #535862; --muted2: #717680; --line: #e9eaeb; --hover: #f5f5f5; --well: #f3f4f6;
+  --primary: #181d27; --on-primary: #fff; --danger: #d92d20; --sel: #f0f0f1; --fiLine: #d5d7da;
+  --xs: 0 1px 2px rgb(10 13 18 / .05); --lg: 0 12px 16px -4px rgb(10 13 18 / .08), 0 4px 6px -2px rgb(10 13 18 / .03);
+  color-scheme: light dark;
+  font: 15px/1.5 Inter, system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+  color: var(--fg); background: var(--side);
+  -webkit-text-size-adjust: 100%; -webkit-font-smoothing: antialiased;
+}
+@media (prefers-color-scheme: dark) {
+  :root { --bg: #0c0e12; --side0: #0c0e12; --side: #0c0e12; --card: #13161b; --fg: #f7f7f7; --fg2: #cecfd2; --muted: #94979c; --muted2: #85888e; --line: #22262f; --hover: #1f242f; --well: #07080b;
+    --primary: #fff; --on-primary: #0c0e12; --danger: #f97066; --sel: #22262f; --fiLine: #373a41; --xs: none; --lg: 0 12px 16px -4px rgb(0 0 0 / .4); }
+}
+* { box-sizing: border-box; }
+html, body, #app { margin: 0; height: 100%; }
+button, input { font: inherit; color: inherit; }
+button { cursor: pointer; border: 1px solid var(--line); background: var(--card); border-radius: 8px; padding: 6px 12px; min-height: 36px; transition: background .12s, color .12s; box-shadow: var(--xs); }
+button:hover { background: var(--hover); }
+button:disabled { opacity: .5; cursor: default; }
+button.primary { background: var(--primary); color: var(--on-primary); border-color: var(--primary); }
+button.primary:hover { background: color-mix(in srgb, var(--primary) 85%, var(--muted)); }
+button.icon { border: 0; background: transparent; padding: 6px; min-width: 36px; display: inline-grid; place-items: center; box-shadow: none; }
+button.icon:hover { background: var(--hover); }
+:focus-visible { outline: 2px solid var(--fg); outline-offset: 2px; }
+input[type=text], input[type=tel], input[type=password], input[type=search] {
+  width: 100%; padding: 10px 14px; border: 1px solid var(--line); border-radius: 8px; background: var(--card); min-height: 44px; box-shadow: var(--xs); font-size: 15px;
+}
+input::placeholder { color: var(--muted2); }
+svg { flex: none; }
+@media (prefers-reduced-motion: reduce) { * { transition: none !important; animation: none !important; } }
+
+/* round tab groups with a gliding highlight (src/pill.ts) */
+.pillGroup { position: relative; border-radius: 999px !important; isolation: isolate; }
+.pillGroup > button { position: relative; z-index: 1; border-radius: 999px !important; background: transparent !important; box-shadow: none !important; transition: color .25s ease; }
+.pillGroup > button:not(.sel):not([aria-selected='true']):not([aria-checked='true']):hover { color: var(--fg); }
+.pillBg { position: absolute; left: 0; top: 0; z-index: 0; pointer-events: none; border-radius: 999px; background: var(--card); box-shadow: 0 0 0 1px var(--line), 0 1px 3px rgb(0 0 0 / .1);
+  transition: transform .5s cubic-bezier(.34, 1.45, .64, 1), width .5s cubic-bezier(.34, 1.45, .64, 1), opacity .2s; }
+@media (prefers-reduced-motion: reduce) { .pillBg { transition: none; } }

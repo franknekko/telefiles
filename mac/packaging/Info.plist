@@ -1,0 +1,27 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0"><dict>
+<key>CFBundleName</key><string>Telefiles</string>
+<key>CFBundleDisplayName</key><string>Telefiles</string>
+<key>CFBundleIdentifier</key><string>app.telefiles.mac</string>
+<key>CFBundleExecutable</key><string>Telefiles</string>
+<key>CFBundleIconFile</key><string>AppIcon</string>
+<key>CFBundlePackageType</key><string>APPL</string>
+<key>CFBundleShortVersionString</key><string>1.0</string>
+<key>CFBundleVersion</key><string>1</string>
+<key>LSMinimumSystemVersion</key><string>14.0</string>
+<key>NSHighResolutionCapable</key><true/>
+<key>NSPrincipalClass</key><string>NSApplication</string>
+    <key>NSMicrophoneUsageDescription</key>
+    <string>Telefiles nimmt mit dem Mikrofon Sprachnachrichten auf, die du in einem Chat sendest.</string>
+    <key>NSLocalNetworkUsageDescription</key>
+    <string>Telefiles schickt Dateien direkt zwischen deinen Geräten im selben Netzwerk.</string>
+    <key>NSBonjourServices</key>
+    <array><string>_tfdirect._tcp</string><string>_tfdirect2._tcp</string></array>
+    <key>NSContactsUsageDescription</key>
+    <string>Telefiles zeigt deine Kontakte, damit du einen in einem Chat senden kannst.</string>
+    <key>NSLocationUsageDescription</key>
+    <string>Telefiles sendet deinen Standort in einen Chat, wenn du es wählst.</string>
+    <key>NSLocationWhenInUseUsageDescription</key>
+    <string>Telefiles sendet deinen Standort in einen Chat, wenn du es wählst.</string>
+</dict></plist>

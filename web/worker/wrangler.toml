@@ -1,0 +1,18 @@
+# Telefiles Web on Cloudflare: the app (static files from ../dist), the statistics endpoint and the admin page.
+# The Telegram login itself goes straight from the browser to Telegram – this worker never sees it.
+name = "telefiles"
+main = "src/index.ts"
+compatibility_date = "2026-12-01"
+
+[assets]
+directory = "../dist"
+not_found_handling = "single-page-application"
+binding = "ASSETS"
+run_worker_first = ["/api/*", "/admin", "/admin/*"]
+
+[[d1_databases]]
+binding = "DB"
+database_name = "telefiles-stats"
+database_id = "4b93d3bd-93b6-4b2c-8c3a-48b40620b4d9"
+
+# who may open /admin is the secret ADMIN_EMAIL (wrangler secret put ADMIN_EMAIL), checked in addition to Cloudflare Access
