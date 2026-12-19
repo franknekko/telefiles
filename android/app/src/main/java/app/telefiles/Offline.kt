@@ -201,7 +201,7 @@ object Offline {
             var n = 0
             for ((it, f) in todo) {
                 if (Repo.offlineNow || !Repo.onWifi()) break
-                if (!f.thumb) { n++; work = "Offline verfügbar machen: $n von $total – ${it.title}" to (n - 1f) / total }
+                if (!f.thumb) { n++; work = tr("Offline verfügbar machen: {0} von {1} – {2}", n, total, it.title) to (n - 1f) / total }
                 val p = (if (f.thumb) Repo.thumbPath(f.fid) else Repo.path(f.fid)) ?: continue
                 val ok = withContext(Dispatchers.IO) {
                     runCatching {

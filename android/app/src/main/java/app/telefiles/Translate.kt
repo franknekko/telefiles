@@ -13,8 +13,8 @@ import java.io.File
  * translation comes from Telegram (TDLib translateMessageText) and is kept on the phone.
  */
 object Translate {
-    val languages = listOf("ru" to "Russisch", "uk" to "Ukrainisch", "en" to "Englisch", "de" to "Deutsch", "pl" to "Polnisch")
-    private val fromNames = mapOf("ru" to "dem Russischen", "uk" to "dem Ukrainischen", "en" to "dem Englischen", "de" to "dem Deutschen", "pl" to "dem Polnischen")
+    val languages = listOf("ru" to tr("Russisch"), "uk" to tr("Ukrainisch"), "en" to tr("Englisch"), "de" to tr("Deutsch"), "pl" to tr("Polnisch"))
+    private val fromNames = mapOf("ru" to tr("dem Russischen"), "uk" to tr("dem Ukrainischen"), "en" to tr("dem Englischen"), "de" to tr("dem Deutschen"), "pl" to tr("dem Polnischen"))
     fun name(code: String) = languages.firstOrNull { it.first == code }?.second ?: code
     fun fromName(code: String) = fromNames[code] ?: code
 
@@ -98,8 +98,8 @@ object Translate {
 @Composable
 fun TranslateSetting(modifier: Modifier = Modifier, side: androidx.compose.ui.unit.Dp = 20.dp) {
     Column(modifier.fillMaxWidth().padding(horizontal = side, vertical = 8.dp)) {
-        Text("Übersetzen aus", style = MaterialTheme.typography.titleSmall)
-        Text("Beiträge in diesen Sprachen erscheinen übersetzt. Keine gewählt = aus.", Modifier.padding(top = 2.dp),
+        Text(tr("Übersetzen aus"), style = MaterialTheme.typography.titleSmall)
+        Text(tr("Beiträge in diesen Sprachen erscheinen übersetzt. Keine gewählt = aus."), Modifier.padding(top = 2.dp),
             color = MaterialTheme.colorScheme.onSurfaceVariant, style = MaterialTheme.typography.bodySmall)
         FlowRow(Modifier.fillMaxWidth().padding(top = 8.dp), horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
             Translate.languages.filter { it.first != Translate.target }.forEach { (code, label) ->
@@ -107,11 +107,11 @@ fun TranslateSetting(modifier: Modifier = Modifier, side: androidx.compose.ui.un
                 GlassChip(label, on) { Translate.from = if (on) Translate.from - code else Translate.from + code }
             }
         }
-        Text("Übersetzen in", Modifier.padding(top = 16.dp), style = MaterialTheme.typography.titleSmall)
+        Text(tr("Übersetzen in"), Modifier.padding(top = 16.dp), style = MaterialTheme.typography.titleSmall)
         FlowRow(Modifier.fillMaxWidth().padding(top = 8.dp), horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
             Translate.languages.forEach { (code, label) -> GlassChip(label, Translate.target == code) { Translate.target = code } }
         }
-        Text("Ein Tipp auf „Original“ im Beitrag zeigt den ursprünglichen Text.", Modifier.padding(top = 12.dp),
+        Text(tr("Ein Tipp auf „Original“ im Beitrag zeigt den ursprünglichen Text."), Modifier.padding(top = 12.dp),
             color = MaterialTheme.colorScheme.onSurfaceVariant, style = MaterialTheme.typography.bodySmall)
     }
 }

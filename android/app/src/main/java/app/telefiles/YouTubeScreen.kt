@@ -91,25 +91,25 @@ fun YouTubeScreen() {
                     contentPadding = PaddingValues(start = 12.dp, end = 12.dp, top = LocalDockPad.current + 8.dp, bottom = 24.dp + LocalBottomPad.current), verticalArrangement = Arrangement.spacedBy(10.dp)) {
                     if (openChan != null) item(key = "chanbar") {
                         Row(verticalAlignment = Alignment.CenterVertically) {
-                            IconButton({ openChan = null }) { Icon(Icons.AutoMirrored.Filled.ArrowBack, "Zurück") }
+                            IconButton({ openChan = null }) { Icon(Icons.AutoMirrored.Filled.ArrowBack, tr("Zurück")) }
                             Column(Modifier.weight(1f)) {
                                 Text(openChan!!.title, style = MaterialTheme.typography.titleLarge, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                                Text("Alle Videos des Kanals", style = MaterialTheme.typography.bodySmall, color = cs.onSurfaceVariant)
+                                Text(tr("Alle Videos des Kanals"), style = MaterialTheme.typography.bodySmall, color = cs.onSurfaceVariant)
                             }
                         }
                     }
                     if (openChan == null) item(key = "bar") {
                         Row(verticalAlignment = Alignment.CenterVertically) {
                             val n = YouTube.unread
-                            GlassSegmented(listOf(if (n > 0) "Neu · $n" else "Neu", "Alle"), if (showAll) 1 else 0, Modifier.weight(1f), onGlass = true) { showAll = it == 1 }
-                            IconButton({ adding = true }) { Icon(Icons.Filled.Add, "Kanal hinzufügen") }
+                            GlassSegmented(listOf(if (n > 0) tr("Neu · {0}", n) else tr("Neu"), tr("Alle")), if (showAll) 1 else 0, Modifier.weight(1f), onGlass = true) { showAll = it == 1 }
+                            IconButton({ adding = true }) { Icon(Icons.Filled.Add, tr("Kanal hinzufügen")) }
                             Box {
                                 var more by remember { mutableStateOf(false) }
-                                IconButton({ more = true }) { Icon(Icons.Filled.MoreVert, "Mehr") }
+                                IconButton({ more = true }) { Icon(Icons.Filled.MoreVert, tr("Mehr")) }
                                 GlassDropdownMenu(more, { more = false }) {
-                                    DropdownMenuItem(text = { Text("Alle als gesehen markieren") }, leadingIcon = { Icon(Icons.Filled.DoneAll, null) }, onClick = { more = false; YouTube.markAllSeen() })
-                                    DropdownMenuItem(text = { Text("Kanäle (${YouTube.channels.size})") }, leadingIcon = { Icon(Icons.Filled.Subscriptions, null) }, onClick = { more = false; manage = true })
-                                    DropdownMenuItem(text = { Text("Aktualisieren") }, leadingIcon = { Icon(Icons.Filled.Refresh, null) }, onClick = { more = false; scope.launch { YouTube.refresh() } })
+                                    DropdownMenuItem(text = { Text(tr("Alle als gesehen markieren")) }, leadingIcon = { Icon(Icons.Filled.DoneAll, null) }, onClick = { more = false; YouTube.markAllSeen() })
+                                    DropdownMenuItem(text = { Text(tr("Kanäle ({0})", YouTube.channels.size)) }, leadingIcon = { Icon(Icons.Filled.Subscriptions, null) }, onClick = { more = false; manage = true })
+                                    DropdownMenuItem(text = { Text(tr("Aktualisieren")) }, leadingIcon = { Icon(Icons.Filled.Refresh, null) }, onClick = { more = false; scope.launch { YouTube.refresh() } })
                                 }
                             }
                         }
@@ -117,13 +117,13 @@ fun YouTubeScreen() {
                     if (openChan == null && YouTube.channels.isEmpty()) item(key = "empty") {
                         Column(Modifier.fillMaxWidth().padding(vertical = 40.dp), horizontalAlignment = Alignment.CenterHorizontally) {
                             Icon(Icons.Filled.Subscriptions, null, Modifier.size(44.dp), tint = cs.primary)
-                            Text("Füge YouTube-Kanäle hinzu", Modifier.padding(top = 10.dp), style = MaterialTheme.typography.titleMedium)
-                            Text("Ihre neuen Videos erscheinen dann hier – ohne Werbung. Nach rechts wischen speichert ein Video als Audio, z. B. in deinen Podcast-Ordner.",
+                            Text(tr("Füge YouTube-Kanäle hinzu"), Modifier.padding(top = 10.dp), style = MaterialTheme.typography.titleMedium)
+                            Text(tr("Ihre neuen Videos erscheinen dann hier – ohne Werbung. Nach rechts wischen speichert ein Video als Audio, z. B. in deinen Podcast-Ordner."),
                                 Modifier.padding(horizontal = 24.dp, vertical = 6.dp), style = MaterialTheme.typography.bodySmall, color = cs.onSurfaceVariant, textAlign = androidx.compose.ui.text.style.TextAlign.Center)
-                            FilledTonalButton({ adding = true }, Modifier.padding(top = 8.dp)) { Text("Kanal hinzufügen") }
+                            FilledTonalButton({ adding = true }, Modifier.padding(top = 8.dp)) { Text(tr("Kanal hinzufügen")) }
                         }
                     } else if (openChan == null && list.isEmpty() && !YouTube.loading) item(key = "none") {
-                        Text(if (showAll) "Noch keine Videos" else "Nichts Neues – „Alle“ zeigt auch die gesehenen.", Modifier.padding(24.dp), color = cs.onSurfaceVariant)
+                        Text(if (showAll) tr("Noch keine Videos") else tr("Nichts Neues – „Alle“ zeigt auch die gesehenen."), Modifier.padding(24.dp), color = cs.onSurfaceVariant)
                     }
                     items(list, key = { it.id }) { v ->
                         Box(Modifier.animateItem()) {
@@ -139,10 +139,10 @@ fun YouTubeScreen() {
                     if (openChan != null) item(key = "chanmore") {
                         Box(Modifier.fillMaxWidth().padding(16.dp), contentAlignment = Alignment.Center) {
                             when {
-                                chanLoading -> Column(horizontalAlignment = Alignment.CenterHorizontally) { CircularProgressIndicator(Modifier.size(24.dp)); Text("Lade Videos des Kanals …", Modifier.padding(top = 8.dp), color = cs.onSurfaceVariant, style = MaterialTheme.typography.bodySmall) }
-                                chanFailed -> Column(horizontalAlignment = Alignment.CenterHorizontally) { Text("Die Videos ließen sich nicht laden.", color = cs.onSurfaceVariant); TextButton({ chanFailed = false; loadChan() }) { Text("Nochmal") } }
-                                chanMore -> { FilledTonalButton({ loadChan() }) { Text("Mehr laden") }; LaunchedEffect(chanVideos.size) { if (chanVideos.isNotEmpty()) loadChan() } }
-                                else -> Text("Das waren alle Videos.", color = cs.onSurfaceVariant)
+                                chanLoading -> Column(horizontalAlignment = Alignment.CenterHorizontally) { CircularProgressIndicator(Modifier.size(24.dp)); Text(tr("Lade Videos des Kanals …"), Modifier.padding(top = 8.dp), color = cs.onSurfaceVariant, style = MaterialTheme.typography.bodySmall) }
+                                chanFailed -> Column(horizontalAlignment = Alignment.CenterHorizontally) { Text(tr("Die Videos ließen sich nicht laden."), color = cs.onSurfaceVariant); TextButton({ chanFailed = false; loadChan() }) { Text(tr("Nochmal")) } }
+                                chanMore -> { FilledTonalButton({ loadChan() }) { Text(tr("Mehr laden")) }; LaunchedEffect(chanVideos.size) { if (chanVideos.isNotEmpty()) loadChan() } }
+                                else -> Text(tr("Das waren alle Videos."), color = cs.onSurfaceVariant)
                             }
                         }
                     }
@@ -152,20 +152,20 @@ fun YouTubeScreen() {
         }
     }
     if (adding) AddChannelDialog { adding = false }
-    if (manage) GlassAlertDialog(onDismissRequest = { manage = false }, title = { Text("YouTube-Kanäle") },
+    if (manage) GlassAlertDialog(onDismissRequest = { manage = false }, title = { Text(tr("YouTube-Kanäle")) },
         text = {
             Column(Modifier.heightIn(max = 420.dp).verticalScroll(androidx.compose.foundation.rememberScrollState())) {
-                if (YouTube.channels.isEmpty()) Text("Noch keine.", color = cs.onSurfaceVariant)
+                if (YouTube.channels.isEmpty()) Text(tr("Noch keine."), color = cs.onSurfaceVariant)
                 YouTube.channels.forEach { c ->
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         Text(c.title, Modifier.weight(1f), maxLines = 1, overflow = TextOverflow.Ellipsis)
-                        IconButton({ YouTube.remove(c.id) }) { Icon(Icons.Filled.Close, "Entfernen") }
+                        IconButton({ YouTube.remove(c.id) }) { Icon(Icons.Filled.Close, tr("Entfernen")) }
                     }
                 }
             }
         },
-        confirmButton = { TextButton({ manage = false }) { Text("Fertig") } },
-        dismissButton = { TextButton({ manage = false; adding = true }) { Text("Hinzufügen") } })
+        confirmButton = { TextButton({ manage = false }) { Text(tr("Fertig")) } },
+        dismissButton = { TextButton({ manage = false; adding = true }) { Text(tr("Hinzufügen")) } })
     // a swipe to the right: the sound of the video into a folder (the podcast folder you used last time is offered first)
     // first the question: the video or only its sound
     var saveAudio by remember { mutableStateOf<Boolean?>(null) }
@@ -173,19 +173,19 @@ fun YouTubeScreen() {
         val v = saveOf!!
         ActionSheet(head = {
             Column {
-                Text("Speichern", style = MaterialTheme.typography.titleMedium)
+                Text(tr("Speichern"), style = MaterialTheme.typography.titleMedium)
                 Text(v.title, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 2, overflow = TextOverflow.Ellipsis)
             }
         }, groups = listOf(listOf(
-            Act("Als Video speichern", Icons.Filled.Movie) { saveOf = v; saveAudio = false },
-            Act("Als Audio speichern", Icons.Filled.Headphones) { saveOf = v; saveAudio = true }
+            Act(tr("Als Video speichern"), Icons.Filled.Movie) { saveOf = v; saveAudio = false },
+            Act(tr("Als Audio speichern"), Icons.Filled.Headphones) { saveOf = v; saveAudio = true }
         )), onDismiss = { saveOf = null })   // (the sheet calls this first and the chosen action after it: the action sets the video again)
     }
     if (saveOf != null && saveAudio != null) {
         val v = saveOf!!; val audio = saveAudio!!
         val prefs = Repo.app.getSharedPreferences("telefiles", android.content.Context.MODE_PRIVATE)
         val key = if (audio) "yt_folder" else "yt_folder_video"
-        PickFolder(if (audio) "Als Audio speichern in…" else "Als Video speichern in…", Repo.moveTargets(emptySet()), false, { saveOf = null; saveAudio = null }, "Hier speichern",
+        PickFolder(if (audio) tr("Als Audio speichern in…") else tr("Als Video speichern in…"), Repo.moveTargets(emptySet()), false, { saveOf = null; saveAudio = null }, tr("Hier speichern"),
             startAt = prefs.getLong(key, 0L).takeIf { it != 0L }) { id ->
             saveOf = null; saveAudio = null
             if (id != null) {
@@ -207,10 +207,10 @@ private fun VideoCard(v: YouTube.Video, onChannel: (() -> Unit)? = null, onPlay:
             Box(Modifier.fillMaxWidth().aspectRatio(16f / 9f).background(Color.Black)) {
                 img?.let { Image(it.asImageBitmap(), null, Modifier.fillMaxSize(), contentScale = ContentScale.Crop) }
                 Box(Modifier.align(Alignment.Center).size(52.dp).clip(CircleShape).background(Color.Black.copy(alpha = 0.45f)), contentAlignment = Alignment.Center) {
-                    Icon(Icons.Filled.PlayArrow, "Abspielen", Modifier.size(32.dp), tint = Color.White)
+                    Icon(Icons.Filled.PlayArrow, tr("Abspielen"), Modifier.size(32.dp), tint = Color.White)
                 }
                 if (!YouTube.isSeen(v.id)) Box(Modifier.align(Alignment.TopStart).padding(10.dp).clip(RoundedCornerShape(8.dp)).background(cs.primary).padding(horizontal = 8.dp, vertical = 2.dp)) {
-                    Text("Neu", style = MaterialTheme.typography.labelSmall, color = cs.onPrimary)
+                    Text(tr("Neu"), style = MaterialTheme.typography.labelSmall, color = cs.onPrimary)
                 }
                 if (pos > 0) Box(Modifier.align(Alignment.BottomStart).fillMaxWidth().height(3.dp).background(Color.White.copy(alpha = 0.3f)))
                 if (v.duration > 0) Text(if (v.duration >= 3600) "%d:%02d:%02d".format(v.duration / 3600, v.duration / 60 % 60, v.duration % 60) else "%d:%02d".format(v.duration / 60, v.duration % 60),
@@ -266,13 +266,13 @@ private fun YouTubePlayer(v: YouTube.Video, onClose: () -> Unit) {
         when (if (failed) "" else url) {
             null -> Column(Modifier.align(Alignment.Center), horizontalAlignment = Alignment.CenterHorizontally) {
                 CircularProgressIndicator(color = Color.White)
-                Text("Lade Video …", Modifier.padding(top = 10.dp), color = Color.White)
+                Text(tr("Lade Video …"), Modifier.padding(top = 10.dp), color = Color.White)
             }
-            "" -> Text("Dieses Video ließ sich nicht laden. Bitte später noch einmal versuchen.", Modifier.align(Alignment.Center).padding(24.dp), color = Color.White)
+            "" -> Text(tr("Dieses Video ließ sich nicht laden. Bitte später noch einmal versuchen."), Modifier.align(Alignment.Center).padding(24.dp), color = Color.White)
             else -> AndroidView(modifier = Modifier.fillMaxSize(), factory = { c -> androidx.media3.ui.PlayerView(c).apply { this.player = player; useController = true } })
         }
         IconButton(onClose, Modifier.align(Alignment.TopEnd).statusBarsPadding().padding(8.dp).clip(CircleShape).background(Color.Black.copy(alpha = 0.5f))) {
-            Icon(Icons.Filled.Close, "Schließen", tint = Color.White)
+            Icon(Icons.Filled.Close, tr("Schließen"), tint = Color.White)
         }
     }
 }
@@ -288,18 +288,18 @@ private fun AddChannelDialog(close: () -> Unit) {
         val clip = (Repo.app.getSystemService(android.content.Context.CLIPBOARD_SERVICE) as? android.content.ClipboardManager)?.primaryClip?.getItemAt(0)?.text?.toString()
         if (clip != null && clip.contains("youtu")) link = clip.trim()
     }
-    GlassAlertDialog(onDismissRequest = close, title = { Text("YouTube-Kanal hinzufügen") },
+    GlassAlertDialog(onDismissRequest = close, title = { Text(tr("YouTube-Kanal hinzufügen")) },
         text = {
             Column {
-                Text("Link zum Kanal (youtube.com/@name) oder zu irgendeinem Video des Kanals.", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                Text(tr("Link zum Kanal (youtube.com/@name) oder zu irgendeinem Video des Kanals."), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                 OutlinedTextField(link, { link = it; err = null }, Modifier.fillMaxWidth().padding(top = 8.dp), singleLine = true, placeholder = { Text("https://www.youtube.com/@…") })
                 err?.let { Text(it, Modifier.padding(top = 6.dp), color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodySmall) }
             }
         },
         confirmButton = {
             Button({ busy = true; scope.launch { val e = YouTube.add(link); busy = false; if (e == null) close() else err = e } }, enabled = link.isNotBlank() && !busy) {
-                Text(if (busy) "Suche …" else "Hinzufügen")
+                Text(if (busy) tr("Suche …") else tr("Hinzufügen"))
             }
         },
-        dismissButton = { TextButton(close) { Text("Abbrechen") } })
+        dismissButton = { TextButton(close) { Text(tr("Abbrechen")) } })
 }

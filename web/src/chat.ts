@@ -3,6 +3,7 @@
 import { InputMedia, Document } from '@mtcute/web'
 import type { Message, Chat, User } from '@mtcute/web'
 import { tg, savedId } from './tg'
+import { tr, loc } from './i18n'
 
 const peer = (id: number) => (id === savedId ? 'me' : id)
 
@@ -46,21 +47,21 @@ export function live(chatId: number, on: { add: (m: Message) => void; edit: (m: 
 export async function info(chatId: number): Promise<{ title: string; sub: string; canWrite: boolean; isUser: boolean }> {
   if (chatId > 0 || chatId === savedId) { // a person or a bot (getChat is only for groups and channels)
     const [u] = (await tg.getUsers(peer(chatId))) as User[]
-    const st = u.isBot ? 'Bot' : u.status === 'online' ? 'online' : u.lastOnline ? 'zuletzt ' + when(u.lastOnline) : u.status === 'recently' ? 'kürzlich online' : u.status === 'within_week' ? 'diese Woche online' : u.status === 'within_month' ? 'diesen Monat online' : 'vor langer Zeit online'
+    const st = u.isBot ? 'Bot' : u.status === 'online' ? 'online' : u.lastOnline ? tr('zuletzt {0}', when(u.lastOnline)) : u.status === 'recently' ? tr('kürzlich online') : u.status === 'within_week' ? tr('diese Woche online') : u.status === 'within_month' ? tr('diesen Monat online') : tr('vor langer Zeit online')
     return { title: u.displayName, sub: st, canWrite: true, isUser: true }
   }
   const ch = (await tg.getChat(peer(chatId))) as Chat
   const n = ch.membersCount
   const broadcast = ch.chatType === 'channel'
-  return { title: ch.displayName, sub: n ? `${n.toLocaleString('de')} ${broadcast ? 'Abonnenten' : 'Mitglieder'}` : broadcast ? 'Kanal' : 'Gruppe', canWrite: !broadcast || ch.isAdmin || ch.isCreator, isUser: false }
+  return { title: ch.displayName, sub: n ? `${n.toLocaleString(loc)} ${broadcast ? tr('Abonnenten') : tr('Mitglieder')}` : broadcast ? tr('Kanal') : tr('Gruppe'), canWrite: !broadcast || ch.isAdmin || ch.isCreator, isUser: false }
 }
 function when(d: Date) {
   const now = new Date()
-  const t = d.toLocaleTimeString('de', { hour: '2-digit', minute: '2-digit' })
-  if (d.toDateString() === now.toDateString()) return `um ${t}`
+  const t = d.toLocaleTimeString(loc, { hour: '2-digit', minute: '2-digit' })
+  if (d.toDateString() === now.toDateString()) return tr('um {0}', t)
   const y = new Date(now); y.setDate(now.getDate() - 1)
-  if (d.toDateString() === y.toDateString()) return `gestern um ${t}`
-  return `am ${d.toLocaleDateString('de', { day: 'numeric', month: 'short' })}`
+  if (d.toDateString() === y.toDateString()) return tr('gestern um {0}', t)
+  return tr('am {0}', d.toLocaleDateString(loc, { day: 'numeric', month: 'short' }))
 }
 
 // ---------- the look of a chat ----------
@@ -213,17 +214,17 @@ export function serviceText(m: Message): string {
   const who = (m.sender as any)?.displayName ?? ''
   switch (a._) {
     case 'messageActionChatAddUser': return `${who} hat jemanden hinzugefügt`
-    case 'messageActionChatJoinedByLink': case 'messageActionChatJoinedByRequest': return `${who} ist beigetreten`
-    case 'messageActionChatDeleteUser': return `${who} hat die Gruppe verlassen`
-    case 'messageActionChatEditTitle': return `${who} hat den Namen in „${a.title}“ geändert`
-    case 'messageActionChatEditPhoto': return `${who} hat das Bild geändert`
-    case 'messageActionPinMessage': return `${who} hat eine Nachricht angeheftet`
-    case 'messageActionGroupCall': return a.duration ? 'Videochat beendet' : 'Videochat gestartet'
+    case 'messageActionChatJoinedByLink': case 'messageActionChatJoinedByRequest': return tr('{0} ist beigetreten', who)
+    case 'messageActionChatDeleteUser': return tr('{0} hat die Gruppe verlassen', who)
+    case 'messageActionChatEditTitle': return tr('{0} hat den Namen in „{1}“ geändert', who, a.title)
+    case 'messageActionChatEditPhoto': return tr('{0} hat das Bild geändert', who)
+    case 'messageActionPinMessage': return tr('{0} hat eine Nachricht angeheftet', who)
+    case 'messageActionGroupCall': return a.duration ? tr('Videochat beendet') : tr('Videochat gestartet')
     case 'messageActionPhoneCall': return a.video ? 'Videoanruf' : 'Anruf'
-    case 'messageActionSetChatTheme': return `${who} hat das Design geändert`
-    case 'messageActionSetChatWallPaper': return `${who} hat den Hintergrund geändert`
-    case 'messageActionChatCreate': case 'messageActionChannelCreate': return 'Chat erstellt'
-    case 'messageActionContactSignUp': return `${who} ist jetzt bei Telegram`
+    case 'messageActionSetChatTheme': return tr('{0} hat das Design geändert', who)
+    case 'messageActionSetChatWallPaper': return tr('{0} hat den Hintergrund geändert', who)
+    case 'messageActionChatCreate': case 'messageActionChannelCreate': return tr('Chat erstellt')
+    case 'messageActionContactSignUp': return tr('{0} ist jetzt bei Telegram', who)
     default: return 'Ereignis'
   }
 }

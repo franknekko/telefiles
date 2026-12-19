@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { tr, loc } from './i18n'
   // A list of files with everything the folder lists have: type filter, search, three views (compact, list, gallery),
   // sortable and resizable columns. Used for the files of a chat. Loading is done by the caller (more / busy / onmore).
   import * as T from './tg'
@@ -32,8 +33,8 @@
     localStorage.setItem(k('sort'), JSON.stringify(sort))
   }
   const extOf = (n?: string) => (n && /\.([a-z0-9]{1,6})$/i.exec(n)?.[1]) || ''
-  const kindOf = (it: Item) => it.kind === 'post' ? 'Post' : (extOf(it.fileName) || extOf(it.title)).toUpperCase() || ({ photo: 'Foto', video: 'Video', audio: 'Audio' } as Record<string, string>)[it.icon] || 'Datei'
-  const coll = new Intl.Collator('de', { numeric: true, sensitivity: 'base' })
+  const kindOf = (it: Item) => it.kind === 'post' ? tr('Post') : (extOf(it.fileName) || extOf(it.title)).toUpperCase() || ({ photo: 'Foto', video: tr('Video'), audio: tr('Audio') } as Record<string, string>)[it.icon] || tr('Datei')
+  const coll = new Intl.Collator(loc, { numeric: true, sensitivity: 'base' })
   const shown = $derived.by(() => {
     const words = q.trim().toLowerCase().split(/\s+/).filter(Boolean)
     let list = items.filter((it) => (cat === 'all' || catOf(it) === cat) && words.every((w) => (it.title + ' ' + (it.fileName ?? '')).toLowerCase().includes(w)))
@@ -94,32 +95,32 @@
   }
   const date = (d: Date) => {
     const now = new Date()
-    if (d.toDateString() === now.toDateString()) return 'Heute, ' + d.toLocaleTimeString('de', { hour: '2-digit', minute: '2-digit' })
-    return d.toLocaleDateString('de', d.getFullYear() === now.getFullYear() ? { day: 'numeric', month: 'short' } : { day: 'numeric', month: 'short', year: 'numeric' })
+    if (d.toDateString() === now.toDateString()) return tr('Heute, ') + d.toLocaleTimeString(loc, { hour: '2-digit', minute: '2-digit' })
+    return d.toLocaleDateString(loc, d.getFullYear() === now.getFullYear() ? { day: 'numeric', month: 'short' } : { day: 'numeric', month: 'short', year: 'numeric' })
   }
   const sub2 = (it: Item) => [date(it.date), it.kind === 'post' ? '' : T.fmtSize(it.size), kindOf(it)].filter(Boolean).join(' · ')
 </script>
 
 <div class="il">
   <div class="bar">
-    <label class="find"><Icon name="search" size={15} color="var(--muted2)" /><input type="search" placeholder="In Dateien suchen" aria-label="In den Dateien suchen" bind:value={q} /></label>
-    {#if view === 'gallery'}<label class="galSize" title="Größe der Kacheln"><input type="range" min="90" max="280" step="10" bind:value={gal} aria-label="Größe der Kacheln" /></label>{/if}
-    <div class="views" role="radiogroup" aria-label="Ansicht" use:pill>
-      {#each [['compact', 'rows', 'Kompakte Liste'], ['list', 'list', 'Liste'], ['gallery', 'grid', 'Galerie']] as [v, ic, label] (v)}
+    <label class="find"><Icon name="search" size={15} color="var(--muted2)" /><input type="search" placeholder={tr('In Dateien suchen')} aria-label={tr('In den Dateien suchen')} bind:value={q} /></label>
+    {#if view === 'gallery'}<label class="galSize" title={tr('Größe der Kacheln')}><input type="range" min="90" max="280" step="10" bind:value={gal} aria-label={tr('Größe der Kacheln')} /></label>{/if}
+    <div class="views" role="radiogroup" aria-label={tr('Ansicht')} use:pill>
+      {#each [['compact', 'rows', tr('Kompakte Liste')], ['list', 'list', tr('Liste')], ['gallery', 'grid', tr('Galerie')]] as [v, ic, label] (v)}
         <button role="radio" aria-checked={view === v} class:sel={view === v} onclick={() => (view = v as View)} aria-label={label} title={label}><Icon name={ic} size={15} /></button>
       {/each}
     </div>
   </div>
   {#if cats.length > 2}
-    <div class="cats" role="tablist" aria-label="Dateityp" use:pill>
+    <div class="cats" role="tablist" aria-label={tr('Dateityp')} use:pill>
       {#each cats as [c, label] (c)}<button role="tab" aria-selected={cat === c} class:sel={cat === c} onclick={() => (cat = c)}>{label}</button>{/each}
     </div>
   {/if}
   <div class="rows" class:list={view === 'list'} class:gallery={view === 'gallery'} bind:clientWidth={paneW} style:--gal="{gal}px" style:--wD="{colsFit.date}px" style:--wS="{colsFit.size}px" style:--wK="{colsFit.kind}px">
     {#if view !== 'gallery' && shown.length}
       <div class="th">
-        {#each [['name', 'Name', 'n'], ['date', 'Datum', 'd'], ['size', 'Größe', 's'], ['kind', 'Art', 'k']] as [key, label, cls] (key)}
-          <button class={cls} class:on={sort?.key === key} onclick={() => sortBy(key as Key)} aria-label="Nach {label} sortieren" aria-pressed={sort?.key === key}>{label}{#if sort?.key === key}<span class="arrow">{sort.dir === 1 ? '▲' : '▼'}</span>{/if}{#if key !== 'name' && view === 'compact'}<span class="grip" role="presentation" title="Ziehen: Breite ändern (Doppelklick: zurücksetzen)" onpointerdown={(e) => colDrag(e, key as 'date' | 'size' | 'kind')} onclick={(e) => e.stopPropagation()} ondblclick={(e) => { e.stopPropagation(); colsReset() }}></span>{/if}</button>
+        {#each [['name', tr('Name'), 'n'], ['date', tr('Datum'), 'd'], ['size', tr('Größe'), 's'], ['kind', tr('Art'), 'k']] as [key, label, cls] (key)}
+          <button class={cls} class:on={sort?.key === key} onclick={() => sortBy(key as Key)} aria-label={tr('Nach {0} sortieren', label)} aria-pressed={sort?.key === key}>{label}{#if sort?.key === key}<span class="arrow">{sort.dir === 1 ? '▲' : '▼'}</span>{/if}{#if key !== 'name' && view === 'compact'}<span class="grip" role="presentation" title={tr('Ziehen: Breite ändern (Doppelklick: zurücksetzen)')} onpointerdown={(e) => colDrag(e, key as 'date' | 'size' | 'kind')} onclick={(e) => e.stopPropagation()} ondblclick={(e) => { e.stopPropagation(); colsReset() }}></span>{/if}</button>
         {/each}
         <span class="dotsSlot"></span>
       </div>
@@ -129,11 +130,11 @@
         <button class="r" onclick={() => onopen(it, shown)} draggable="true" ondragstart={(e) => ondrag(e, it)}>
           <span class="ic" use:thumb={it}><FileIcon name={it.fileName || it.title} kind={it.kind === 'post' ? 'post' : it.icon} size={view === 'compact' ? 22 : view === 'list' ? 40 : Math.round(gal * 0.5)} /></span><span class="n">{it.title}{#if view !== 'compact'}<small>{sub2(it)}</small>{/if}</span><span class="d">{date(it.date)}</span><span class="s">{it.kind === 'post' ? '–' : T.fmtSize(it.size)}</span><span class="k">{kindOf(it)}</span>
         </button>
-        <button class="dots" onclick={(e) => onmenu(e, it)} aria-label="Optionen für {it.title}" title="Optionen"><Icon name="more" size={16} /></button>
+        <button class="dots" onclick={(e) => onmenu(e, it)} aria-label={tr('Optionen für {0}', it.title)} title={tr('Optionen')}><Icon name="more" size={16} /></button>
       </div>
     {/each}
     {#if more}<div class="end" use:end>{#if busy}<div class="spinner small"></div>{/if}</div>{/if}
-    {#if !busy && !more && !shown.length}<p class="empty">{items.length ? 'Keine Treffer.' : empty}</p>{/if}
+    {#if !busy && !more && !shown.length}<p class="empty">{items.length ? tr('Keine Treffer.') : empty}</p>{/if}
   </div>
 </div>
 

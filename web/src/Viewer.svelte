@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { tr, loc } from './i18n'
   import { onDestroy, untrack } from 'svelte'
   import Icon from './Icon.svelte'
   import * as T from './tg'
@@ -30,7 +31,7 @@
     try {
       const b = await zip.extract(e)
       const a = document.createElement('a')
-      a.href = URL.createObjectURL(b); a.download = e.name.split('/').pop() || 'Datei'
+      a.href = URL.createObjectURL(b); a.download = e.name.split('/').pop() || tr('Datei')
       a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 60_000)
     } catch (x: any) { err = x?.message ?? String(x) }
     finally { zbusy = '' }
@@ -47,7 +48,7 @@
       if (s) { type = mime; url = s; return } // plays at once, seeks anywhere, any size
     }
     const size = (m.media as any).fileSize ?? 0
-    if (size > LIMIT) { err = 'Zu groß für die Vorschau im Browser – bitte herunterladen.'; return }
+    if (size > LIMIT) { err = tr('Zu groß für die Vorschau im Browser – bitte herunterladen.'); return }
     const c = (ctl = new AbortController())
     T.download(m, (f) => (frac = f), c.signal)
       .then((b) => { if (!c.signal.aborted) { type = b.type; url = URL.createObjectURL(b) } })
@@ -178,26 +179,26 @@
 {#if quick}<div class="qlBg" role="presentation" onclick={onclose}></div>{/if}
 <div class="viewer" class:quick role="dialog" aria-modal="true" aria-label={item.title}>
   <header>
-    <button class="icon" onclick={onclose} aria-label="Schließen"><Icon name="close" /></button>
+    <button class="icon" onclick={onclose} aria-label={tr('Schließen')}><Icon name="close" /></button>
     <strong>{item.title}</strong>
     {#if media.length > 1 && !paper}<span class="count">{idx + 1} / {media.length}</span>{/if}
-    {#if media.length}<button class="icon" onclick={() => onsave(item)} aria-label="Herunterladen" title="Herunterladen"><Icon name="download" /></button>{/if}
+    {#if media.length}<button class="icon" onclick={() => onsave(item)} aria-label={tr('Herunterladen')} title={tr('Herunterladen')}><Icon name="download" /></button>{/if}
   </header>
   {#if paper}<div class="scroller post"><Paper {text} {media} /></div>
   {:else}
   <div class="scroller" class:post class:side bind:clientWidth={sw}>
   <div class="body" class:none={post && !media.length && !err} bind:this={stage}>
-    {#if media.length > 1 && idx > 0}<button class="nav l" aria-label="Vorheriges" onclick={() => idx--}><Icon name="back" size={28} /></button>{/if}
+    {#if media.length > 1 && idx > 0}<button class="nav l" aria-label={tr('Vorheriges')} onclick={() => idx--}><Icon name="back" size={28} /></button>{/if}
     {#if err}<p class="msg">{err}</p>
     {:else if isZip}
       <div class="zip">
-        {#if !zip}<div class="msg"><div class="spin"></div><span>Inhaltsverzeichnis wird gelesen …</span></div>
+        {#if !zip}<div class="msg"><div class="spin"></div><span>{tr('Inhaltsverzeichnis wird gelesen …')}</span></div>
         {:else}
-          <input type="search" placeholder="{zip.entries.length} Dateien – suchen" aria-label="Im ZIP suchen" bind:value={zq} />
+          <input type="search" placeholder={tr('{0} Dateien – suchen', zip.entries.length)} aria-label={tr('Im ZIP suchen')} bind:value={zq} />
           <div class="zlist">
             {#each zshown as e (e.name)}
-              <button class="zrow" onclick={() => unzipOne(e)} disabled={!!zbusy} title="Einzeln herunterladen">
-                <span class="zn">{e.name}</span><span class="zs">{zbusy === e.name ? 'lädt …' : T.fmtSize(e.size)}</span><Icon name="download" size={16} />
+              <button class="zrow" onclick={() => unzipOne(e)} disabled={!!zbusy} title={tr('Einzeln herunterladen')}>
+                <span class="zn">{e.name}</span><span class="zs">{zbusy === e.name ? tr('lädt …') : T.fmtSize(e.size)}</span><Icon name="download" size={16} />
               </button>
             {/each}
           </div>
@@ -214,21 +215,21 @@
         <!-- svelte-ignore a11y_media_has_caption --><video bind:this={video} src={url} controls={!small} autoplay playsinline onloadedmetadata={resume} oncanplay={start} onerror={retry} onplay={() => (playing = true)} onpause={() => { playing = false; vsave() }} onended={() => vsave(true)}></video>
         {#if small}
           <div class="mctl">
-            <button onclick={() => (video?.paused ? video.play() : video?.pause())} aria-label={playing ? 'Pause' : 'Abspielen'} title={playing ? 'Pause' : 'Abspielen'}><Icon name={playing ? 'pause' : 'play'} size={16} fill /></button>
-            <button onclick={backUp} aria-label="Zurück nach oben" title="Zurück nach oben"><Icon name="up" size={16} /></button>
-            {#if canPip}<button onclick={() => (video as any)?.requestPictureInPicture?.()} aria-label="Bild-in-Bild" title="Bild-in-Bild (auch außerhalb des Browsers)"><Icon name="pip" size={16} /></button>{/if}
-            <button onclick={full} aria-label="Vollbild" title="Vollbild"><Icon name="expand" size={16} /></button>
-            <button onclick={closeMini} aria-label="Video schließen" title="Video schließen"><Icon name="close" size={16} /></button>
+            <button onclick={() => (video?.paused ? video.play() : video?.pause())} aria-label={playing ? tr('Pause') : tr('Abspielen')} title={playing ? tr('Pause') : tr('Abspielen')}><Icon name={playing ? 'pause' : 'play'} size={16} fill /></button>
+            <button onclick={backUp} aria-label={tr('Zurück nach oben')} title={tr('Zurück nach oben')}><Icon name="up" size={16} /></button>
+            {#if canPip}<button onclick={() => (video as any)?.requestPictureInPicture?.()} aria-label={tr('Bild-in-Bild')} title={tr('Bild-in-Bild (auch außerhalb des Browsers)')}><Icon name="pip" size={16} /></button>{/if}
+            <button onclick={full} aria-label={tr('Vollbild')} title={tr('Vollbild')}><Icon name="expand" size={16} /></button>
+            <button onclick={closeMini} aria-label={tr('Video schließen')} title={tr('Video schließen')}><Icon name="close" size={16} /></button>
           </div>
         {/if}
       </div>
       {#if speedNote}<span class="speedNote">{speedNote}</span>{/if}
-      {#if mutedHint}<button class="unmute" onclick={unmute}><Icon name="volume" size={18} />Ton einschalten</button>{/if}
+      {#if mutedHint}<button class="unmute" onclick={unmute}><Icon name="volume" size={18} />{tr('Ton einschalten')}</button>{/if}
     {:else if type.startsWith('audio/')}<audio src={url} controls autoplay></audio>
     {:else if type === 'application/pdf'}<iframe src={url} title={item.title}></iframe>
     {:else if isText}<pre>{textBody}</pre>
-    {:else}<div class="msg"><Icon name={item.icon} size={48} /><p>Keine Vorschau für diese Datei.</p><button class="primary" onclick={() => onsave(item)}>Herunterladen</button></div>{/if}
-    {#if media.length > 1 && idx < media.length - 1}<button class="nav r" aria-label="Nächstes" onclick={() => idx++}><Icon name="chevron" size={28} /></button>{/if}
+    {:else}<div class="msg"><Icon name={item.icon} size={48} /><p>{tr('Keine Vorschau für diese Datei.')}</p><button class="primary" onclick={() => onsave(item)}>{tr('Herunterladen')}</button></div>{/if}
+    {#if media.length > 1 && idx < media.length - 1}<button class="nav r" aria-label={tr('Nächstes')} onclick={() => idx++}><Icon name="chevron" size={28} /></button>{/if}
   </div>
   {#if post && mini && !shut && type.startsWith('video/')}<div class="miniGap" aria-hidden="true"></div>{/if}
   {#if text}{@const sp = splitHead(text)}<div class="text">{#if post && sp.head}<h1 class="head">{sp.head}</h1>{sp.body.join('\n\n')}{:else}{text}{/if}</div>{/if}

@@ -35,18 +35,18 @@ object ZipRepack {
             val parts = ArrayList<String>()
             val partNames = ArrayList<String>()
             for ((i, m) in c.messages.withIndex()) {
-                val fid = parseContent(m.d("content") ?: J()).file ?: run { err = "Teil ${i + 1} hat keine Datei."; return false }
+                val fid = parseContent(m.d("content") ?: J()).file ?: run { err = tr("Teil {0} hat keine Datei.", i + 1); return false }
                 val size = m.d("content")?.d("document")?.d("document")?.i("size") ?: 0L
                 if (!Repo.wasLocal(fid)) temp += fid
-                val poll = kotlinx.coroutines.CoroutineScope(Dispatchers.Default).launchPoll(fid, size) { f -> step("Lade Teil ${i + 1} von ${c.messages.size} … ${(f * 100).toInt()} %", (i + f) / c.messages.size * 0.3f) }
+                val poll = kotlinx.coroutines.CoroutineScope(Dispatchers.Default).launchPoll(fid, size) { f -> step(tr("Lade Teil {0} von {1} … {2} %", i + 1, c.messages.size, (f * 100).toInt()), (i + f) / c.messages.size * 0.3f) }
                 val p = Repo.path(fid)
                 poll.cancel()
-                if (p == null) { err = "Teil ${i + 1} konnte nicht geladen werden."; return false }
+                if (p == null) { err = tr("Teil {0} konnte nicht geladen werden.", i + 1); return false }
                 parts += p
                 partNames += (m.d("content")?.d("document")?.s("file_name") ?: "")
             }
             // 2. unpack (files go below "un/", the common top folder is dropped)
-            step("Entpacke …", 0.3f)
+            step(tr("Entpacke …"), 0.3f)
             val rels = ArrayList<Pair<String, Long>>()
             val total = c.size.coerceAtLeast(1)
             var done = 0L
@@ -75,11 +75,11 @@ object ZipRepack {
                     e.open().use { ins -> out.outputStream().buffered().use { ins.copyTo(it) } }
                     rels += rel to out.length()
                     done += e.csize.coerceAtLeast(0)
-                    step("Entpacke … ${rels.size} Dateien", 0.3f + 0.2f * (done.toFloat() / total).coerceIn(0f, 1f))
+                    step(tr("Entpacke … {0} Dateien", rels.size), 0.3f + 0.2f * (done.toFloat() / total).coerceIn(0f, 1f))
                 }
             }
             } finally { closers.forEach { runCatching { it.close() } } }
-            if (rels.isEmpty()) { err = "Entpacken ist fehlgeschlagen (keine Dateien gefunden)."; return false }
+            if (rels.isEmpty()) { err = tr("Entpacken ist fehlgeschlagen (keine Dateien gefunden)."); return false }
             Repo.release(temp.toList()); temp.clear()               // parts are no longer needed: free the space before packing
             // 3. pack by our rules
             val limit = Repo.maxFileSize / 10 * 9
@@ -94,7 +94,7 @@ object ZipRepack {
             var packed = 0L
             withContext(Dispatchers.IO) {
                 for ((gi, g) in groups.withIndex()) {
-                    val zname = if (groups.size == 1) "${c.key}.zip" else "${c.key} (Teil ${gi + 1} von ${groups.size}).zip"
+                    val zname = if (groups.size == 1) "${c.key}.zip" else "${c.key} (Teil ${gi + 1} von ${groups.size}).zip" /* parsed by every app: stays German */
                     val zf = File(packDir, zname.replace('/', '-'))
                     ZipOutputStream(zf.outputStream().buffered()).use { zo ->
                         zo.setLevel(Deflater.BEST_SPEED)
@@ -105,7 +105,7 @@ object ZipRepack {
                             zo.closeEntry()
                             src.delete()                          // frees space while packing
                             packed += size
-                            step("Verpacke … ${(packed * 100 / allBytes).toInt()} %", 0.5f + 0.2f * packed.toFloat() / allBytes)
+                            step(tr("Verpacke … {0} %", (packed * 100 / allBytes).toInt()), 0.5f + 0.2f * packed.toFloat() / allBytes)
                         }
                     }
                     zips += zf
@@ -122,11 +122,11 @@ object ZipRepack {
                 val base = h.first.substringAfterLast('/')
                 val hd = File(packDir, "huge$hi").apply { mkdirs() }
                 val parts2 = withContext(Dispatchers.IO) {
-                    SplitZip.writeSingle(File(unDir, h.first), base, hd, base, limit) { b -> step("Teile „$base“ in ZIP-Teile … ${(b * 100 / (h.second.coerceAtLeast(1))).toInt()} %", 0.5f + 0.2f * (b.toFloat() / h.second.coerceAtLeast(1))) }
+                    SplitZip.writeSingle(File(unDir, h.first), base, hd, base, limit) { b -> step(tr("Teile „{0}“ in ZIP-Teile … {1} %", base, (b * 100 / (h.second.coerceAtLeast(1))).toInt()), 0.5f + 0.2f * (b.toFloat() / h.second.coerceAtLeast(1))) }
                 }
                 File(unDir, h.first).delete()
                 posts += Post(base, parts2, listOf(Repo.ZipFileEntry(base, h.second)),
-                    "$base – ${parts2.size} ZIP-Teile (${Repo.formatSize(h.second)})\nZum Entpacken alle Teile in einen Ordner legen und die .zip-Datei entpacken.")
+                    "$base – ${parts2.size} ZIP-Teile (${Repo.formatSize(h.second)})\nZum Entpacken alle Teile in einen Ordner legen und die .zip-Datei entpacken." /* parsed by every app: stays German */)
             }
             // 4. upload; the old files stay until this is complete
             fun doc(f: File, caption: String?) = req("@type" to "inputMessageDocument",
@@ -140,12 +140,12 @@ object ZipRepack {
                     val batch = post.zips.subList(i, minOf(i + 10, post.zips.size))
                     val msgs: List<J> = if (post.zips.size == 1) {
                         val r = TdClient.call(req("@type" to "sendMessage", "chat_id" to c.chatId, "input_message_content" to doc(post.zips[0], post.caption)))
-                        if (r.type == "error") { err = r.s("message") ?: "Senden nicht möglich"; return false }
+                        if (r.type == "error") { err = r.s("message") ?: tr("Senden nicht möglich"); return false }
                         listOf(r)
                     } else {
                         val caption = post.caption?.let { if (i > 0) "$it (ab Teil ${i + 1})" else it } ?: ("${post.key} – ${post.zips.size} ZIP-Teile" + (if (i > 0) " (ab Teil ${i + 1})" else ""))
                         val r = TdClient.call(req("@type" to "sendMessageAlbum", "chat_id" to c.chatId, "input_message_contents" to batch.mapIndexed { k, f -> doc(f, if (k == 0) caption else null) }))
-                        if (r.type == "error") { err = r.s("message") ?: "Senden nicht möglich"; return false }
+                        if (r.type == "error") { err = r.s("message") ?: tr("Senden nicht möglich"); return false }
                         r.a("messages")
                     }
                     val ids = msgs.map { it.i("id") }
@@ -153,24 +153,24 @@ object ZipRepack {
                     val samples = ArrayDeque<Pair<Long, Long>>()      // recent (time, bytes): the real speed
                     while (true) {                                    // wait until this batch is in Telegram
                         val mine = Repo.uploads.filter { it.id in ids }
-                        if (mine.any { it.failure != null }) { err = "Hochladen nicht abgeschlossen: ${mine.first { it.failure != null }.failure}"; return false }
+                        if (mine.any { it.failure != null }) { err = tr("Hochladen nicht abgeschlossen: {0}", mine.first { it.failure != null }.failure); return false }
                         if (mine.isEmpty()) break
                         val tot = mine.sumOf { maxOf(it.size, 1L) }; val sent = mine.sumOf { it.uploaded }
                         val now = System.currentTimeMillis()
                         samples.addLast(now to sent); while (now - samples.first().first > 20_000) samples.removeFirst()
                         val dt = (samples.last().first - samples.first().first) / 1000.0
                         val speed = if (dt >= 3) (samples.last().second - samples.first().second) / dt else 0.0
-                        val rate = if (speed > 1024) " · ${android.text.format.Formatter.formatShortFileSize(Repo.app, speed.toLong())}/s · noch ${Repo.hoursText(((tot - sent) / speed * 1000).toLong())}" else ""
-                        step("Lade hoch … ${(sent * 100 / tot).toInt()} % (${sentZips + batch.size} von $totalZips)$rate", 0.7f + 0.25f * ((sentZips + batch.size * sent.toFloat() / tot) / totalZips))
+                        val rate = if (speed > 1024) tr(" · {0}/s · noch {1}", android.text.format.Formatter.formatShortFileSize(Repo.app, speed.toLong()), Repo.hoursText(((tot - sent) / speed * 1000).toLong())) else ""
+                        step(tr("Lade hoch … {0} % ({1} von {2}){3}", (sent * 100 / tot).toInt(), sentZips + batch.size, totalZips, rate), 0.7f + 0.25f * ((sentZips + batch.size * sent.toFloat() / tot) / totalZips))
                         delay(1000)
                     }
                     sentZips += batch.size
                     i += 10
                 }
             }
-            step("Speichere Inhaltsverzeichnis …", 0.96f)
-            for (post in posts) if (!ZipOpt.store(c.chatId, post.key, post.entries)) { err = "Inhaltsverzeichnis konnte nicht gespeichert werden."; return false }
-            step("Lösche alte Dateien …", 0.98f)
+            step(tr("Speichere Inhaltsverzeichnis …"), 0.96f)
+            for (post in posts) if (!ZipOpt.store(c.chatId, post.key, post.entries)) { err = tr("Inhaltsverzeichnis konnte nicht gespeichert werden."); return false }
+            step(tr("Lösche alte Dateien …"), 0.98f)
             Repo.trashMessages(c.chatId, c.messages)
             ok = true
             return true
@@ -179,8 +179,8 @@ object ZipRepack {
             Repo.release(temp)
             withContext(Dispatchers.IO) { runCatching { work.deleteRecursively() } }
             ZipOpt.working = null; ZipOpt.fraction = null
-            if (ok) { ZipOpt.finished = ZipOpt.finished + c.id; ZipOpt.status = "„${c.key}“ ist optimiert. Die alten Dateien liegen 30 Tage im Papierkorb." }
-            else { ZipOpt.failed = ZipOpt.failed + c.id; ZipOpt.status = "„${c.key}“: ${err ?: "Nicht abgeschlossen"} Die alten Dateien bleiben unverändert." }
+            if (ok) { ZipOpt.finished = ZipOpt.finished + c.id; ZipOpt.status = tr("„{0}“ ist optimiert. Die alten Dateien liegen 30 Tage im Papierkorb.", c.key) }
+            else { ZipOpt.failed = ZipOpt.failed + c.id; ZipOpt.status = tr("„{0}“: {1} Die alten Dateien bleiben unverändert.", c.key, err ?: tr("Nicht abgeschlossen")) }
             if (ok) Repo.reload()
         }
     }

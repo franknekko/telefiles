@@ -120,27 +120,27 @@ object Presence {
             if (id == Repo.myUserId || id == 0L) continue
             val u = TdClient.call(req("@type" to "getUser", "user_id" to id))
             if (u.type == "error") continue
-            val name = listOf(u.s("first_name") ?: "", u.s("last_name") ?: "").filter { it.isNotBlank() }.joinToString(" ").ifBlank { "Unbekannt" }
+            val name = listOf(u.s("first_name") ?: "", u.s("last_name") ?: "").filter { it.isNotBlank() }.joinToString(" ").ifBlank { tr("Unbekannt") }
             val st = u.d("status")
             val (text, online, rank) = when (st?.type) {
                 "userStatusOnline" -> Triple("online", true, 1)
-                "userStatusRecently" -> Triple("kürzlich online", false, 2)
-                "userStatusOffline" -> { val w = st.i("was_online"); Triple("zuletzt " + ago(now - w, w), false, 3) }
-                "userStatusLastWeek" -> Triple("in dieser Woche online", false, 4)
-                "userStatusLastMonth" -> Triple("in diesem Monat online", false, 5)
-                else -> Triple("vor langer Zeit online", false, 6)
+                "userStatusRecently" -> Triple(tr("kürzlich online"), false, 2)
+                "userStatusOffline" -> { val w = st.i("was_online"); Triple(tr("zuletzt ") + ago(now - w, w), false, 3) }
+                "userStatusLastWeek" -> Triple(tr("in dieser Woche online"), false, 4)
+                "userStatusLastMonth" -> Triple(tr("in diesem Monat online"), false, 5)
+                else -> Triple(tr("vor langer Zeit online"), false, 6)
             }
             val av = req("title" to name).also { o -> u.d("profile_photo")?.let { p -> o.put("photo", p) } }
             val h = id in hereIds
-            out += Person(id, name, av, if (h) "gerade in diesem Ordner" else text, online || h, if (h) 0 else rank, h)
+            out += Person(id, name, av, if (h) tr("gerade in diesem Ordner") else text, online || h, if (h) 0 else rank, h)
         }
         if (forChat == chat) people = out.sortedWith(compareBy({ it.rank }, { it.name.lowercase() }))
     }
     private fun ago(sec: Long, at: Long): String = when {
-        sec < 60 -> "gerade eben"
-        sec < 3600 -> "vor ${sec / 60} Min."
-        sec < 86_400 -> "um " + java.text.DateFormat.getTimeInstance(java.text.DateFormat.SHORT).format(java.util.Date(at * 1000))
-        else -> "am " + java.text.DateFormat.getDateInstance(java.text.DateFormat.SHORT).format(java.util.Date(at * 1000))
+        sec < 60 -> tr("gerade eben")
+        sec < 3600 -> tr("vor {0} Min.", sec / 60)
+        sec < 86_400 -> tr("um ") + java.text.DateFormat.getTimeInstance(java.text.DateFormat.SHORT, I18n.locale).format(java.util.Date(at * 1000))
+        else -> tr("am ") + java.text.DateFormat.getDateInstance(java.text.DateFormat.SHORT, I18n.locale).format(java.util.Date(at * 1000))
     }
 
     /** Our own play position (every 2 s while something plays), for the others' timelines. */
@@ -171,10 +171,10 @@ fun PresencePill(chat: Long, modifier: Modifier = Modifier) {
     val cs = MaterialTheme.colorScheme
     val shown = (people.filter { it.here } + online.filter { !it.here } + people.filter { !it.online }).distinctBy { it.id }.take(3)
     val text = when {
-        people.isEmpty() && hereN == 0 -> "Wer ist da?"
-        hereN > 0 -> (people.firstOrNull { it.here }?.name ?: "Jemand") + (if (hereN > 1) " und ${hereN - 1} weitere sind gerade hier" else " ist gerade hier") + if (online.size > hereN) " · ${online.size} online" else ""
-        online.isNotEmpty() -> online.first().name + if (online.size > 1) " und ${online.size - 1} weitere sind online" else " ist online"
-        else -> "Gerade niemand online · ${people.size} Mitglieder"
+        people.isEmpty() && hereN == 0 -> tr("Wer ist da?")
+        hereN > 0 -> (people.firstOrNull { it.here }?.name ?: tr("Jemand")) + (if (hereN > 1) tr(" und {0} weitere sind gerade hier", hereN - 1) else tr(" ist gerade hier")) + if (online.size > hereN) tr(" · {0} online", online.size) else ""
+        online.isNotEmpty() -> online.first().name + if (online.size > 1) tr(" und {0} weitere sind online", online.size - 1) else tr(" ist online")
+        else -> tr("Gerade niemand online · {0} Mitglieder", people.size)
     }
     Row(modifier.clip(RoundedCornerShape(20.dp)).clickable { open = true }.padding(horizontal = 8.dp, vertical = 6.dp), verticalAlignment = Alignment.CenterVertically) {
         Box(Modifier.width((22 + 14 * (shown.size - 1).coerceAtLeast(0)).dp).height(24.dp)) {
@@ -189,9 +189,9 @@ fun PresencePill(chat: Long, modifier: Modifier = Modifier) {
         Text(text, style = MaterialTheme.typography.labelLarge, color = cs.onSurfaceVariant, maxLines = 1, overflow = TextOverflow.Ellipsis)
     }
     if (open) GlassAlertDialog(onDismissRequest = { open = false },
-        title = { Text("Wer ist da?") },
+        title = { Text(tr("Wer ist da?")) },
         text = {
-            if (people.isEmpty()) Text("Die Mitgliederliste eines Kanals zeigt Telegram nur seinen Admins. Wer gerade in diesem Ordner ist, erscheint hier, sobald sein Gerät direkt verbunden ist.",
+            if (people.isEmpty()) Text(tr("Die Mitgliederliste eines Kanals zeigt Telegram nur seinen Admins. Wer gerade in diesem Ordner ist, erscheint hier, sobald sein Gerät direkt verbunden ist."),
                 style = MaterialTheme.typography.bodyMedium, color = cs.onSurfaceVariant)
             else LazyColumn(Modifier.heightIn(max = 420.dp)) {
                 items(people, key = { it.id }) { p ->
@@ -244,10 +244,10 @@ fun PlayMarkers(fileId: Int, posMs: Long, durMs: Long, playing: Boolean, modifie
     val them = seen.filter { it.uid != Repo.myUserId }
     if (them.isNotEmpty()) {
         var open by remember { mutableStateOf(false) }
-        Text("👁 " + them.first().name.substringBefore(' ') + (if (them.size > 1) " und ${them.size - 1} weitere haben reingeschaut" else " hat reingeschaut"),
+        Text("👁 " + them.first().name.substringBefore(' ') + (if (them.size > 1) tr(" und {0} weitere haben reingeschaut", them.size - 1) else tr(" hat reingeschaut")),
             Modifier.clip(RoundedCornerShape(8.dp)).clickable { open = true }.padding(vertical = 3.dp), style = MaterialTheme.typography.labelSmall,
             color = if (light) Color.White else cs.primary, maxLines = 1, overflow = TextOverflow.Ellipsis)
-        if (open) GlassAlertDialog(onDismissRequest = { open = false }, title = { Text("Wer hat es gesehen?") },
+        if (open) GlassAlertDialog(onDismissRequest = { open = false }, title = { Text(tr("Wer hat es gesehen?")) },
             text = {
                 LazyColumn(Modifier.heightIn(max = 420.dp)) {
                     items(seen, key = { it.uid }) { p ->
@@ -268,6 +268,6 @@ fun PlayMarkers(fileId: Int, posMs: Long, durMs: Long, playing: Boolean, modifie
 }
 private fun whenText(at: Long): String {
     val s = (System.currentTimeMillis() - at) / 1000
-    return when { s < 60 -> "gerade eben"; s < 3600 -> "vor ${s / 60} Min."; s < 86_400 -> "vor ${s / 3600} Std."; s < 172_800 -> "gestern"; else -> "vor ${s / 86_400} Tagen" }
+    return when { s < 60 -> tr("gerade eben"); s < 3600 -> tr("vor {0} Min.", s / 60); s < 86_400 -> tr("vor {0} Std.", s / 3600); s < 172_800 -> tr("gestern"); else -> tr("vor {0} Tagen", s / 86_400) }
 }
 private fun fmt(ms: Long): String { val s = (ms / 1000).toInt(); return if (s >= 3600) "%d:%02d:%02d".format(s / 3600, s / 60 % 60, s % 60) else "%d:%02d".format(s / 60, s % 60) }

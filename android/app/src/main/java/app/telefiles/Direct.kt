@@ -215,7 +215,7 @@ object Direct {
         if (ids.length() > 0) {
             val r = TdClient.call(req("@type" to "deleteMessages", "chat_id" to chat, "message_ids" to ids, "revoke" to true))
             val ok = r.type != "error"
-            Repo.dlLog("Direkt: ausgeblendeter Ordner „${Repo.chats[chat]?.s("title") ?: chat}“ – ${ids.length()} Telefiles-Nachricht(en) " + if (ok) "entfernt" else "NICHT entfernt: ${r.s("message")} – nächster Versuch beim nächsten Start")
+            Repo.dlLog("Direkt: ausgeblendeter Ordner „${Repo.chats[chat]?.s("title") ?: chat}“ – ${ids.length()} Telefiles-Nachricht(en) " + if (ok) "entfernt" else tr("NICHT entfernt: {0} – nächster Versuch beim nächsten Start", r.s("message")))
             if (!ok) return
         }
         prefs.edit().putStringSet("direct_cleaned", done + chat.toString()).apply()
@@ -335,7 +335,7 @@ object Direct {
             val old = sessions[key]
             if (s.peerId == myId || (old != null && preferred(old) && !preferred(s) && System.currentTimeMillis() - old.lastRecv < 15_000)) { s.close(); return }
             old?.close(); sessions[key] = s; refreshPeers()
-            Repo.dlLog("Direkt: verbunden mit ${s.peerName} (${if (s.key!!.scope == null) "eigenes Gerät" else "geteilter Ordner"}${if (s.remote) ", übers Internet" else ""})")
+            Repo.dlLog("Direkt: verbunden mit ${s.peerName} (${if (s.key!!.scope == null) tr("eigenes Gerät") else tr("geteilter Ordner")}${if (s.remote) tr(", übers Internet") else ""})")
             joinSwarms(s)
             sendTook()
             // how far everyone got in videos and songs: what each side knows (only folders both may see)
@@ -407,7 +407,7 @@ object Direct {
                 runCatching { sw.raf = RandomAccessFile(f, "rw").also { it.setLength(size) } }.onFailure { return }
                 if (swarms.putIfAbsent(id, sw) != null) return
                 synchronized(incomingNames) { incomingNames.add(chat to name) }
-                val pj = Repo.PackJob("„$name“ direkt"); pj.name = name; pj.symbol = "doc"; pj.folderId = chat; pj.phase = "Empfange …"; pj.localPath = null
+                val pj = Repo.PackJob(tr("„{0}“ direkt", name)); pj.name = name; pj.symbol = "doc"; pj.folderId = chat; pj.phase = tr("Empfange …"); pj.localPath = null
                 Repo.packJobs = Repo.packJobs + pj; sw.job = pj
                 Repo.dlLog("Direkt: empfange „$name“ (${Repo.formatSize(size)})")
                 // tell everyone else that may see it too: they can join and help
@@ -487,7 +487,7 @@ object Direct {
             // nothing comes from Telegram: it stays where it is, the row opens it a while longer
             sw.placed = true
             Repo.dlLog("Direkt: „${sw.name}“ angekommen (nur direkt, nicht in Telegram) – gespeichert in ${sw.file.parent}")
-            sw.job?.let { j -> j.localPath = sw.file.path; j.frac = 1f; j.phase = "Nur direkt · nicht in Telegram · in Download/Telefiles" }
+            sw.job?.let { j -> j.localPath = sw.file.path; j.frac = 1f; j.phase = tr("Nur direkt · nicht in Telegram · in Download/Telefiles") }
             scope.launch { delay(600_000); sw.job?.let { Repo.packJobs = Repo.packJobs - it }; sw.job = null }
             return
         }
@@ -506,16 +506,16 @@ object Direct {
                 sw.inflight.entries.removeAll { now - it.value.second > 20_000 }
                 schedule(sw)
                 val done = sw.have.cardinality().toLong() * PS
-                sw.job?.let { j -> j.frac = sw.have.cardinality().toFloat() / sw.n; j.phase = "Empfange · " + rateText(minOf(done, sw.size), sw.size, sw.bytesIn, sw.t0) + " · von ${sw.members.size} Gerät(en)" }
+                sw.job?.let { j -> j.frac = sw.have.cardinality().toFloat() / sw.n; j.phase = tr("Empfange · ") + rateText(minOf(done, sw.size), sw.size, sw.bytesIn, sw.t0) + tr(" · von {0} Gerät(en)", sw.members.size) }
             }
             if (!sw.receiving) {
                 // the sender: one row while devices are fetching from it (a file that only goes directly: as long as it is offered)
                 val busy = (now - sw.lastActive < 10_000 && sw.bytesOut > 0) || sw.only
-                if (busy && sw.job == null) { val pj = Repo.PackJob("„${sw.name}“ direkt"); pj.name = sw.name; pj.symbol = "doc"; Repo.packJobs = Repo.packJobs + pj; sw.job = pj }
+                if (busy && sw.job == null) { val pj = Repo.PackJob(tr("„{0}“ direkt", sw.name)); pj.name = sw.name; pj.symbol = "doc"; Repo.packJobs = Repo.packJobs + pj; sw.job = pj }
                 sw.job?.let { j ->
                     if (!busy) { Repo.packJobs = Repo.packJobs - j; sw.job = null }
-                    else if (sw.only && sw.bytesOut == 0L) { j.frac = 0f; j.phase = "Nur direkt (zu groß für Telegram) · wartet auf verbundene Geräte" }
-                    else { val el = maxOf((now - sw.t0) / 1000.0, 0.5); j.frac = 0f; j.phase = (if (sw.only) "Nur direkt · " else "Verteile direkt · ") + "${sw.members.size} Gerät(e) · " + android.text.format.Formatter.formatShortFileSize(Repo.app, (sw.bytesOut / el).toLong()) + "/s" }
+                    else if (sw.only && sw.bytesOut == 0L) { j.frac = 0f; j.phase = tr("Nur direkt (zu groß für Telegram) · wartet auf verbundene Geräte") }
+                    else { val el = maxOf((now - sw.t0) / 1000.0, 0.5); j.frac = 0f; j.phase = (if (sw.only) tr("Nur direkt · ") else tr("Verteile direkt · ")) + tr("{0} Gerät(e) · ", sw.members.size) + android.text.format.Formatter.formatShortFileSize(Repo.app, (sw.bytesOut / el).toLong()) + "/s" }
                 }
             }
             if (now - sw.lastActive > 1_800_000 && (sw.placed || !sw.receiving || !sw.complete)) {
@@ -590,15 +590,15 @@ object Direct {
         val j = sw.job ?: return
         val f = sw.upFrac
         j.frac = f ?: 0f
-        j.phase = if (sw.tookBy != null) "Schon da · ein anderes Gerät lädt es zu Telegram hoch"
+        j.phase = if (sw.tookBy != null) tr("Schon da · ein anderes Gerät lädt es zu Telegram hoch")
         else if (f != null) {
             val el = (System.currentTimeMillis() - sw.upT0) / 1000.0
             val bytes = ((f - sw.upF0) * sw.size).toLong()
             val speed = if (el > 3 && bytes > 0) bytes / el else 0.0
-            var t = "Schon da · Telegram-Upload ${(f * 100).toInt()} %"
-            if (speed > 0) t += " · " + android.text.format.Formatter.formatShortFileSize(Repo.app, speed.toLong()) + "/s · noch " + etaText((1f - f) * sw.size / speed)
+            var t = tr("Schon da · Telegram-Upload {0} %", (f * 100).toInt())
+            if (speed > 0) t += " · " + android.text.format.Formatter.formatShortFileSize(Repo.app, speed.toLong()) + tr("/s · noch ") + etaText((1f - f) * sw.size / speed)
             "$t · ${sw.originName}"
-        } else "Schon da · wartet auf den Upload von ${sw.originName}"
+        } else tr("Schon da · wartet auf den Upload von {0}", sw.originName)
     }
 
     /** No word about the Telegram upload for a while (the sender went away) and the message is not there: one device that has the whole
@@ -783,7 +783,7 @@ object Direct {
         val ks = o.optJSONArray("keys")?.let { a -> (0 until a.length()).map { a.optString(it) } } ?: emptyList()
         val old = remotes[dev]
         if (old != null && old.at > at) return
-        remotes[dev] = Remote(dev, o.optString("name", "Gerät"), ks, cands(o.optJSONArray("c")), cands(o.optJSONArray("q")), at)
+        remotes[dev] = Remote(dev, o.optString("name", tr("Gerät")), ks, cands(o.optJSONArray("c")), cands(o.optJSONArray("q")), at)
     }
     /** Direct tries to every address; in the first 10 s of the minute also the "both at once" way through the routers. */
     private fun connectRemotes() {
@@ -849,7 +849,7 @@ object Direct {
         val el = maxOf((System.currentTimeMillis() - since) / 1000.0, 0.2); val speed = moved / el
         var t = "${if (total > 0) (done * 100 / total).toInt() else 0} %"
         if (moved > 0) t += " · " + android.text.format.Formatter.formatShortFileSize(Repo.app, speed.toLong()) + "/s"
-        if (speed > 1000 && done < total) t += " · noch " + etaText((total - done) / speed)
+        if (speed > 1000 && done < total) t += tr(" · noch ") + etaText((total - done) / speed)
         return t
     }
 
@@ -857,7 +857,7 @@ object Direct {
     /** 4-byte length, then AES-GCM (nonce = direction + counter). First byte inside: 1 = JSON, 3 = a piece ([id length][id][piece no.][data]). */
     private class Session(val sock: Socket, val initiator: Boolean, var key: Key? = null, val remote: Boolean = false) {
         var peerId = ""
-        var peerName = "Gerät"
+        var peerName = tr("Gerät")
         val tag = UUID.randomUUID().toString()
         private val inp = DataInputStream(sock.getInputStream().buffered(1 shl 16))
         private val out = sock.getOutputStream().buffered(1 shl 16)

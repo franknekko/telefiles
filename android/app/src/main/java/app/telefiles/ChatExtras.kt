@@ -103,12 +103,12 @@ fun StickerGifPicker(chatId: Long, replyTo: Any?, close: () -> Unit) {
                 else TdClient.call(req("@type" to "getSavedAnimations"))
         value = if (tab == 0) r.a("stickers") else r.a("animations")
     }
-    GlassAlertDialog(onDismissRequest = close, confirmButton = {}, dismissButton = { TextButton(close) { Text("Schließen") } }, title = {
+    GlassAlertDialog(onDismissRequest = close, confirmButton = {}, dismissButton = { TextButton(close) { Text(tr("Schließen")) } }, title = {
         GlassSegmented(listOf("Sticker", "GIFs"), tab, Modifier.fillMaxWidth()) { tab = it }
     }, text = {
         val l = items
         if (l == null) Box(Modifier.fillMaxWidth().height(120.dp), contentAlignment = Alignment.Center) { CircularProgressIndicator() }
-        else if (l.isEmpty()) Text(if (tab == 0) "Keine Sticker gefunden. Füge in Telegram Sticker-Pakete hinzu." else "Keine gespeicherten GIFs. Speichere in Telegram ein GIF.")
+        else if (l.isEmpty()) Text(if (tab == 0) tr("Keine Sticker gefunden. Füge in Telegram Sticker-Pakete hinzu.") else tr("Keine gespeicherten GIFs. Speichere in Telegram ein GIF."))
         else LazyVerticalGrid(GridCells.Fixed(4), Modifier.heightIn(max = 380.dp), horizontalArrangement = Arrangement.spacedBy(4.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
             items(l.size) { i ->
                 val x = l[i]
@@ -147,8 +147,8 @@ fun LinkFileDialog(chatId: Long, close: () -> Unit) {
             value = r.a("messages").filter { parseContent(it.d("content") ?: J()).file != null }
         }
     }
-    GlassAlertDialog(onDismissRequest = close, confirmButton = {}, dismissButton = { TextButton(if (f == null) close else ({ folder = null })) { Text(if (f == null) "Abbrechen" else "Zurück") } },
-        title = { Text(f?.title ?: "Ordner wählen") }, text = {
+    GlassAlertDialog(onDismissRequest = close, confirmButton = {}, dismissButton = { TextButton(if (f == null) close else ({ folder = null })) { Text(if (f == null) tr("Abbrechen") else tr("Zurück")) } },
+        title = { Text(f?.title ?: tr("Ordner wählen")) }, text = {
         if (f == null) LazyColumn(Modifier.heightIn(max = 420.dp)) {
             items(Repo.folders.filter { !it.isSaved || true }) { fo ->
                 Text(fo.title, Modifier.fillMaxWidth().clip(RoundedCornerShape(12.dp)).clickable { folder = fo }.padding(vertical = 12.dp, horizontal = 8.dp), maxLines = 1, overflow = TextOverflow.Ellipsis)
@@ -156,15 +156,15 @@ fun LinkFileDialog(chatId: Long, close: () -> Unit) {
         } else {
             val l = files
             if (l == null) Box(Modifier.fillMaxWidth().height(100.dp), contentAlignment = Alignment.Center) { CircularProgressIndicator() }
-            else if (l.isEmpty()) Text("In diesem Ordner liegen keine Dateien.")
+            else if (l.isEmpty()) Text(tr("In diesem Ordner liegen keine Dateien."))
             else LazyColumn(Modifier.heightIn(max = 420.dp)) {
                 items(l) { msg ->
                     val p = parseContent(msg.d("content") ?: J())
-                    Text(p.name ?: p.text.ifBlank { "Datei" }, Modifier.fillMaxWidth().clip(RoundedCornerShape(12.dp)).clickable {
+                    Text(p.name ?: p.text.ifBlank { tr("Datei") }, Modifier.fillMaxWidth().clip(RoundedCornerShape(12.dp)).clickable {
                         close()
                         scope.launch {
                             val r = TdClient.call(req("@type" to "forwardMessages", "chat_id" to chatId, "from_chat_id" to f.id, "message_ids" to listOf(msg.i("id")), "send_copy" to true, "remove_caption" to false))
-                            android.widget.Toast.makeText(ctx, if (r.type == "error") "Nicht möglich" else "Datei gesendet", android.widget.Toast.LENGTH_SHORT).show()
+                            android.widget.Toast.makeText(ctx, if (r.type == "error") tr("Nicht möglich") else tr("Datei gesendet"), android.widget.Toast.LENGTH_SHORT).show()
                         }
                     }.padding(vertical = 12.dp, horizontal = 8.dp), maxLines = 2, overflow = TextOverflow.Ellipsis)
                 }
@@ -258,8 +258,8 @@ class LiveLocationService : android.app.Service() {
     override fun onBind(i: android.content.Intent?): android.os.IBinder? = null
     override fun onStartCommand(i: android.content.Intent?, flags: Int, id: Int): Int {
         val nm = getSystemService(android.content.Context.NOTIFICATION_SERVICE) as android.app.NotificationManager
-        if (android.os.Build.VERSION.SDK_INT >= 26) nm.createNotificationChannel(android.app.NotificationChannel("live", "Live-Standort", android.app.NotificationManager.IMPORTANCE_LOW))
-        val n = androidx.core.app.NotificationCompat.Builder(this, "live").setContentTitle("Live-Standort wird gesendet").setSmallIcon(android.R.drawable.ic_menu_mylocation).setOngoing(true).build()
+        if (android.os.Build.VERSION.SDK_INT >= 26) nm.createNotificationChannel(android.app.NotificationChannel("live", tr("Live-Standort"), android.app.NotificationManager.IMPORTANCE_LOW))
+        val n = androidx.core.app.NotificationCompat.Builder(this, "live").setContentTitle(tr("Live-Standort wird gesendet")).setSmallIcon(android.R.drawable.ic_menu_mylocation).setOngoing(true).build()
         if (android.os.Build.VERSION.SDK_INT >= 29) startForeground(7117, n, android.content.pm.ServiceInfo.FOREGROUND_SERVICE_TYPE_LOCATION) else startForeground(7117, n)
         return START_NOT_STICKY
     }

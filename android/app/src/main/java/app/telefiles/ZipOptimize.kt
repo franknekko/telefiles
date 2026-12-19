@@ -111,8 +111,8 @@ object ZipOpt {
                     val structured = msgs.size == 1 || (expected == msgs.size && msgs.all { it.i("media_album_id") != 0L })
                     if (structured && hasIndex) continue
                     val why = ArrayList<String>()
-                    if (!structured) why.add("${msgs.size} Teile nicht als ein Post")
-                    if (!hasIndex) why.add("kein Inhaltsverzeichnis")
+                    if (!structured) why.add(tr("{0} Teile nicht als ein Post", msgs.size))
+                    if (!hasIndex) why.add(tr("kein Inhaltsverzeichnis"))
                     val fid = if (msgs.size == 1) parseContent(msgs[0].d("content") ?: J()).file else null
                     found.add(Candidate(f.id, key, Repo.pathName(f), msgs.size, size, why.joinToString(" · "), msgs.size == 1 && structured, fid, msgs))
                 }
@@ -126,12 +126,12 @@ object ZipOpt {
     suspend fun index(c: Candidate): Boolean {
         val fid = c.fileId ?: return false
         if (working != null) return false
-        working = c.id; status = "Lese Inhaltsverzeichnis von „${c.key}“ …"
+        working = c.id; status = tr("Lese Inhaltsverzeichnis von „{0}“ …", c.key)
         val ok = try {
             val entries = readEntries(fid, c.size)
             if (entries.isNullOrEmpty()) false else store(c.chatId, c.key, entries)
         } finally { working = null }
-        if (ok) { finished = finished + c.id; status = "Inhaltsverzeichnis für „${c.key}“ gespeichert." } else { failed = failed + c.id; status = "„${c.key}“: Inhaltsverzeichnis konnte nicht gelesen werden." }
+        if (ok) { finished = finished + c.id; status = tr("Inhaltsverzeichnis für „{0}“ gespeichert.", c.key) } else { failed = failed + c.id; status = tr("„{0}“: Inhaltsverzeichnis konnte nicht gelesen werden.", c.key) }
         return ok
     }
 
@@ -235,34 +235,34 @@ fun ZipOptimizerPage() {
     // checked again every time the page opens: the list kept from before may name ZIPs that got their table of contents in the meantime (e.g. from the Mac)
     LaunchedEffect(Unit) { if (!ZipOpt.scanning && ZipOpt.working == null) ZipOpt.scan() }
     Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = 16.dp)) {
-        Text("ZIP-Dateien, die nicht den Regeln der App folgen (ein Post, benannt wie der Ordner, mit Inhaltsverzeichnis). Mit Inhaltsverzeichnis kannst du in die ZIP hineinschauen und einzelne Dateien herunterladen, ohne alles zu laden.",
+        Text(tr("ZIP-Dateien, die nicht den Regeln der App folgen (ein Post, benannt wie der Ordner, mit Inhaltsverzeichnis). Mit Inhaltsverzeichnis kannst du in die ZIP hineinschauen und einzelne Dateien herunterladen, ohne alles zu laden."),
             style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
         Spacer(Modifier.height(6.dp))
-        Text("Einzelne ZIPs ohne Verzeichnis kann das Handy selbst reparieren: Es liest nur das Ende der Datei, nichts wird komplett geladen. Geteilte ZIPs kann das Handy auch neu verpacken (laden, entpacken, neu packen, hochladen). Das dauert länger, die App muss dabei offen bleiben, der Bildschirm bleibt an. Auch ZIPs in „.z01“-Teilen und sehr große Einzeldateien (werden in ZIP-Teile geschnitten) gehen.",
+        Text(tr("Einzelne ZIPs ohne Verzeichnis kann das Handy selbst reparieren: Es liest nur das Ende der Datei, nichts wird komplett geladen. Geteilte ZIPs kann das Handy auch neu verpacken (laden, entpacken, neu packen, hochladen). Das dauert länger, die App muss dabei offen bleiben, der Bildschirm bleibt an. Auch ZIPs in „.z01“-Teilen und sehr große Einzeldateien (werden in ZIP-Teile geschnitten) gehen."),
             style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.85f))
         Spacer(Modifier.height(12.dp))
         Row(verticalAlignment = Alignment.CenterVertically) {
             val todo = ZipOpt.candidates.count { it.indexOnly && it.id !in ZipOpt.finished }
-            Button({ scope.launch { ZipOpt.indexAll() } }, enabled = todo > 0 && ZipOpt.working == null && !ZipOpt.scanning) { Text(if (todo > 1) "Alle $todo reparieren" else "Reparieren") }
+            Button({ scope.launch { ZipOpt.indexAll() } }, enabled = todo > 0 && ZipOpt.working == null && !ZipOpt.scanning) { Text(if (todo > 1) tr("Alle {0} reparieren", todo) else tr("Reparieren")) }
             Spacer(Modifier.weight(1f))
             if (ZipOpt.scanning) CircularProgressIndicator(Modifier.size(22.dp), strokeWidth = 2.dp)
-            IconButton({ scope.launch { ZipOpt.scan() } }, enabled = !ZipOpt.scanning && ZipOpt.working == null) { Icon(Icons.Filled.Refresh, "Neu prüfen") }
+            IconButton({ scope.launch { ZipOpt.scan() } }, enabled = !ZipOpt.scanning && ZipOpt.working == null) { Icon(Icons.Filled.Refresh, tr("Neu prüfen")) }
         }
         ZipOpt.status?.let { Text(it, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.primary, modifier = Modifier.padding(vertical = 4.dp)) }
         Spacer(Modifier.height(8.dp))
-        if (ZipOpt.candidates.isEmpty()) Text(if (ZipOpt.scanning) "Suche …" else "Alle ZIP-Dateien sind in Ordnung.", color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(vertical = 24.dp))
+        if (ZipOpt.candidates.isEmpty()) Text(if (ZipOpt.scanning) tr("Suche …") else tr("Alle ZIP-Dateien sind in Ordnung."), color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(vertical = 24.dp))
         ZipOpt.candidates.forEachIndexed { i, c ->
             androidx.compose.runtime.CompositionLocalProvider(LocalRowShape provides rowShape(i, ZipOpt.candidates.size)) {
                 Box(Modifier.padding(vertical = 1.dp)) { Box(Modifier.clip(LocalRowShape.current).background(rowBg())) {
                     val done = c.id in ZipOpt.finished
                     CardRow({}, null, { SymbolTile("doc") }, c.key,
-                        android.text.format.Formatter.formatShortFileSize(ctx, c.size) + " · " + (if (done) "Verzeichnis gespeichert" else c.reason) + " · " + c.folderName,
+                        android.text.format.Formatter.formatShortFileSize(ctx, c.size) + " · " + (if (done) tr("Verzeichnis gespeichert") else c.reason) + " · " + c.folderName,
                         action = {
                             when {
-                                done -> Text("Fertig", color = MaterialTheme.colorScheme.primary, modifier = Modifier.padding(end = 12.dp))
+                                done -> Text(tr("Fertig"), color = MaterialTheme.colorScheme.primary, modifier = Modifier.padding(end = 12.dp))
                                 ZipOpt.working == c.id -> CircularProgressIndicator(Modifier.padding(end = 12.dp).size(22.dp), strokeWidth = 2.dp)
-                                c.indexOnly -> FilledTonalButton({ scope.launch { ZipOpt.index(c) } }, enabled = ZipOpt.working == null, modifier = Modifier.padding(end = 8.dp)) { Text(if (c.id in ZipOpt.failed) "Nochmal" else "Reparieren") }
-                                c.repackable -> FilledTonalButton({ scope.launch { ZipRepack.run(c) } }, enabled = ZipOpt.working == null, modifier = Modifier.padding(end = 8.dp)) { Text(if (c.id in ZipOpt.failed) "Nochmal" else "Neu verpacken") }
+                                c.indexOnly -> FilledTonalButton({ scope.launch { ZipOpt.index(c) } }, enabled = ZipOpt.working == null, modifier = Modifier.padding(end = 8.dp)) { Text(if (c.id in ZipOpt.failed) tr("Nochmal") else tr("Reparieren")) }
+                                c.repackable -> FilledTonalButton({ scope.launch { ZipRepack.run(c) } }, enabled = ZipOpt.working == null, modifier = Modifier.padding(end = 8.dp)) { Text(if (c.id in ZipOpt.failed) tr("Nochmal") else tr("Neu verpacken")) }
                                 else -> Text("Mac-App", style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(end = 12.dp))
                             }
                         })

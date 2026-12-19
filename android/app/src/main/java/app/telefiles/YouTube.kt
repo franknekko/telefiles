@@ -34,7 +34,7 @@ object YouTube {
     private var chanState: MutableState<List<Chan>>? = null
     private fun chanRef(): MutableState<List<Chan>> = chanState ?: mutableStateOf(runCatching { parseChans(prefs.getString("yt_channels", "[]") ?: "[]") }.getOrDefault(emptyList())).also { chanState = it }
     val channels: List<Chan> get() = chanRef().value
-    fun parseChans(s: String): List<Chan> { val a = org.json.JSONArray(s); return (0 until a.length()).map { val o = a.getJSONObject(it); Chan(o.getString("id"), o.optString("title", "Kanal")) } }
+    fun parseChans(s: String): List<Chan> { val a = org.json.JSONArray(s); return (0 until a.length()).map { val o = a.getJSONObject(it); Chan(o.getString("id"), o.optString("title", tr("Kanal"))) } }
     fun chansJson(l: List<Chan> = channels): org.json.JSONArray = org.json.JSONArray().also { a -> l.forEach { a.put(org.json.JSONObject().put("id", it.id).put("title", it.title)) } }
     private fun storeChans(l: List<Chan>, share: Boolean = true) {
         chanRef().value = l
@@ -108,7 +108,7 @@ object YouTube {
             val list = channels
             val fresh = list.map { ch ->
                 val r = withContext(Dispatchers.IO) { runCatching { feed(ch) } }
-                r.getOrNull()?.let { (t, vs) -> all += vs; if (t != null && t != ch.title) { renamed = true; Chan(ch.id, t) } else ch } ?: ch.also { lastError = "Nicht alle Kanäle konnten geladen werden." }
+                r.getOrNull()?.let { (t, vs) -> all += vs; if (t != null && t != ch.title) { renamed = true; Chan(ch.id, t) } else ch } ?: ch.also { lastError = tr("Nicht alle Kanäle konnten geladen werden.") }
             }
             if (renamed) storeChans(fresh)
             val sorted = all.filter { it.id !in hidden }.distinctBy { it.id }.sortedByDescending { it.published }
@@ -125,10 +125,10 @@ object YouTube {
                 listOf(""""externalId":"(UC[\w-]{22})"""", """itemprop="identifier" content="(UC[\w-]{22})"""", """"channelId":"(UC[\w-]{22})"""", """channel_id=(UC[\w-]{22})""")
                     .firstNotNullOfOrNull { Regex(it).find(html)?.groupValues?.get(1) }
             }.getOrNull()
-        } ?: return "Kein YouTube-Kanal unter diesem Link gefunden."
-        if (channels.any { it.id == id }) return "Diesen Kanal hast du schon."
-        val (title, vs) = withContext(Dispatchers.IO) { runCatching { feed(Chan(id, "Kanal")) }.getOrNull() } ?: return "Der Kanal ließ sich nicht laden."
-        storeChans(channels + Chan(id, title ?: "Kanal"))
+        } ?: return tr("Kein YouTube-Kanal unter diesem Link gefunden.")
+        if (channels.any { it.id == id }) return tr("Diesen Kanal hast du schon.")
+        val (title, vs) = withContext(Dispatchers.IO) { runCatching { feed(Chan(id, tr("Kanal"))) }.getOrNull() } ?: return tr("Der Kanal ließ sich nicht laden.")
+        storeChans(channels + Chan(id, title ?: tr("Kanal")))
         // the videos of a new channel count as seen: only what comes from now on is "new"
         vs.forEach { seen.add(it.id) }; prefs.edit().putStringSet("yt_seen", seen.toSet()).apply()
         refresh()

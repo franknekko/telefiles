@@ -53,7 +53,7 @@ fun parseContent(c: J): Parsed {
             val sizes = c.d("photo")?.a("sizes") ?: emptyList()
             val big = sizes.lastOrNull()?.d("photo")
             val thumb = sizes.minByOrNull { Math.abs(it.i("width") - 320) }?.d("photo")
-            Parsed(c.d("caption")?.s("text") ?: "", fid(thumb), fid(big), "Foto", "photo", big?.i("size") ?: 0, "image/jpeg")
+            Parsed(c.d("caption")?.s("text") ?: "", fid(thumb), fid(big), tr("Foto"), "photo", big?.i("size") ?: 0, "image/jpeg")
         }
         "messageVideo", "messageAnimation" -> {
             val v = c.d(if (c.type == "messageVideo") "video" else "animation")
@@ -74,7 +74,7 @@ fun parseContent(c: J): Parsed {
         }
         "messageDocument" -> {
             val d = c.d("document")
-            val name = d?.s("file_name") ?: "Datei"; val mime = d?.s("mime_type"); val ext = name.substringAfterLast('.', "").lowercase()
+            val name = d?.s("file_name") ?: tr("Datei"); val mime = d?.s("mime_type"); val ext = name.substringAfterLast('.', "").lowercase()
             val sym = when {
                 mime?.startsWith("video/") == true || ext in setOf("mp4", "mov", "m4v", "webm") -> "video"
                 mime?.startsWith("audio/") == true || ext in setOf("mp3", "m4a", "aac", "wav", "ogg", "opus", "flac") -> "audio"
@@ -96,42 +96,42 @@ fun parseContent(c: J): Parsed {
 fun describeOther(c: J): Parsed {
     fun dur(sec: Long): String = if (sec >= 3600) "${sec / 3600} Std ${(sec % 3600) / 60} Min" else if (sec >= 60) "${sec / 60} Min ${sec % 60} s" else "$sec s"
     return when (c.type) {
-        "messageSticker" -> Parsed(name = ((c.d("sticker")?.s("emoji") ?: "") + " Sticker").trim())
+        "messageSticker" -> Parsed(name = ((c.d("sticker")?.s("emoji") ?: "") + tr(" Sticker")).trim())
         "messageAnimatedEmoji" -> Parsed(name = c.d("animated_emoji")?.d("sticker")?.s("emoji") ?: c.s("emoji") ?: "Emoji")
-        "messageDice" -> Parsed(name = "🎲 Würfel: ${c.i("value")}")
-        "messageLocation" -> { val l = c.d("location"); Parsed(text = "📍 Standort\n${l?.s("latitude")}, ${l?.s("longitude")}", name = "Standort") }
-        "messageVenue" -> { val v = c.d("venue"); Parsed(text = "📍 ${v?.s("title") ?: "Ort"}\n${v?.s("address") ?: ""}".trim(), name = v?.s("title") ?: "Ort") }
+        "messageDice" -> Parsed(name = tr("🎲 Würfel: {0}", c.i("value")))
+        "messageLocation" -> { val l = c.d("location"); Parsed(text = "📍 Standort\n${l?.s("latitude")}, ${l?.s("longitude")}", name = tr("Standort")) }
+        "messageVenue" -> { val v = c.d("venue"); Parsed(text = "📍 ${v?.s("title") ?: tr("Ort")}\n${v?.s("address") ?: ""}".trim(), name = v?.s("title") ?: tr("Ort")) }
         "messageContact" -> { val ct = c.d("contact"); val n = listOfNotNull(ct?.s("first_name"), ct?.s("last_name")).joinToString(" ").trim()
-            Parsed(text = "👤 Kontakt: $n\n${ct?.s("phone_number") ?: ""}".trim(), name = n.ifEmpty { "Kontakt" }) }
-        "messagePoll" -> { val po = c.d("poll"); val q = po?.d("question")?.s("text") ?: po?.s("question") ?: "Umfrage"
+            Parsed(text = "👤 Kontakt: $n\n${ct?.s("phone_number") ?: ""}".trim(), name = n.ifEmpty { tr("Kontakt") }) }
+        "messagePoll" -> { val po = c.d("poll"); val q = po?.d("question")?.s("text") ?: po?.s("question") ?: tr("Umfrage")
             val opts = po?.a("options")?.joinToString("\n") { "• " + (it.d("text")?.s("text") ?: it.s("text") ?: "") } ?: ""
             Parsed(text = "📊 $q\n$opts".trim(), name = q) }
-        "messageVideoChatStarted" -> Parsed(name = "🔴 Live-Übertragung gestartet")
-        "messageVideoChatEnded" -> Parsed(name = "⏹ Live-Übertragung beendet" + c.i("duration").takeIf { it > 0 }?.let { " (${dur(it)})" }.orEmpty())
-        "messageVideoChatScheduled" -> Parsed(name = "🗓 Live-Übertragung geplant")
-        "messageInviteVideoChatParticipants" -> Parsed(name = "Zur Live-Übertragung eingeladen")
-        "messageChatAddMembers" -> Parsed(name = "Neue Mitglieder hinzugefügt")
-        "messageChatJoinByLink", "messageChatJoinByRequest" -> Parsed(name = "Ist dem Kanal beigetreten")
-        "messageChatDeleteMember" -> Parsed(name = "Mitglied entfernt")
-        "messageChatChangeTitle" -> Parsed(name = "Name geändert zu „${c.s("title") ?: ""}“")
-        "messageChatChangePhoto" -> Parsed(name = "Kanalbild geändert")
-        "messageChatDeletePhoto" -> Parsed(name = "Kanalbild entfernt")
-        "messagePinMessage" -> Parsed(name = "📌 Nachricht angeheftet")
-        "messageScreenshotTaken" -> Parsed(name = "Screenshot gemacht")
-        "messageChatSetMessageAutoDeleteTime" -> Parsed(name = "Automatisches Löschen geändert")
-        "messageContactRegistered" -> Parsed(name = "Ist jetzt bei Telegram")
-        "messageCall" -> Parsed(name = "📞 Anruf" + c.i("duration").takeIf { it > 0 }?.let { " (${dur(it)})" }.orEmpty())
-        "messageGame" -> Parsed(name = "🎮 Spiel")
-        "messageGameScore" -> Parsed(name = "🎮 Spielstand: ${c.i("score")}")
-        "messageInvoice" -> Parsed(name = "🧾 Rechnung")
+        "messageVideoChatStarted" -> Parsed(name = tr("🔴 Live-Übertragung gestartet"))
+        "messageVideoChatEnded" -> Parsed(name = tr("⏹ Live-Übertragung beendet") + c.i("duration").takeIf { it > 0 }?.let { " (${dur(it)})" }.orEmpty())
+        "messageVideoChatScheduled" -> Parsed(name = tr("🗓 Live-Übertragung geplant"))
+        "messageInviteVideoChatParticipants" -> Parsed(name = tr("Zur Live-Übertragung eingeladen"))
+        "messageChatAddMembers" -> Parsed(name = tr("Neue Mitglieder hinzugefügt"))
+        "messageChatJoinByLink", "messageChatJoinByRequest" -> Parsed(name = tr("Ist dem Kanal beigetreten"))
+        "messageChatDeleteMember" -> Parsed(name = tr("Mitglied entfernt"))
+        "messageChatChangeTitle" -> Parsed(name = tr("Name geändert zu „{0}“", c.s("title") ?: ""))
+        "messageChatChangePhoto" -> Parsed(name = tr("Kanalbild geändert"))
+        "messageChatDeletePhoto" -> Parsed(name = tr("Kanalbild entfernt"))
+        "messagePinMessage" -> Parsed(name = tr("📌 Nachricht angeheftet"))
+        "messageScreenshotTaken" -> Parsed(name = tr("Screenshot gemacht"))
+        "messageChatSetMessageAutoDeleteTime" -> Parsed(name = tr("Automatisches Löschen geändert"))
+        "messageContactRegistered" -> Parsed(name = tr("Ist jetzt bei Telegram"))
+        "messageCall" -> Parsed(name = tr("📞 Anruf") + c.i("duration").takeIf { it > 0 }?.let { " (${dur(it)})" }.orEmpty())
+        "messageGame" -> Parsed(name = tr("🎮 Spiel"))
+        "messageGameScore" -> Parsed(name = tr("🎮 Spielstand: {0}", c.i("score")))
+        "messageInvoice" -> Parsed(name = tr("🧾 Rechnung"))
         "messageStory" -> Parsed(name = "Story")
-        "messageExpiredPhoto" -> Parsed(name = "Foto (abgelaufen)")
-        "messageExpiredVideo" -> Parsed(name = "Video (abgelaufen)")
-        "messageGiftedPremium" -> Parsed(name = "🎁 Premium verschenkt")
-        "messagePremiumGiveaway", "messagePremiumGiveawayCreated" -> Parsed(name = "🎁 Verlosung")
-        "messageSupergroupChatCreate", "messageBasicGroupChatCreate" -> Parsed(name = "Kanal erstellt")
-        "messageUnsupported" -> Parsed(name = "Nachricht (mit dieser App nicht darstellbar)")
-        else -> Parsed(name = "Hinweis: " + c.type.removePrefix("message").replace(Regex("([a-z])([A-Z])"), "$1 $2"))
+        "messageExpiredPhoto" -> Parsed(name = tr("Foto (abgelaufen)"))
+        "messageExpiredVideo" -> Parsed(name = tr("Video (abgelaufen)"))
+        "messageGiftedPremium" -> Parsed(name = tr("🎁 Premium verschenkt"))
+        "messagePremiumGiveaway", "messagePremiumGiveawayCreated" -> Parsed(name = tr("🎁 Verlosung"))
+        "messageSupergroupChatCreate", "messageBasicGroupChatCreate" -> Parsed(name = tr("Kanal erstellt"))
+        "messageUnsupported" -> Parsed(name = tr("Nachricht (mit dieser App nicht darstellbar)"))
+        else -> Parsed(name = tr("Hinweis: ") + c.type.removePrefix("message").replace(Regex("([a-z])([A-Z])"), "$1 $2"))
     }
 }
 
@@ -181,7 +181,7 @@ object Repo {
         trashedFolders = trashedFolders + (f.id to System.currentTimeMillis() / 1000); saveTrashed(); stamp(listOf(f.id))
         if (selected?.let { inTrashedTree(it.id) && it.id != trashChatId() } == true) select(parent(f.id)?.let { id -> folders.firstOrNull { it.id == id } })
     }
-    fun restoreFolder(f: Folder) { trashedFolders = trashedFolders - f.id; saveTrashed(); stamp(listOf(f.id)); restoredNote = RestoredNote("Ordner „${f.title}“ wiederhergestellt in: ${pathName(f).substringBeforeLast(" / ", "Meine Dateien")}", f) }
+    fun restoreFolder(f: Folder) { trashedFolders = trashedFolders - f.id; saveTrashed(); stamp(listOf(f.id)); restoredNote = RestoredNote(tr("Ordner „{0}“ wiederhergestellt in: {1}", f.title, pathName(f).substringBeforeLast(" / ", tr("Meine Dateien"))), f) }
     suspend fun purgeTrashedFolders() {
         val limit = System.currentTimeMillis() / 1000 - 30L * 86400
         for (f in trashedRoots()) if ((trashedFolders[f.id] ?: Long.MAX_VALUE) < limit) hardDeleteFolder(f)
@@ -415,11 +415,11 @@ object Repo {
         val f = org.json.JSONObject()
         for ((id, t) in settingsT) f.put(id.toString(), org.json.JSONArray(listOf(trashedFolders[id] ?: if (id in hidden) 1L else 0L, folderColorIdx[id] ?: -1, t)))
         val text = SETTINGS_MARKER + "\n" + org.json.JSONObject().put("f", f).apply { if (tutorialDone) put("tut", 1) }.toString()
-        if (text.length > 4000) { error = "Einstellungen sind zu groß für die Synchronisierung."; return }
+        if (text.length > 4000) { error = tr("Einstellungen sind zu groß für die Synchronisierung."); return }
         if (chatId == null) {
             val r = TdClient.call(req("@type" to "createNewSupergroupChat", "title" to SETTINGS_TITLE, "is_channel" to true,
                 "description" to "Interne Einstellungen von Telefiles (Synchronisierung). Bitte nicht löschen."))
-            if (r.type == "error") { error = "Einstellungen-Kanal nicht möglich: ${r.s("message")}"; return }
+            if (r.type == "error") { error = tr("Einstellungen-Kanal nicht möglich: {0}", r.s("message")); return }
             chatId = r.i("id"); chats[chatId] = r
             TdClient.call(req("@type" to "addChatToList", "chat_id" to chatId, "chat_list" to req("@type" to "chatListArchive")))
         }
@@ -571,7 +571,7 @@ object Repo {
             cm.registerDefaultNetworkCallback(object : android.net.ConnectivityManager.NetworkCallback() {
                 override fun onAvailable(network: android.net.Network) { pushNet(false, "Netz da"); wifiCheck() }
                 override fun onLost(network: android.net.Network) { pushNet(false, "Netz weg") }
-                override fun onCapabilitiesChanged(network: android.net.Network, caps: android.net.NetworkCapabilities) { pushNet(false, "Netz geändert"); wifiCheck() }
+                override fun onCapabilitiesChanged(network: android.net.Network, caps: android.net.NetworkCapabilities) { pushNet(false, tr("Netz geändert")); wifiCheck() }
             })
         }
     }
@@ -587,7 +587,7 @@ object Repo {
         resumeJob?.cancel()
         resumeJob = scope.launch {
             kotlinx.coroutines.delay(15_000)
-            if (conn != "Ready" && conn != "Updating") pushNet(true, "nach 15 s noch nicht verbunden")
+            if (conn != "Ready" && conn != "Updating") pushNet(true, tr("nach 15 s noch nicht verbunden"))
         }
     }
 
@@ -616,8 +616,8 @@ object Repo {
 
     fun saveCredentials(apiId: String, apiHash: String) {
         val id = apiId.trim().toIntOrNull()
-        if (id == null) { authError = "Die api_id muss eine Zahl sein."; return }
-        if (apiHash.trim().length < 16) { authError = "Der api_hash sieht zu kurz aus."; return }
+        if (id == null) { authError = tr("Die api_id muss eine Zahl sein."); return }
+        if (apiHash.trim().length < 16) { authError = tr("Der api_hash sieht zu kurz aus."); return }
         prefs.edit().putInt("api_id", id).putString("api_hash", apiHash.trim()).apply()
         creds = id to apiHash.trim(); authError = null
         begin()
@@ -665,12 +665,12 @@ object Repo {
                         val info = j.d("authorization_state")?.d("code_info")
                         val t = info?.d("type")?.type ?: ""
                         codeHint = when (t) {
-                            "authenticationCodeTypeTelegramMessage" -> "Der Code kam als Nachricht von „Telegram“ in deine Telegram-App (auf Handy oder Mac), nicht per SMS."
-                            "authenticationCodeTypeSms", "authenticationCodeTypeSmsWord", "authenticationCodeTypeSmsPhrase" -> "Der Code kommt per SMS."
-                            "authenticationCodeTypeCall", "authenticationCodeTypeFlashCall", "authenticationCodeTypeMissedCall" -> "Der Code kommt per Anruf."
-                            "authenticationCodeTypeFragment" -> "Der Code steht auf fragment.com."
-                            "authenticationCodeTypeFirebaseAndroid", "authenticationCodeTypeFirebaseIos" -> "Der Code wird per SMS-Prüfung gesendet."
-                            else -> "Du bekommst den Code in Telegram oder per SMS."
+                            "authenticationCodeTypeTelegramMessage" -> tr("Der Code kam als Nachricht von „Telegram“ in deine Telegram-App (auf Handy oder Mac), nicht per SMS.")
+                            "authenticationCodeTypeSms", "authenticationCodeTypeSmsWord", "authenticationCodeTypeSmsPhrase" -> tr("Der Code kommt per SMS.")
+                            "authenticationCodeTypeCall", "authenticationCodeTypeFlashCall", "authenticationCodeTypeMissedCall" -> tr("Der Code kommt per Anruf.")
+                            "authenticationCodeTypeFragment" -> tr("Der Code steht auf fragment.com.")
+                            "authenticationCodeTypeFirebaseAndroid", "authenticationCodeTypeFirebaseIos" -> tr("Der Code wird per SMS-Prüfung gesendet.")
+                            else -> tr("Du bekommst den Code in Telegram oder per SMS.")
                         }
                         canResend = info?.has("next_type") == true && !info.isNull("next_type")
                         stage = Stage.Code
@@ -681,14 +681,14 @@ object Repo {
                         stage = Stage.Qr
                     }
                     "authorizationStateReady" -> { stage = Stage.Ready; TdClient.send(req("@type" to "setOption", "name" to "use_quick_ack", "value" to req("@type" to "optionValueBoolean", "value" to true))); TdClient.send(req("@type" to "setOption", "name" to "storage_max_files_size", "value" to req("@type" to "optionValueInteger", "value" to 2147483647L))); scope.launch { scanFolders(); loadTrashMap(); archiveManaged(); loadIndexSnapshot(); runCatching { Waves.pull() }; PhoneSync.runAll(delayMs = 20_000); Feed.startBackground(); YouTube.startBackground(); WebImport.warmUp(); Offline.kick(6000); if (onWifi()) { indexAll(); maintainSnapshot() } else wifiWanted = true; startSnapshotLoop(); maintainIfDue() }; CacheSettings.apply() }
-                    "authorizationStateWaitRegistration" -> { stage = Stage.Unsupported; authError = "Für diese Nummer gibt es noch keinen Telegram-Account. Bitte zuerst in der Telegram-App registrieren." }
+                    "authorizationStateWaitRegistration" -> { stage = Stage.Unsupported; authError = tr("Für diese Nummer gibt es noch keinen Telegram-Account. Bitte zuerst in der Telegram-App registrieren.") }
                     "authorizationStateLoggingOut", "authorizationStateClosing", "authorizationStateClosed" -> {}
-                    else -> { stage = Stage.Unsupported; authError = "Unbekannter Anmeldeschritt: $st" }
+                    else -> { stage = Stage.Unsupported; authError = tr("Unbekannter Anmeldeschritt: {0}", st) }
                 }
             }
             "error" -> {
                 busy = false
-                val msg = j.s("message") ?: "Unbekannter Fehler"
+                val msg = j.s("message") ?: tr("Unbekannter Fehler")
                 if (stage != Stage.Ready) {
                     if (msg.contains("API_ID", true) || msg.contains("api_hash", true)) {
                         prefs.edit().clear().apply(); creds = null; stage = Stage.Credentials
@@ -739,10 +739,10 @@ object Repo {
             }
             "updateMessageSendFailed" -> {
                 val old = j.i("old_message_id")
-                uploads = uploads.map { if (it.id == old) it.copy(failure = j.s("error_message") ?: "Fehler") else it }
+                uploads = uploads.map { if (it.id == old) it.copy(failure = j.s("error_message") ?: tr("Fehler")) else it }
                 val pend = pendingPublishes.firstOrNull { old in it.waiting }
-                if (pend != null) { pendingPublishes.remove(pend); error = "Senden fehlgeschlagen, Originale bleiben erhalten: ${j.s("error_message") ?: ""}" }
-                else error = "Hochladen fehlgeschlagen: ${j.s("error_message") ?: ""}"
+                if (pend != null) { pendingPublishes.remove(pend); error = tr("Senden fehlgeschlagen, Originale bleiben erhalten: {0}", j.s("error_message") ?: "") }
+                else error = tr("Hochladen fehlgeschlagen: {0}", j.s("error_message") ?: "")
             }
             "updateTextCompositionStyles" -> aiStyles = j.a("styles").mapNotNull { st ->
                 val n = st.s("name") ?: st.d("style")?.s("name") ?: ""
@@ -767,11 +767,11 @@ object Repo {
     }
 
     private fun friendly(m: String): String = when {
-        m.contains("PHONE_NUMBER_INVALID") -> "Die Telefonnummer ist ungültig (mit Ländervorwahl, z. B. +49…)."
-        m.contains("PHONE_CODE_INVALID") -> "Der Code ist falsch."
-        m.contains("PHONE_CODE_EXPIRED") -> "Der Code ist abgelaufen."
-        m.contains("PASSWORD_HASH_INVALID") -> "Das Passwort ist falsch."
-        m.contains("FLOOD") || m.contains("Too Many Requests") -> "Zu viele Versuche. Bitte kurz warten."
+        m.contains("PHONE_NUMBER_INVALID") -> tr("Die Telefonnummer ist ungültig (mit Ländervorwahl, z. B. +49…).")
+        m.contains("PHONE_CODE_INVALID") -> tr("Der Code ist falsch.")
+        m.contains("PHONE_CODE_EXPIRED") -> tr("Der Code ist abgelaufen.")
+        m.contains("PASSWORD_HASH_INVALID") -> tr("Das Passwort ist falsch.")
+        m.contains("FLOOD") || m.contains("Too Many Requests") -> tr("Zu viele Versuche. Bitte kurz warten.")
         else -> m
     }
 
@@ -783,8 +783,8 @@ object Repo {
     }
 
     private fun displayTitle(chat: J): String {
-        val t = (chat.s("title") ?: "Ordner").replace(" [TD]", "").replace("[TD]", "").trim()
-        return t.ifEmpty { "Ordner" }
+        val t = (chat.s("title") ?: tr("Ordner")).replace(" [TD]", "").replace("[TD]", "").trim()
+        return t.ifEmpty { tr("Ordner") }
     }
 
     fun isManaged(chat: J): Boolean {
@@ -842,7 +842,7 @@ object Repo {
         // Start from the last known tree (so nothing jumps around), drop folders that are gone, add new ones.
         val seedSet = seeds.toSet()
         val list = ArrayList<Folder>()
-        list.add(Folder(myUserId, "Meine Dateien", true))
+        list.add(Folder(myUserId, tr("Meine Dateien"), true))
         folders.filter { !it.isSaved && it.id in seedSet }.forEach { list.add(Folder(it.id, displayTitle(chats[it.id]!!))) }
         seeds.filter { id -> list.none { it.id == id } }.forEach { list.add(Folder(it, displayTitle(chats[it]!!))) }
         folders = list
@@ -1174,7 +1174,7 @@ object Repo {
             "messageOriginChannel" -> chats[o.i("chat_id")]?.s("title") ?: o.s("author_signature")
             "messageOriginChat" -> chats[o.i("sender_chat_id")]?.s("title") ?: o.s("author_signature")
             "messageOriginHiddenUser" -> o.s("sender_name")
-            "messageOriginUser" -> "Nutzer"
+            "messageOriginUser" -> tr("Nutzer")
             else -> null
         }
     }
@@ -1215,8 +1215,8 @@ object Repo {
         val origin = if (forwarded) originName(first) else null
         val title = if (isPost) {
             val line = text.split('\n').firstOrNull { it.isNotEmpty() } ?: ""
-            if (line.isEmpty()) (origin?.let { "Post von $it" } ?: "Post") else line.take(80)
-        } else captionName ?: p0.name ?: "Datei"
+            if (line.isEmpty()) (origin?.let { tr("Post von {0}", it) } ?: tr("Post")) else line.take(80)
+        } else captionName ?: p0.name ?: tr("Datei")
         val sub = if (isPost) listOfNotNull(origin, if (msgs.size > 1) "${msgs.size} Medien" else null).joinToString(" · ")
                   else if (p0.size > 0) formatSize(p0.size) else ""
         return Item("$chatId-${first.i("id")}", chatId, msgs, isPost, title, sub, text, first.i("date"),
@@ -1225,9 +1225,9 @@ object Repo {
     }
 
     fun formatSize(b: Long): String = when {
-        b >= 1_000_000_000 -> String.format(Locale.getDefault(), "%.1f GB", b / 1e9)
-        b >= 1_000_000 -> String.format(Locale.getDefault(), "%.1f MB", b / 1e6)
-        b >= 1_000 -> String.format(Locale.getDefault(), "%.0f KB", b / 1e3)
+        b >= 1_000_000_000 -> String.format(I18n.locale, "%.1f GB", b / 1e9)
+        b >= 1_000_000 -> String.format(I18n.locale, "%.1f MB", b / 1e6)
+        b >= 1_000 -> String.format(I18n.locale, "%.0f KB", b / 1e3)
         else -> "$b B"
     }
 
@@ -1352,7 +1352,7 @@ object Repo {
     /** The log as a file to send (Telefiles-Protokoll-<date>.txt): build, phone, Android version, then the whole log. */
     fun logFileForSharing(): String? = runCatching {
         val stamp = java.text.SimpleDateFormat("yyyy-MM-dd_HH-mm", java.util.Locale.GERMANY).format(java.util.Date())
-        val f = File(File(app.cacheDir, "share").apply { mkdirs() }, "Telefiles-Protokoll-$stamp.txt")
+        val f = File(File(app.cacheDir, "share").apply { mkdirs() }, tr("Telefiles-Protokoll-{0}.txt", stamp))
         val head = "Telefiles Android · Build $BUILD_STAMP · ${android.os.Build.MANUFACTURER} ${android.os.Build.MODEL} · Android ${android.os.Build.VERSION.RELEASE}\n\n"
         f.writeText(head + runCatching { logFile.readText() }.getOrDefault("(leer)"))
         f.path
@@ -1416,7 +1416,7 @@ object Repo {
             val g = TdClient.call(req("@type" to "getFile", "file_id" to fileId))
             val lp = g.d("local")?.s("path")
             if (g.d("local")?.b("is_downloading_completed") == true && !lp.isNullOrEmpty() && File(lp).isFile) return lp
-            if (System.currentTimeMillis() - offlineToast > 15_000) { offlineToast = System.currentTimeMillis(); error = "Keine Verbindung – diese Datei ist nicht offline verfügbar." }
+            if (System.currentTimeMillis() - offlineToast > 15_000) { offlineToast = System.currentTimeMillis(); error = tr("Keine Verbindung – diese Datei ist nicht offline verfügbar.") }
             return null
         }
         if (fresh) { filePaths.remove(fileId); TdClient.call(req("@type" to "deleteFile", "file_id" to fileId)) }
@@ -1673,7 +1673,7 @@ object Repo {
         val p = parseContent(m.d("content") ?: J())
         val oneLine = !p.text.contains("\n") && p.text.length <= 200
         val first = p.text.lineSequence().firstOrNull().orEmpty()
-        val title = if (p.symbol == "text") first.ifEmpty { "Post" }.take(120) else if (oneLine && p.text.isNotEmpty()) p.text else (p.name ?: "Datei")
+        val title = if (p.symbol == "text") first.ifEmpty { tr("Post") }.take(120) else if (oneLine && p.text.isNotEmpty()) p.text else (p.name ?: tr("Datei"))
         var text = p.text.take(600)
         if (p.name != null && p.name != title) text += " ${p.name}"
         return SEntry(chat, m.i("id"), title, text, m.i("date"), p.symbol != "text")
@@ -1752,7 +1752,7 @@ object Repo {
             val fq = fold(q)
             for (f in folders.toList()) {
                 if (f.isSaved || f.id in hiddenAll || chats[f.id]?.s("title") == SETTINGS_TITLE) continue
-                if (fold(f.title).contains(fq)) { out.add(Sugg("f${f.id}", f.title, pathName(f).takeIf { it != f.title } ?: "Ordner", f.id, null, false)); if (out.size >= 3) break }
+                if (fold(f.title).contains(fq)) { out.add(Sugg("f${f.id}", f.title, pathName(f).takeIf { it != f.title } ?: tr("Ordner"), f.id, null, false)); if (out.size >= 3) break }
             }
             val scored = ArrayList<Pair<SEntry, Double>>()
             for (e in sIndex.values.toList()) {
@@ -1997,9 +1997,9 @@ object Repo {
         val msgs = item.messages.mapNotNull { m -> parseContent(m.d("content") ?: return@mapNotNull null).let { p -> p.file?.let { f -> Triple(f, p.name ?: "", p.size) } } }
         for ((fid, name, size) in msgs) Regex(""" \(Teil (\d+) von \d+\)""".trim()).find(name)?.let { byPart[it.groupValues[1].toInt()] = fid to size }
         if (msgs.size == 1) byPart[1] = msgs[0].first to msgs[0].third
-        if (byPart.isEmpty() || byPart.size != msgs.size) { zipDl = ZipDl("Lade und entpacke alle Teile …"); val n = unpackZipToDownloads(item); zipDl = ZipDl("Fertig", 1f, true); return if (n >= 0) n else -1 }
+        if (byPart.isEmpty() || byPart.size != msgs.size) { zipDl = ZipDl(tr("Lade und entpacke alle Teile …")); val n = unpackZipToDownloads(item); zipDl = ZipDl(tr("Fertig"), 1f, true); return if (n >= 0) n else -1 }
         loading = true
-        zipDl = ZipDl("Starte …")
+        zipDl = ZipDl(tr("Starte …"))
         val temp = ArrayList<Int>()
         var ok = false
         try {
@@ -2016,7 +2016,7 @@ object Repo {
             suspend fun fetch(p: Int, total: Int): String? {
                 fetched[p]?.let { return it }
                 val (fid, size) = byPart[p] ?: return null
-                val lab = label.ifEmpty { "Lade ZIP-Teil $p (${done + 1} von $total)" }
+                val lab = label.ifEmpty { tr("Lade ZIP-Teil {0} ({1} von {2})", p, done + 1, total) }
                 val b = base; val s = span
                 val poll = scope.launch {
                     while (true) {
@@ -2036,13 +2036,13 @@ object Repo {
             if (unknown.isNotEmpty()) {
                 for (p in byPart.keys.sorted()) {
                     if (unknown.isEmpty()) break
-                    label = "Suche die Datei in ZIP-Teil $p von ${byPart.size}"; base = 0f; span = 0f
-                    val lp = fetch(p, byPart.size) ?: run { error = "ZIP-Teil $p konnte nicht geladen werden."; return 0 }
+                    label = tr("Suche die Datei in ZIP-Teil {0} von {1}", p, byPart.size); base = 0f; span = 0f
+                    val lp = fetch(p, byPart.size) ?: run { error = tr("ZIP-Teil {0} konnte nicht geladen werden.", p); return 0 }
                     val names = kotlinx.coroutines.withContext(Dispatchers.IO) { runCatching { java.util.zip.ZipFile(File(lp)).use { z -> z.entries().asSequence().map { it.name }.toSet() } }.getOrDefault(emptySet()) }
                     val hit = unknown.filter { it in names }
                     if (hit.isNotEmpty()) { assign.getOrPut(p) { ArrayList() } += hit; unknown.removeAll(hit.toSet()) }
                 }
-                if (unknown.isNotEmpty()) { error = "${unknown.size} Datei(en) wurden in keinem ZIP-Teil gefunden."; return 0 }
+                if (unknown.isNotEmpty()) { error = tr("{0} Datei(en) wurden in keinem ZIP-Teil gefunden.", unknown.size); return 0 }
             }
             var count = 0
             label = ""
@@ -2051,8 +2051,8 @@ object Repo {
             for (p in assign.keys.sorted()) {
                 step++
                 base = (step - 1).toFloat() / total; span = 1f / total
-                val lp = fetch(p, total) ?: run { error = "ZIP-Teil $p konnte nicht geladen werden."; return count }
-                zipDl = ZipDl("Entpacke aus ZIP-Teil $p ($step von $total)", base + 0.9f / total)
+                val lp = fetch(p, total) ?: run { error = tr("ZIP-Teil {0} konnte nicht geladen werden.", p); return count }
+                zipDl = ZipDl(tr("Entpacke aus ZIP-Teil {0} ({1} von {2})", p, step, total), base + 0.9f / total)
                 kotlinx.coroutines.withContext(Dispatchers.IO) {
                     java.util.zip.ZipFile(File(lp)).use { z ->
                         for (name in assign[p]!!) {
@@ -2072,12 +2072,12 @@ object Repo {
                 }
             }
             ok = true
-            zipDl = ZipDl("$count Datei(en) in „Downloads/${key.replace('/', '-')}“ gespeichert", 1f, true)
+            zipDl = ZipDl(tr("{0} Datei(en) in „Downloads/{1}“ gespeichert", count, key.replace('/', '-')), 1f, true)
             return count
         } finally {
             loading = false
             release(temp)
-            if (!ok && !bigDeclined) zipDl = ZipDl(error ?: "Nicht abgeschlossen", null, true, true)
+            if (!ok && !bigDeclined) zipDl = ZipDl(error ?: tr("Nicht abgeschlossen"), null, true, true)
         }
     }
 
@@ -2204,7 +2204,7 @@ object Repo {
                 val l = r.s("link")
                 if (r.type == "error" || l.isNullOrEmpty()) {
                     val sg = type?.i("supergroup_id") ?: 0L
-                    if (sg == 0L) { error = "Link nicht möglich: ${r.s("message")}"; return@launch }
+                    if (sg == 0L) { error = tr("Link nicht möglich: {0}", r.s("message")); return@launch }
                     link = "tg://privatepost?channel=$sg&post=${id shr 20}"
                 } else {
                 // https://t.me/c/<channel>/<post> would open the browser first; the tg:// form goes straight to the app.
@@ -2238,7 +2238,7 @@ object Repo {
         scope.launch {
             // all of them into the waiting list first (name and size), so the bar knows the whole amount from the start
             val named = uris.map { u ->
-                var name = "Datei"; var size = 0L
+                var name = tr("Datei"); var size = 0L
                 app.contentResolver.query(u, null, null, null, null)?.use { c ->
                     val i = c.getColumnIndex(OpenableColumns.DISPLAY_NAME); val s = c.getColumnIndex(OpenableColumns.SIZE)
                     if (c.moveToFirst()) { if (i >= 0) name = c.getString(i); if (s >= 0) size = c.getLong(s) }
@@ -2296,7 +2296,7 @@ object Repo {
                 return@launch
             }
             val r = TdClient.call(req("@type" to "deleteMessages", "chat_id" to item.chatId, "message_ids" to item.messageIds, "revoke" to true))
-            if (r.type == "error") error = "Löschen nicht möglich: ${r.s("message")}" else { shiftBytes(itemBytes(item), item.chatId, null); items = items.filter { it.id != item.id } }
+            if (r.type == "error") error = tr("Löschen nicht möglich: {0}", r.s("message")) else { shiftBytes(itemBytes(item), item.chatId, null); items = items.filter { it.id != item.id } }
         }
     }
 
@@ -2331,7 +2331,7 @@ object Repo {
         if (trash == null) {
             val r = TdClient.call(req("@type" to "createNewSupergroupChat", "title" to "Papierkorb", "is_channel" to true,
                 "description" to "Gelöschte Dateien von Telefiles. Einträge werden nach 30 Tagen automatisch endgültig gelöscht."))
-            if (r.type == "error") { error = "Papierkorb nicht möglich: ${r.s("message")}"; return false }
+            if (r.type == "error") { error = tr("Papierkorb nicht möglich: {0}", r.s("message")); return false }
             chats[r.i("id")] = r
             trash = r.i("id")
             TdClient.call(req("@type" to "addChatToList", "chat_id" to r.i("id"), "chat_list" to req("@type" to "chatListArchive")))
@@ -2340,9 +2340,9 @@ object Repo {
         val forwarded = item.messages.first().let { it.has("forward_info") && !it.isNull("forward_info") }
         val r = TdClient.call(req("@type" to "forwardMessages", "chat_id" to trash, "from_chat_id" to item.chatId,
             "message_ids" to item.messageIds, "send_copy" to !forwarded, "remove_caption" to false))
-        if (r.type == "error") { error = "In den Papierkorb nicht möglich: ${r.s("message")}"; return false }
+        if (r.type == "error") { error = tr("In den Papierkorb nicht möglich: {0}", r.s("message")); return false }
         val new = r.a("messages").map { it.i("id") }
-        if (new.isEmpty()) { error = "In den Papierkorb nicht möglich (Telegram hat nichts kopiert)."; return false }
+        if (new.isEmpty()) { error = tr("In den Papierkorb nicht möglich (Telegram hat nichts kopiert)."); return false }
         shiftBytes(bytesOf(r.a("messages")), item.chatId, trash)
         for (m in r.a("messages")) { if (m.has("sending_state") && !m.isNull("sending_state")) pendingTrashOrigin[m.i("id")] = item.chatId else recordTrashOrigin(m.i("id"), item.chatId) }
         deleteAfterSend(new, item.chatId, item.messageIds)
@@ -2488,7 +2488,7 @@ object Repo {
                 val r = TdClient.call(req("@type" to "forwardMessages", "chat_id" to target.id, "from_chat_id" to trash,
                     "message_ids" to ids, "send_copy" to !forwarded, "remove_caption" to false))
                 val new = r.a("messages").map { it.i("id") }
-                if (r.type == "error" || new.size < ids.size) { error = "Wiederherstellen nicht möglich: ${r.s("message") ?: "Telegram hat nicht alles kopiert"}"; continue }
+                if (r.type == "error" || new.size < ids.size) { error = tr("Wiederherstellen nicht möglich: {0}", r.s("message") ?: tr("Telegram hat nicht alles kopiert")); continue }
                 temps += new; dels += ids
                 shiftBytes(bytesOf(r.a("messages")), trash, target.id)
                 landed[target.id] = target
@@ -2497,9 +2497,9 @@ object Repo {
             saveTrashOrigins(); scheduleTrashMapUpload()
             if (dels.isNotEmpty()) deleteAfterSend(temps, trash, dels)
             landed.values.firstOrNull()?.let { t ->
-                restoredNote = RestoredNote(if (landed.size == 1) "Wiederhergestellt in: ${pathName(t)}" else "Wiederhergestellt in ${landed.size} Ordnern, zum Beispiel: ${pathName(t)}", t)
+                restoredNote = RestoredNote(if (landed.size == 1) tr("Wiederhergestellt in: {0}", pathName(t)) else tr("Wiederhergestellt in {0} Ordnern, zum Beispiel: {1}", landed.size, pathName(t)), t)
             }
-            if (fallback > 0) error = "$fallback Eintrag/Einträge: Ursprungsordner unbekannt oder gelöscht, in „Meine Dateien“ wiederhergestellt."
+            if (fallback > 0) error = tr("{0} Eintrag/Einträge: Ursprungsordner unbekannt oder gelöscht, in „Meine Dateien“ wiederhergestellt.", fallback)
         }
     }
 
@@ -2519,7 +2519,7 @@ object Repo {
             }
             for (chunk in ids.chunked(100)) {
                 val r = TdClient.call(req("@type" to "deleteMessages", "chat_id" to t, "message_ids" to chunk, "revoke" to true))
-                if (r.type == "error") { error = "Papierkorb leeren nicht möglich: ${r.s("message")}"; break }
+                if (r.type == "error") { error = tr("Papierkorb leeren nicht möglich: {0}", r.s("message")); break }
             }
             trashOrigins.clear(); saveTrashOrigins(); scheduleTrashMapUpload(); noteFolderBytes(t, 0L)
             for (f in trashedRoots()) hardDeleteFolder(f)
@@ -2554,7 +2554,7 @@ object Repo {
             if (u.type == "error" || u.d("type")?.type != "userTypeRegular") continue
             val name = listOf(u.s("first_name") ?: "", u.s("last_name") ?: "").filter { it.isNotBlank() }.joinToString(" ")
             val un = u.d("usernames")?.optJSONArray("active_usernames")?.optString(0)?.takeIf { it.isNotEmpty() }?.let { "@$it" }
-            out += Contact(id, name.ifBlank { un ?: "Unbekannt" } + (if (name.isNotBlank() && un != null) "  ·  $un" else ""))
+            out += Contact(id, name.ifBlank { un ?: tr("Unbekannt") } + (if (name.isNotBlank() && un != null) "  ·  $un" else ""))
         }
         return out.sortedBy { it.name.lowercase() }
     }
@@ -2572,7 +2572,7 @@ object Repo {
         for (x in TdClient.call(req("@type" to "getChatAdministrators", "chat_id" to chatId)).a("administrators")) seen[x.i("user_id")] = x.b("is_owner")
         val m = TdClient.call(req("@type" to "getSupergroupMembers", "supergroup_id" to sg, "filter" to req("@type" to "supergroupMembersFilterRecent"), "offset" to 0, "limit" to 200))
         for (x in m.a("members")) { val who = x.d("member_id"); if (who?.type == "messageSenderUser") seen.putIfAbsent(who.i("user_id"), false) }
-        return seen.filterKeys { it != myUserId && it != 0L }.map { (id, own) -> Member(id, ChatData.userName(id).ifBlank { "Unbekannt" }, own, if (own) "owner" else roleOf(chatId, id)) }
+        return seen.filterKeys { it != myUserId && it != 0L }.map { (id, own) -> Member(id, ChatData.userName(id).ifBlank { tr("Unbekannt") }, own, if (own) "owner" else roleOf(chatId, id)) }
     }
     private suspend fun roleOf(chatId: Long, userId: Long): String {
         val st = TdClient.call(req("@type" to "getChatMember", "chat_id" to chatId, "member_id" to req("@type" to "messageSenderUser", "user_id" to userId))).d("status") ?: return "view"
@@ -2595,7 +2595,7 @@ object Repo {
     /** Changes what someone may do in a folder; null when it worked, otherwise a readable reason. */
     suspend fun setFolderRole(chatId: Long, userId: Long, role: String): String? {
         val r = TdClient.call(req("@type" to "setChatMemberStatus", "chat_id" to chatId, "member_id" to req("@type" to "messageSenderUser", "user_id" to userId), "status" to statusFor(role)))
-        return if (r.type == "error") "Rechte ändern nicht möglich: ${r.s("message") ?: ""}" else null
+        return if (r.type == "error") tr("Rechte ändern nicht möglich: {0}", r.s("message") ?: "") else null
     }
     /** Takes a folder away from someone again. */
     suspend fun unshareFolder(chatId: Long, userId: Long): Boolean {
@@ -2619,10 +2619,10 @@ object Repo {
         val msg = (if (add.type == "error" && !addMsg.contains("PARTICIPANT")) addMsg else r.s("message") ?: "")
         val link = TdClient.call(req("@type" to "createChatInviteLink", "chat_id" to chatId, "name" to "Telefiles", "expiration_date" to 0, "member_limit" to 0, "creates_join_request" to false)).s("invite_link")
         val human = when {
-            msg.contains("PRIVACY") -> "Diese Person erlaubt es nicht, dass man sie zu Kanälen hinzufügt."
-            msg.contains("CHAT_ADMIN_REQUIRED") || msg.contains("not enough rights") -> "Dafür fehlen dir die Rechte in diesem Ordner."
+            msg.contains("PRIVACY") -> tr("Diese Person erlaubt es nicht, dass man sie zu Kanälen hinzufügt.")
+            msg.contains("CHAT_ADMIN_REQUIRED") || msg.contains("not enough rights") -> tr("Dafür fehlen dir die Rechte in diesem Ordner.")
             msg.isNotBlank() -> msg
-            else -> "Das Hinzufügen hat nicht geklappt."
+            else -> tr("Das Hinzufügen hat nicht geklappt.")
         }
         return human to link
     }
@@ -2791,7 +2791,7 @@ object Repo {
         val pending = temps.filter { it != 0L }
         if (pending.isEmpty()) {
             val d = TdClient.call(req("@type" to "deleteMessages", "chat_id" to chatId, "message_ids" to deleteIds, "revoke" to true))
-            if (d.type == "error") error = "Original nicht gelöscht: ${d.s("message")}"
+            if (d.type == "error") error = tr("Original nicht gelöscht: {0}", d.s("message"))
             else selected?.let { loadItems(it) }
         } else pendingPublishes.add(Pending(pending.toMutableSet(), chatId, deleteIds))
     }
@@ -2799,7 +2799,7 @@ object Repo {
     private suspend fun finishPending(p: Pending) {
         if (p.deleteIds.isNotEmpty()) {
             val r = TdClient.call(req("@type" to "deleteMessages", "chat_id" to p.chatId, "message_ids" to p.deleteIds, "revoke" to true))
-            if (r.type == "error") error = "Originale konnten nicht gelöscht werden: ${r.s("message")}"
+            if (r.type == "error") error = tr("Originale konnten nicht gelöscht werden: {0}", r.s("message"))
         }
         selected?.let { if (it.id == p.chatId) loadItems(it) }
     }
@@ -2895,7 +2895,7 @@ object Repo {
         val n = name.trim(); if (n.isEmpty()) return
         scope.launch {
             val r = TdClient.call(req("@type" to "setChatTitle", "chat_id" to id, "title" to n))
-            if (r.type == "error") { error = "Umbenennen nicht möglich: ${r.s("message")}"; return@launch }
+            if (r.type == "error") { error = tr("Umbenennen nicht möglich: {0}", r.s("message")); return@launch }
             chats[id]?.put("title", n)
             folders = folders.map { if (it.id == id) it.copy(title = n) else it }
             if (selected?.id == id) selected = folders.firstOrNull { it.id == id }
@@ -2947,7 +2947,7 @@ object Repo {
         while (res.type == "error" && tries < 3) {
             val s = Regex("retry after (\\d+)").find(res.s("message") ?: "")?.groupValues?.get(1)?.toLongOrNull() ?: break
             if (s > 300) break
-            treeStatus = "Telegram bremst – warte $s s …"
+            treeStatus = tr("Telegram bremst – warte {0} s …", s)
             kotlinx.coroutines.delay((s + 1) * 1000); tries++
             res = TdClient.call(r)
         }
@@ -2987,9 +2987,9 @@ object Repo {
         scope.launch {
             val root = kotlinx.coroutines.withContext(Dispatchers.IO) {
                 val id = android.provider.DocumentsContract.getTreeDocumentId(tree)
-                walk(tree, id, id.substringAfterLast('/').substringAfterLast(':').ifEmpty { "Ordner" })
+                walk(tree, id, id.substringAfterLast('/').substringAfterLast(':').ifEmpty { tr("Ordner") })
             }
-            if (!root.nonEmpty()) { error = "Der Ordner enthält keine Dateien."; return@launch }
+            if (!root.nonEmpty()) { error = tr("Der Ordner enthält keine Dateien."); return@launch }
             val parent = selected?.takeIf { !it.isSaved }?.id
             pendingTree = TreePlan(root, parent, root.count(), root.fileCount())
         }
@@ -3001,11 +3001,11 @@ object Repo {
         val plan = pendingTree ?: return
         pendingTree = null
         if (plan.channels > channelsLeftToday()) {
-            error = "Das würde ${plan.channels} Kanäle anlegen, heute sind aber nur noch ${channelsLeftToday()} sicher (Telegram sperrt sonst das Anlegen für Stunden)."
+            error = tr("Das würde {0} Kanäle anlegen, heute sind aber nur noch {1} sicher (Telegram sperrt sonst das Anlegen für Stunden).", plan.channels, channelsLeftToday())
             return
         }
         val until = prefs.getLong("create_blocked_until", 0)
-        if (until > System.currentTimeMillis()) { error = "Telegram erlaubt das Anlegen neuer Kanäle erst wieder ab ${java.text.DateFormat.getTimeInstance(java.text.DateFormat.SHORT).format(until)}."; return }
+        if (until > System.currentTimeMillis()) { error = tr("Telegram erlaubt das Anlegen neuer Kanäle erst wieder ab {0}.", java.text.DateFormat.getTimeInstance(java.text.DateFormat.SHORT, I18n.locale).format(until)); return }
         scope.launch {
             var failed = false
             suspend fun go(n: TreeNode, parent: Long?) {
@@ -3013,12 +3013,12 @@ object Repo {
                 val last = creations().maxOrNull()
                 if (last != null) {
                     val wait = CHANNEL_SPACING_S * 1000 - (System.currentTimeMillis() - last)
-                    if (wait > 0) { treeStatus = "Warte ${wait / 1000} s (Telegram-Limit) vor „${n.name}“ …"; kotlinx.coroutines.delay(wait) }
+                    if (wait > 0) { treeStatus = tr("Warte {0} s (Telegram-Limit) vor „{1}“ …", wait / 1000, n.name); kotlinx.coroutines.delay(wait) }
                 }
-                treeStatus = "Lege „${n.name}“ an …"
+                treeStatus = tr("Lege „{0}“ an …", n.name)
                 val f = makeFolder(n.name, parent) ?: run { failed = true; return }
                 for ((u, name) in n.files) {
-                    treeStatus = "Sende $name nach „${n.name}“"
+                    treeStatus = tr("Sende {0} nach „{1}“", name, n.name)
                     sendUri(u, name, f.id)
                     kotlinx.coroutines.delay(1200)
                 }
@@ -3034,7 +3034,7 @@ object Repo {
         children(parent).firstOrNull { it.title == name }?.let { return it.id }
         if (channelsLeftToday() <= 0) return null
         val last = creations().maxOrNull()
-        if (last != null) { val wait = CHANNEL_SPACING_S * 1000 - (System.currentTimeMillis() - last); if (wait > 0) { treeStatus = "Warte ${wait / 1000} s (Telegram-Limit) vor „$name“ …"; kotlinx.coroutines.delay(wait) } }
+        if (last != null) { val wait = CHANNEL_SPACING_S * 1000 - (System.currentTimeMillis() - last); if (wait > 0) { treeStatus = tr("Warte {0} s (Telegram-Limit) vor „{1}“ …", wait / 1000, name); kotlinx.coroutines.delay(wait) } }
         return makeFolder(name, parent)?.id
     }
     /** A linked phone folder gets its folder inside "Gespeicherte Nachrichten" (the root), so every device shows it there. */
@@ -3065,22 +3065,22 @@ object Repo {
         val want = runCatching { app.contentResolver.query(u, arrayOf(android.provider.OpenableColumns.SIZE), null, null, null)?.use { c -> if (c.moveToFirst() && !c.isNull(0)) c.getLong(0) else -1L } }.getOrNull() ?: -1L
         val free = dir.usableSpace
         if (want > 0 && want + 300_000_000L > free) {
-            error = "„$name“ (${formatSize(want)}) kann nicht gesendet werden: Zum Senden wird die Datei kurz kopiert und braucht dafür ${formatSize(want + 300_000_000L)} freien Platz auf dem Handy – frei sind nur ${formatSize(free)}. Bitte etwas Platz schaffen."
+            error = tr("„{0}“ ({1}) kann nicht gesendet werden: Zum Senden wird die Datei kurz kopiert und braucht dafür {2} freien Platz auf dem Handy – frei sind nur {3}. Bitte etwas Platz schaffen.", name, formatSize(want), formatSize(want + 300_000_000L), formatSize(free))
             return null
         }
         val f = File(File(dir, System.nanoTime().toString()).apply { mkdirs() }, name.replace('/', '_'))
         val copied = kotlinx.coroutines.withContext(Dispatchers.IO) {
             runCatching { app.contentResolver.openInputStream(u)?.use { input -> f.outputStream().use { input.copyTo(it) } }; true }.getOrDefault(false)
         }
-        if (!copied) { f.parentFile?.deleteRecursively(); error = "„$name“ konnte nicht vorbereitet werden – vermutlich ist der Speicher voll (frei: ${formatSize(dir.usableSpace)})."; return null }
-        if (f.length() == 0L) { error = "„$name“ ist leer."; f.delete(); return null }
+        if (!copied) { f.parentFile?.deleteRecursively(); error = tr("„{0}“ konnte nicht vorbereitet werden – vermutlich ist der Speicher voll (frei: {1}).", name, formatSize(dir.usableSpace)); return null }
+        if (f.length() == 0L) { error = tr("„{0}“ ist leer.", name); f.delete(); return null }
         if (f.length() > maxFileSize) {
             // too big for Telegram: make the video smaller, or split into ZIP parts (like on the Mac), or skip
             when (BigFiles.choose(name, f.length())) {
                 BigFiles.SHRINK -> {
                     val small = BigFiles.shrink(f)
                     f.delete()
-                    if (small == null) { error = "„$name“ ließ sich nicht klein genug machen. Du kannst es in ZIP-Teile teilen."; return null }
+                    if (small == null) { error = tr("„{0}“ ließ sich nicht klein genug machen. Du kannst es in ZIP-Teile teilen.", name); return null }
                     return sendFile(small, small.name, chatId)
                 }
                 BigFiles.DIRECT -> {
@@ -3093,8 +3093,8 @@ object Repo {
                 }
                 BigFiles.ZIP -> {
                     // the parts need about as much room again
-                    if (f.length() + 300_000_000L > dir.usableSpace) { error = "Für die ZIP-Teile von „$name“ fehlt Platz: nötig ${formatSize(f.length() + 300_000_000L)}, frei ${formatSize(dir.usableSpace)}."; f.delete(); return null }
-                    val parts = runCatching { BigFiles.splitZip(f) }.getOrElse { BigFiles.work = null; error = "ZIP-Teile für „$name“ konnten nicht erstellt werden."; f.delete(); return null }
+                    if (f.length() + 300_000_000L > dir.usableSpace) { error = tr("Für die ZIP-Teile von „{0}“ fehlt Platz: nötig {1}, frei {2}.", name, formatSize(f.length() + 300_000_000L), formatSize(dir.usableSpace)); f.delete(); return null }
+                    val parts = runCatching { BigFiles.splitZip(f) }.getOrElse { BigFiles.work = null; error = tr("ZIP-Teile für „{0}“ konnten nicht erstellt werden.", name); f.delete(); return null }
                     f.delete()
                     return sendParts(parts, chatId)
                 }
@@ -3144,7 +3144,7 @@ object Repo {
 
     fun deleteFolder(f: Folder) {
         if (f.isSaved) return
-        if (!isOwner(f.id)) { error = "„${f.title}“ gehört dir nicht. Nur der Besitzer kann einen Kanal löschen."; return }
+        if (!isOwner(f.id)) { error = tr("„{0}“ gehört dir nicht. Nur der Besitzer kann einen Kanal löschen.", f.title); return }
         scope.launch { hardDeleteFolder(f) }
     }
 
@@ -3157,7 +3157,7 @@ object Repo {
             val oldParent = parent(f.id)
             for (t in subs + f) {
                 val r = TdClient.call(req("@type" to "deleteChat", "chat_id" to t.id))
-                if (r.type == "error") { error = "Löschen nicht möglich: ${r.s("message")}"; if (t.id == f.id) return else continue }
+                if (r.type == "error") { error = tr("Löschen nicht möglich: {0}", r.s("message")); if (t.id == f.id) return else continue }
                 trashedFolders = trashedFolders - t.id; saveTrashed()
                 val p = HashMap(parents)
                 p.entries.removeAll { it.value == t.id || it.key == t.id }
@@ -3227,8 +3227,8 @@ object Repo {
             }
             val r = TdClient.call(call)
             if (r.type == "error" && !(r.s("message") ?: "").contains("MESSAGE_NOT_MODIFIED")) {
-                error = if ((r.s("message") ?: "").lowercase().contains("edit")) "Dieser Post lässt sich in Telegram nicht bearbeiten (z. B. weitergeleitet)."
-                        else "Umbenennen nicht möglich: ${r.s("message")}"
+                error = if ((r.s("message") ?: "").lowercase().contains("edit")) tr("Dieser Post lässt sich in Telegram nicht bearbeiten (z. B. weitergeleitet).")
+                        else tr("Umbenennen nicht möglich: {0}", r.s("message"))
                 return@launch
             }
             selected?.let { if (it.id == item.chatId) loadItems(it) }
@@ -3264,7 +3264,7 @@ object Repo {
     /** Copies messages (e.g. files from a chat) into a folder; the originals stay where they are. */
     /** A folder that is packed into a ZIP and sent to a person, in the background (progress bar at the bottom). */
     class PackJob(val title: String) {
-        var phase by mutableStateOf("Sammle Dateien …")
+        var phase by mutableStateOf(tr("Sammle Dateien …"))
         var frac by mutableStateOf(0f)
         var job: Job? = null
         /** A file coming into a folder (web import): it shows as a row in that folder while it loads. */
@@ -3277,12 +3277,12 @@ object Repo {
     var packJobs by mutableStateOf<List<PackJob>>(emptyList())
 
     fun sendFolderZip(folder: Folder, chatId: Long, text: String) {
-        val chatTitle = chats[chatId]?.s("title") ?: "Chat"
-        val pj = PackJob("„${folder.title}“ als ZIP an $chatTitle")
+        val chatTitle = chats[chatId]?.s("title") ?: tr("Chat")
+        val pj = PackJob(tr("„{0}“ als ZIP an {1}", folder.title, chatTitle))
         packJobs = packJobs + pj
         pj.job = scope.launch {
             val dir = File(app.cacheDir, "send-zips").apply { mkdirs() }
-            val safe = folder.title.replace(Regex("[\\\\/:*?\"<>|]"), "_").ifBlank { "Ordner" }
+            val safe = folder.title.replace(Regex("[\\\\/:*?\"<>|]"), "_").ifBlank { tr("Ordner") }
             val out = File(dir, "$safe.zip")
             try {
                 // 1) everything in the folder and its subfolders (the ZIP keeps the folder structure)
@@ -3306,16 +3306,16 @@ object Repo {
                     for (c in children(chat)) collect(c.id, prefix + c.title.replace("/", "_") + "/")
                 }
                 collect(folder.id, "")
-                if (entries.isEmpty()) { error = "„${folder.title}“ enthält keine Dateien."; return@launch }
+                if (entries.isEmpty()) { error = tr("„{0}“ enthält keine Dateien.", folder.title); return@launch }
                 val total = entries.sumOf { it.size }.coerceAtLeast(1L)
-                if (total > 1_950_000_000L) { error = "„${folder.title}“ ist zu groß für eine ZIP-Datei (über 2 GB)."; return@launch }
+                if (total > 1_950_000_000L) { error = tr("„{0}“ ist zu groß für eine ZIP-Datei (über 2 GB).", folder.title); return@launch }
                 // 2) download and pack (70 % of the bar)
                 var done = 0L
                 java.util.zip.ZipOutputStream(java.io.BufferedOutputStream(java.io.FileOutputStream(out))).use { zip ->
                     zip.setLevel(1)
                     for ((i, e) in entries.withIndex()) {
-                        pj.phase = "Lade ${i + 1} von ${entries.size}: ${e.name.substringAfterLast('/')}"
-                        val path = path(e.fileId) ?: throw IllegalStateException("„${e.name}“ ließ sich nicht laden")
+                        pj.phase = tr("Lade {0} von {1}: {2}", i + 1, entries.size, e.name.substringAfterLast('/'))
+                        val path = path(e.fileId) ?: throw IllegalStateException(tr("„{0}“ ließ sich nicht laden", e.name))
                         kotlinx.coroutines.withContext(Dispatchers.IO) {
                             zip.putNextEntry(java.util.zip.ZipEntry(e.name)); File(path).inputStream().use { it.copyTo(zip, 256 * 1024) }; zip.closeEntry()
                         }
@@ -3324,10 +3324,10 @@ object Repo {
                 }
                 // 3) optional message, then the ZIP; the bar follows the upload (last 30 %)
                 if (text.isNotBlank()) callPatient(req("@type" to "sendMessage", "chat_id" to chatId, "input_message_content" to req("@type" to "inputMessageText", "text" to req("@type" to "formattedText", "text" to text.trim()))))
-                pj.phase = "Sende ${out.name} …"
+                pj.phase = tr("Sende {0} …", out.name)
                 val r = callPatient(req("@type" to "sendMessage", "chat_id" to chatId, "input_message_content" to req("@type" to "inputMessageDocument",
                     "document" to req("@type" to "inputFileLocal", "path" to out.absolutePath))))
-                if (r.type == "error") throw IllegalStateException(r.s("message") ?: "Senden fehlgeschlagen")
+                if (r.type == "error") throw IllegalStateException(r.s("message") ?: tr("Senden fehlgeschlagen"))
                 val fid = r.d("content")?.d("document")?.d("document")?.i("id")?.toInt()
                 if (fid != null) while (true) {
                     delay(700)
@@ -3337,11 +3337,11 @@ object Repo {
                     pj.frac = 0.7f + 0.3f * (up.toFloat() / out.length().coerceAtLeast(1L))
                     if (rem?.b("is_uploading_completed") == true || (rem?.b("is_uploading_active") != true && up >= out.length())) break
                 }
-                android.widget.Toast.makeText(app, "${out.name} an „$chatTitle“ gesendet", android.widget.Toast.LENGTH_SHORT).show()
+                android.widget.Toast.makeText(app, tr("{0} an „{1}“ gesendet", out.name, chatTitle), android.widget.Toast.LENGTH_SHORT).show()
             } catch (e: kotlinx.coroutines.CancellationException) {
                 throw e
             } catch (e: Throwable) {
-                error = "ZIP von „${folder.title}“: ${e.message}"
+                error = tr("ZIP von „{0}“: {1}", folder.title, e.message)
             } finally {
                 packJobs = packJobs - pj
             }
@@ -3359,15 +3359,15 @@ object Repo {
         scope.launch {
             if (text.isNotBlank()) {
                 val r = callPatient(req("@type" to "sendMessage", "chat_id" to chatId, "input_message_content" to req("@type" to "inputMessageText", "text" to req("@type" to "formattedText", "text" to text.trim()))))
-                if (r.type == "error") { error = "Nachricht nicht gesendet: ${r.s("message")}"; return@launch }
+                if (r.type == "error") { error = tr("Nachricht nicht gesendet: {0}", r.s("message")); return@launch }
             }
             var n = 0
             for (item in list) {
                 val r = TdClient.call(req("@type" to "forwardMessages", "chat_id" to chatId, "from_chat_id" to item.chatId, "message_ids" to item.messageIds, "send_copy" to true, "remove_caption" to false))
-                if (r.type == "error") { error = "Senden nicht möglich: ${r.s("message")}"; break }
+                if (r.type == "error") { error = tr("Senden nicht möglich: {0}", r.s("message")); break }
                 n += item.messageIds.size
             }
-            if (n > 0) android.widget.Toast.makeText(app, "$n ${if (n == 1) "Datei" else "Dateien"} an „${chats[chatId]?.s("title") ?: "Chat"}“ gesendet", android.widget.Toast.LENGTH_SHORT).show()
+            if (n > 0) android.widget.Toast.makeText(app, tr("{0} {1} an „{2}“ gesendet", n, if (n == 1) tr("Datei") else tr("Dateien"), chats[chatId]?.s("title") ?: tr("Chat")), android.widget.Toast.LENGTH_SHORT).show()
         }
     }
 
@@ -3377,12 +3377,12 @@ object Repo {
             for (item in list) {
                 val r = TdClient.call(req("@type" to "forwardMessages", "chat_id" to target, "from_chat_id" to item.chatId,
                     "message_ids" to item.messageIds, "send_copy" to true, "remove_caption" to false))
-                if (r.type == "error") { error = "Kopieren nicht möglich: ${r.s("message")}"; break }
+                if (r.type == "error") { error = tr("Kopieren nicht möglich: {0}", r.s("message")); break }
                 n += item.messageIds.size
             }
             if (n > 0) {
-                val name = folders.firstOrNull { it.id == target }?.title ?: "Ordner"
-                android.widget.Toast.makeText(app, "$n ${if (n == 1) "Datei" else "Dateien"} nach „$name“ kopiert", android.widget.Toast.LENGTH_SHORT).show()
+                val name = folders.firstOrNull { it.id == target }?.title ?: tr("Ordner")
+                android.widget.Toast.makeText(app, tr("{0} {1} nach „{2}“ kopiert", n, if (n == 1) tr("Datei") else tr("Dateien"), name), android.widget.Toast.LENGTH_SHORT).show()
                 if (selected?.id == target) selected?.let { loadItems(it, quiet = true) }
             }
         }
@@ -3400,8 +3400,8 @@ object Repo {
                 val r = TdClient.call(req("@type" to "forwardMessages", "chat_id" to target, "from_chat_id" to chat,
                     "message_ids" to ids, "send_copy" to !forwarded, "remove_caption" to false))
                 val new = r.a("messages").map { it.i("id") }
-                if (r.type == "error") { error = "Verschieben nicht möglich: ${r.s("message")}"; break }
-                if (new.isEmpty()) { error = "Verschieben nicht möglich (Telegram hat nichts kopiert)."; break }
+                if (r.type == "error") { error = tr("Verschieben nicht möglich: {0}", r.s("message")); break }
+                if (new.isEmpty()) { error = tr("Verschieben nicht möglich (Telegram hat nichts kopiert)."); break }
                 temps.getOrPut(chat) { ArrayList() } += new
                 dels.getOrPut(chat) { ArrayList() } += ids
             }
@@ -3420,9 +3420,9 @@ object Repo {
                     "message_ids" to listOf(m.i("id")), "send_copy" to copy, "remove_caption" to true))
                 var r = fwd(true)
                 if (r.type == "error") r = fwd(false)
-                if (r.type == "error") { error = "Ausbauen nicht möglich: ${r.s("message")}"; loading = false; return@launch }
+                if (r.type == "error") { error = tr("Ausbauen nicht möglich: {0}", r.s("message")); loading = false; return@launch }
                 val new = r.a("messages").map { it.i("id") }
-                if (new.isEmpty()) { error = "Ausbauen nicht möglich (Telegram hat nichts kopiert)."; loading = false; return@launch }
+                if (new.isEmpty()) { error = tr("Ausbauen nicht möglich (Telegram hat nichts kopiert)."); loading = false; return@launch }
                 temps += new
             }
             if (item.text.isNotEmpty()) {
@@ -3469,7 +3469,7 @@ object Repo {
         if (origin.type != "messageOriginChannel") return null
         val cid = origin.i("chat_id"); val mid = origin.i("message_id")
         if (chats[cid] == null) { val r = TdClient.call(req("@type" to "getChat", "chat_id" to cid)); if (r.type == "chat") chats[cid] = r }
-        val title = chats[cid]?.s("title") ?: origin.s("author_signature") ?: "Original"
+        val title = chats[cid]?.s("title") ?: origin.s("author_signature") ?: tr("Original")
         val sg = chats[cid]?.d("type")?.i("supergroup_id") ?: 0L
         val uname = supergroups[sg]?.d("usernames")?.optJSONArray("active_usernames")?.optString(0)?.takeIf { it.isNotEmpty() }
         if (uname != null) return title to "https://t.me/$uname/$mid"
@@ -3490,7 +3490,7 @@ object Repo {
 
     fun newDocument() {
         val f = selected ?: return
-        composing = ComposerModel(f.id, "Neues Dokument", emptyList(), null, emptyList(), 1024)
+        composing = ComposerModel(f.id, tr("Neues Dokument"), emptyList(), null, emptyList(), 1024)
     }
 
     fun startCompose(list: List<Item>) {
@@ -3527,7 +3527,7 @@ object Repo {
             val initial = if (pieces.isEmpty()) null else joinFormatted(pieces, "\n\n")
             val opt = TdClient.call(req("@type" to "getOption", "name" to "message_caption_length_max"))
             val limit = if (opt.type == "optionValueInteger") opt.i("value").toInt() else 1024
-            composing = ComposerModel(chatId, if (list.size > 1) "Posts zusammenfügen" else "Post bearbeiten", parts, initial, ids, limit, name)
+            composing = ComposerModel(chatId, if (list.size > 1) tr("Posts zusammenfügen") else tr("Post bearbeiten"), parts, initial, ids, limit, name)
         }
     }
 
@@ -3542,7 +3542,7 @@ object Repo {
         if (title.isNotEmpty()) { caption = titled(title, if (hasText) caption else null); hasText = true }
         val formatted = if (hasText) caption else null
         val parts = m.parts.toList()
-        if (parts.isEmpty() && !hasText) { m.error = "Es gibt nichts zu speichern."; return false }
+        if (parts.isEmpty() && !hasText) { m.error = tr("Es gibt nichts zu speichern."); return false }
         val temp: List<Long>
         if (parts.isEmpty()) {
             val r = TdClient.call(req("@type" to "sendMessage", "chat_id" to m.chatId, "input_message_content" to req(
@@ -3556,7 +3556,7 @@ object Repo {
             val local = HashMap<String, String>()
             if (mixed) for (p in parts) if (p.kind != MediaPart.Kind.Document) {
                 val path = if (p.fileId != 0) path(p.fileId) else null
-                if (path == null) { m.error = "„${p.name}“ konnte nicht geladen werden."; return false }
+                if (path == null) { m.error = tr("„{0}“ konnte nicht geladen werden.", p.name); return false }
                 local[p.id] = path
             }
             val contents = albumContents(parts, formatted, local)
@@ -3597,10 +3597,10 @@ object Repo {
             else -> req("@type" to "composeTextWithAi", "text" to text, "translate_to_language_code" to "", "style_name" to style, "add_emojis" to (action == "emojis"))
         }
         val r = TdClient.call(q)
-        if (r.type == "error") return null to (r.s("message") ?: "Unbekannter Fehler")
+        if (r.type == "error") return null to (r.s("message") ?: tr("Unbekannter Fehler"))
         r.d("text")?.let { return it to null }
         if (r.type == "formattedText") return r to null
-        return null to "Unerwartete Antwort von Telegram (${r.type})"
+        return null to tr("Unerwartete Antwort von Telegram ({0})", r.type)
     }
 
     // ================= Streaming =================

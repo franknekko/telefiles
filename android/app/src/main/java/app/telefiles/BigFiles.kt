@@ -52,7 +52,7 @@ object BigFiles {
         out.delete()
         val done = CompletableDeferred<Boolean>()
         val t = withContext(Dispatchers.Main) {
-            val tr = androidx.media3.transformer.Transformer.Builder(Repo.app)
+            val trans = androidx.media3.transformer.Transformer.Builder(Repo.app)
                 .setVideoMimeType(androidx.media3.common.MimeTypes.VIDEO_H264)
                 .setAudioMimeType(androidx.media3.common.MimeTypes.AUDIO_AAC)
                 .setEncoderFactory(androidx.media3.transformer.DefaultEncoderFactory.Builder(Repo.app)
@@ -64,12 +64,12 @@ object BigFiles {
                 .build()
             val item = androidx.media3.transformer.EditedMediaItem.Builder(androidx.media3.common.MediaItem.fromUri(android.net.Uri.fromFile(src)))
                 .setEffects(androidx.media3.transformer.Effects(emptyList(), listOf(androidx.media3.effect.Presentation.createForHeight(height)))).build()
-            tr.start(item, out.path)
-            tr
+            trans.start(item, out.path)
+            trans
         }
         val holder = androidx.media3.transformer.ProgressHolder()
         while (!done.isCompleted) {
-            withContext(Dispatchers.Main) { if (t.getProgress(holder) == androidx.media3.transformer.Transformer.PROGRESS_STATE_AVAILABLE) work = "Verkleinere „${src.name}“ für Telegram … ${holder.progress} %" to holder.progress / 100f }
+            withContext(Dispatchers.Main) { if (t.getProgress(holder) == androidx.media3.transformer.Transformer.PROGRESS_STATE_AVAILABLE) work = tr("Verkleinere „{0}“ für Telegram … {1} %", src.name, holder.progress) to holder.progress / 100f }
             delay(500)
         }
         withContext(Dispatchers.Main) { work = null }
@@ -84,7 +84,7 @@ object BigFiles {
         // pass 1: the checksum
         val crc = java.util.zip.CRC32()
         val buf = ByteArray(1 shl 20)
-        src.inputStream().use { inp -> var n: Int; var done = 0L; while (inp.read(buf).also { n = it } > 0) { crc.update(buf, 0, n); done += n; work = "Prüfe „${src.name}“ …" to (done.toFloat() / src.length()) * 0.3f } }
+        src.inputStream().use { inp -> var n: Int; var done = 0L; while (inp.read(buf).also { n = it } > 0) { crc.update(buf, 0, n); done += n; work = tr("Prüfe „{0}“ …", src.name) to (done.toFloat() / src.length()) * 0.3f } }
         // pass 2: write, cutting into parts; a header never spans two parts
         val segs = ArrayList<File>()
         var out: RandomAccessFile? = null
@@ -107,7 +107,7 @@ object BigFiles {
             while (inp.read(buf).also { n = it } > 0) {
                 var off = 0
                 while (off < n) { if (room() <= 0) open(); val k = minOf((n - off).toLong(), room()).toInt(); raw(buf, off, k); off += k }
-                done += n; work = "Teile „${src.name}“ in ZIP-Teile …" to 0.3f + (done.toFloat() / size) * 0.7f
+                done += n; work = tr("Teile „{0}“ in ZIP-Teile …", src.name) to 0.3f + (done.toFloat() / size) * 0.7f
             }
         }
         val cd = le(0x02014b50L to 4, 45L to 2, 45L to 2, 0x0800L to 2, 0L to 2, dosTime to 2, dosDate to 2, crc.value to 4, 0xFFFFFFFFL to 4, 0xFFFFFFFFL to 4,
@@ -142,25 +142,25 @@ fun BigFileDialog() {
     var all by remember(a) { mutableStateOf(false) }
     fun answer(c: Int) { if (all) BigFiles.forAll = c; BigFiles.ask = null; a.answer.complete(c) }
     GlassAlertDialog(onDismissRequest = { answer(BigFiles.SKIP) },
-        title = { Text("„${a.name}“ ist größer als ${if (Repo.isPremium) "4" else "2"} GB") },
+        title = { Text(tr("„{0}“ ist größer als {1} GB", a.name, if (Repo.isPremium) "4" else "2")) },
         text = {
             Column {
-                Text(android.text.format.Formatter.formatShortFileSize(Repo.app, a.size) + " – Telegram erlaubt ${if (Repo.isPremium) "mit deinem Premium" else "ohne Premium"} höchstens ${if (Repo.isPremium) "4" else "2"} GB pro Datei.")
+                Text(android.text.format.Formatter.formatShortFileSize(Repo.app, a.size) + tr(" – Telegram erlaubt {0} höchstens {1} GB pro Datei.", if (Repo.isPremium) tr("mit deinem Premium") else tr("ohne Premium"), if (Repo.isPremium) "4" else "2"))
                 Spacer(Modifier.height(8.dp))
-                if (a.isVideo) Text("Das Video kann verkleinert werden (gleiche Länge, etwas geringere Auflösung oder Datenrate), bis es passt. Das Original bleibt auf dem Handy.", style = MaterialTheme.typography.bodySmall)
-                Text("Oder die Datei wird in mehrere ZIP-Teile geteilt, die zusammen als ein Post gesendet werden (wie auf dem Mac).", style = MaterialTheme.typography.bodySmall)
+                if (a.isVideo) Text(tr("Das Video kann verkleinert werden (gleiche Länge, etwas geringere Auflösung oder Datenrate), bis es passt. Das Original bleibt auf dem Handy."), style = MaterialTheme.typography.bodySmall)
+                Text(tr("Oder die Datei wird in mehrere ZIP-Teile geteilt, die zusammen als ein Post gesendet werden (wie auf dem Mac)."), style = MaterialTheme.typography.bodySmall)
                 Spacer(Modifier.height(6.dp))
-                Text("Oder „Nur direkt senden“: in voller Größe, ohne Grenze – aber nicht in Telegram gespeichert. Sie geht nur direkt an deine anderen Geräte und, in geteilten Ordnern und Chats mit Direktsenden, an die Geräte der anderen, die jetzt verbunden sind oder sich in den nächsten 30 Minuten verbinden. Im Ordner erscheint ein Hinweis.",
+                Text(tr("Oder „Nur direkt senden“: in voller Größe, ohne Grenze – aber nicht in Telegram gespeichert. Sie geht nur direkt an deine anderen Geräte und, in geteilten Ordnern und Chats mit Direktsenden, an die Geräte der anderen, die jetzt verbunden sind oder sich in den nächsten 30 Minuten verbinden. Im Ordner erscheint ein Hinweis."),
                     style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.primary)
-                Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.padding(top = 8.dp)) { Checkbox(all, { all = it }); Text("Für alle weiteren zu großen Dateien so machen", style = MaterialTheme.typography.bodySmall) }
+                Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.padding(top = 8.dp)) { Checkbox(all, { all = it }); Text(tr("Für alle weiteren zu großen Dateien so machen"), style = MaterialTheme.typography.bodySmall) }
             }
         },
         confirmButton = {
             Column(horizontalAlignment = Alignment.End) {
-                if (a.isVideo) TextButton({ answer(BigFiles.SHRINK) }) { Text("Video verkleinern") }
-                TextButton({ answer(BigFiles.ZIP) }) { Text("In ZIP-Teile teilen") }
-                TextButton({ answer(BigFiles.DIRECT) }) { Text("Nur direkt senden") }
+                if (a.isVideo) TextButton({ answer(BigFiles.SHRINK) }) { Text(tr("Video verkleinern")) }
+                TextButton({ answer(BigFiles.ZIP) }) { Text(tr("In ZIP-Teile teilen")) }
+                TextButton({ answer(BigFiles.DIRECT) }) { Text(tr("Nur direkt senden")) }
             }
         },
-        dismissButton = { TextButton({ answer(BigFiles.SKIP) }) { Text("Überspringen") } })
+        dismissButton = { TextButton({ answer(BigFiles.SKIP) }) { Text(tr("Überspringen")) } })
 }

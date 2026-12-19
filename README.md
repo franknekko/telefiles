@@ -86,7 +86,7 @@ Settings, pinned and hidden folders and the search index live in a private chann
 | [`android/`](android) | Android app | Kotlin, Jetpack Compose, [TDLib](https://github.com/tdlib/td) | active |
 | [`mac/`](mac) | macOS app | SwiftUI, TDLib | paused |
 
-The app speaks **German** for now; **English** is on its way.
+The web and Android apps speak **English** and **German**: they follow your device language, and you can switch in the menu (web) or the settings (Android). The paused Mac app is German only.
 
 ## Download
 

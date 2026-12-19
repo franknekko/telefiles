@@ -4,6 +4,7 @@ import * as T from './tg'
 import { streamUrl, releaseStream } from './stream'
 import type { Item } from './tg'
 import type { Message } from '@mtcute/web'
+import { tr } from './i18n'
 
 export const SPEEDS = [1, 1.25, 1.5, 1.75, 2, 0.75]
 export const audio = $state({
@@ -31,7 +32,7 @@ function player() {
   el.onplay = () => (audio.playing = true)
   el.onpause = () => { audio.playing = false; save() }
   el.onended = () => { save(true); if (hasNext()) start(audio.queue[idx() + 1]); else audio.playing = false }
-  el.onerror = () => { audio.err = 'Kann nicht abgespielt werden.'; audio.loading = false }
+  el.onerror = () => { audio.err = tr('Kann nicht abgespielt werden.'); audio.loading = false }
   el.onplaying = () => (audio.loading = false)
   el.onwaiting = () => (audio.loading = true)
   return el

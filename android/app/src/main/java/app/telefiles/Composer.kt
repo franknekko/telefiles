@@ -67,7 +67,7 @@ class MediaPart(
                     val big = sizes.lastOrNull() ?: return null
                     if (remote(big.d("photo")).isEmpty()) return null
                     val thumb = sizes.minByOrNull { Math.abs(it.i("width") - 320) }
-                    MediaPart(Kind.Photo, remote(big.d("photo")), "Foto", fid(thumb?.d("photo")), big.i("width").toInt(), big.i("height").toInt())
+                    MediaPart(Kind.Photo, remote(big.d("photo")), tr("Foto"), fid(thumb?.d("photo")), big.i("width").toInt(), big.i("height").toInt())
                 }
                 "messageVideo" -> {
                     val v = c.d("video"); if (remote(v?.d("video")).isEmpty()) return null
@@ -80,7 +80,7 @@ class MediaPart(
                 }
                 "messageDocument" -> {
                     val d = c.d("document"); if (remote(d?.d("document")).isEmpty()) return null
-                    MediaPart(Kind.Document, remote(d?.d("document")), d?.s("file_name") ?: "Datei", fid(d?.d("thumbnail")?.d("file")))
+                    MediaPart(Kind.Document, remote(d?.d("document")), d?.s("file_name") ?: tr("Datei"), fid(d?.d("thumbnail")?.d("file")))
                 }
                 "messageAnimation", "messageVoiceNote" -> {
                     val f = if (c.type == "messageAnimation") c.d("animation")?.d("animation") else c.d("voice_note")?.d("voice")
@@ -111,7 +111,7 @@ class ComposerModel(
         if (parts.size < 2) return null
         val photoVideo = parts.all { it.kind == MediaPart.Kind.Photo || it.kind == MediaPart.Kind.Video }
         val audio = parts.all { it.kind == MediaPart.Kind.Audio }
-        return if (photoVideo || audio) null else "Gemischte Dateiarten: alle Dateien werden als Dokumente gesendet."
+        return if (photoVideo || audio) null else tr("Gemischte Dateiarten: alle Dateien werden als Dokumente gesendet.")
     }
 }
 
@@ -128,12 +128,12 @@ fun ComposerScreen(model: ComposerModel) {
 
     fun runAI(action: String, language: String = "", style: String = "") {
         val src = c.aiSource()
-        if (src == null) { model.error = "Kein Text für die KI vorhanden."; return }
+        if (src == null) { model.error = tr("Kein Text für die KI vorhanden."); return }
         aiBusy = true; model.error = null
         scope.launch {
             val (res, err) = Repo.aiText(action, src.first, language, style)
             aiBusy = false
-            if (res != null) c.replace(src.second, res) else model.error = "KI nicht möglich: ${err ?: ""}"
+            if (res != null) c.replace(src.second, res) else model.error = tr("KI nicht möglich: {0}", err ?: "")
         }
     }
     fun save() {
@@ -150,35 +150,35 @@ fun ComposerScreen(model: ComposerModel) {
         Surface(Modifier.fillMaxSize()) {
             Column(Modifier.fillMaxSize().imePadding()) {
                 Row(Modifier.padding(horizontal = 8.dp, vertical = 6.dp), verticalAlignment = Alignment.CenterVertically) {
-                    IconButton({ Repo.composing = null }) { Icon(Icons.Filled.Close, "Schließen") }
+                    IconButton({ Repo.composing = null }) { Icon(Icons.Filled.Close, tr("Schließen")) }
                     androidx.compose.foundation.text.BasicTextField(
                         model.name, { model.name = it }, singleLine = true, modifier = Modifier.weight(1f),
                         textStyle = MaterialTheme.typography.titleLarge.copy(color = MaterialTheme.colorScheme.onSurface),
                         cursorBrush = androidx.compose.ui.graphics.SolidColor(MaterialTheme.colorScheme.primary),
                         decorationBox = { inner -> Box { if (model.name.isEmpty()) Text(model.title, style = MaterialTheme.typography.titleLarge, color = MaterialTheme.colorScheme.onSurfaceVariant); inner() } })
                     if (model.busy) CircularProgressIndicator(Modifier.size(24.dp), strokeWidth = 2.dp)
-                    IconButton(::save, Modifier.onGloballyPositioned { if (model.chatId == Repo.DEMO_CHAT) tutSendRect = it.boundsInRoot() }, enabled = canSave) { Icon(Icons.Filled.Send, "Speichern", tint = if (canSave) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant) }
+                    IconButton(::save, Modifier.onGloballyPositioned { if (model.chatId == Repo.DEMO_CHAT) tutSendRect = it.boundsInRoot() }, enabled = canSave) { Icon(Icons.Filled.Send, tr("Speichern"), tint = if (canSave) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant) }
                 }
                 // Formatting toolbar
                 Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()).padding(horizontal = 8.dp), horizontalArrangement = Arrangement.spacedBy(2.dp)) {
-                    FmtButton(Icons.Filled.FormatBold, "Fett") { c.bold() }
-                    FmtButton(Icons.Filled.FormatItalic, "Kursiv") { c.italic() }
-                    FmtButton(Icons.Filled.FormatUnderlined, "Unterstrichen") { c.underline() }
-                    FmtButton(Icons.Filled.StrikethroughS, "Durchgestrichen") { c.strike() }
-                    FmtButton(Icons.Filled.Code, "Code") { c.code() }
+                    FmtButton(Icons.Filled.FormatBold, tr("Fett")) { c.bold() }
+                    FmtButton(Icons.Filled.FormatItalic, tr("Kursiv")) { c.italic() }
+                    FmtButton(Icons.Filled.FormatUnderlined, tr("Unterstrichen")) { c.underline() }
+                    FmtButton(Icons.Filled.StrikethroughS, tr("Durchgestrichen")) { c.strike() }
+                    FmtButton(Icons.Filled.Code, tr("Code")) { c.code() }
                     FmtButton(Icons.Filled.VisibilityOff, "Spoiler") { c.spoiler() }
-                    FmtButton(Icons.Filled.FormatQuote, "Zitat") { c.quote() }
-                    FmtButton(Icons.Filled.Link, "Link") { if (c.hasSelection()) showLink = true else model.error = "Markiere zuerst den Text, der zum Link werden soll." }
+                    FmtButton(Icons.Filled.FormatQuote, tr("Zitat")) { c.quote() }
+                    FmtButton(Icons.Filled.Link, tr("Link")) { if (c.hasSelection()) showLink = true else model.error = tr("Markiere zuerst den Text, der zum Link werden soll.") }
                     Box {
                         if (aiBusy) Box(Modifier.size(40.dp), contentAlignment = Alignment.Center) { CircularProgressIndicator(Modifier.size(20.dp), strokeWidth = 2.dp) }
                         else FmtButton(Icons.Filled.AutoAwesome, "KI") { aiMenu = true }
                         GlassDropdownMenu(aiMenu, { aiMenu = false }) {
-                            DropdownMenuItem(text = { Text("Korrigieren") }, onClick = { aiMenu = false; runAI("fix") })
-                            DropdownMenuItem(text = { Text("Emojis hinzufügen") }, onClick = { aiMenu = false; runAI("emojis") })
-                            listOf("de" to "Deutsch", "en" to "Englisch", "uk" to "Ukrainisch", "ru" to "Russisch").forEach { (code, label) ->
-                                DropdownMenuItem(text = { Text("Übersetzen: $label") }, onClick = { aiMenu = false; runAI("translate", code) })
+                            DropdownMenuItem(text = { Text(tr("Korrigieren")) }, onClick = { aiMenu = false; runAI("fix") })
+                            DropdownMenuItem(text = { Text(tr("Emojis hinzufügen")) }, onClick = { aiMenu = false; runAI("emojis") })
+                            listOf("de" to tr("Deutsch"), "en" to tr("Englisch"), "uk" to tr("Ukrainisch"), "ru" to tr("Russisch")).forEach { (code, label) ->
+                                DropdownMenuItem(text = { Text(tr("Übersetzen: {0}", label)) }, onClick = { aiMenu = false; runAI("translate", code) })
                             }
-                            Repo.aiStyles.forEach { (n, t) -> DropdownMenuItem(text = { Text("Stil: $t") }, onClick = { aiMenu = false; runAI("compose", style = n) }) }
+                            Repo.aiStyles.forEach { (n, t) -> DropdownMenuItem(text = { Text(tr("Stil: {0}", t)) }, onClick = { aiMenu = false; runAI("compose", style = n) }) }
                         }
                     }
                 }
@@ -204,7 +204,7 @@ fun ComposerScreen(model: ComposerModel) {
                             textSize = 17f
                             setTextColor(fg)
                             setHintTextColor(AColor.GRAY)
-                            hint = "Text…"
+                            hint = tr("Text…")
                             inputType = android.text.InputType.TYPE_CLASS_TEXT or android.text.InputType.TYPE_TEXT_FLAG_MULTI_LINE or android.text.InputType.TYPE_TEXT_FLAG_CAP_SENTENCES
                             setText(RichText.toSpannable(model.initialText))
                             c.edit = this
@@ -223,7 +223,7 @@ fun ComposerScreen(model: ComposerModel) {
                 HorizontalDivider()
                 Column(Modifier.padding(horizontal = 16.dp, vertical = 8.dp)) {
                     if (model.parts.isNotEmpty()) {
-                        Text("Dateien · Reihenfolge mit den Pfeilen ändern", style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                        Text(tr("Dateien · Reihenfolge mit den Pfeilen ändern"), style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.onSurfaceVariant)
                         Column(Modifier.heightIn(max = 180.dp).verticalScroll(rememberScrollState())) {
                             model.parts.forEachIndexed { i, p ->
                                 Row(verticalAlignment = Alignment.CenterVertically) {
@@ -236,20 +236,20 @@ fun ComposerScreen(model: ComposerModel) {
                                         else Icon(when (p.kind) { MediaPart.Kind.Photo -> Icons.Filled.Image; MediaPart.Kind.Video -> Icons.Filled.Movie; MediaPart.Kind.Audio -> Icons.Filled.AudioFile; else -> Icons.Filled.Description }, null, Modifier.size(22.dp), tint = MaterialTheme.colorScheme.onSurfaceVariant)
                                     }
                                     Text(p.name, Modifier.weight(1f), maxLines = 1, overflow = TextOverflow.Ellipsis)
-                                    IconButton({ if (i > 0) { val x = model.parts.removeAt(i); model.parts.add(i - 1, x) } }, enabled = i > 0) { Icon(Icons.Filled.KeyboardArrowUp, "Nach oben") }
-                                    IconButton({ if (i < model.parts.size - 1) { val x = model.parts.removeAt(i); model.parts.add(i + 1, x) } }, enabled = i < model.parts.size - 1) { Icon(Icons.Filled.KeyboardArrowDown, "Nach unten") }
-                                    IconButton({ model.parts.removeAt(i) }) { Icon(Icons.Filled.Close, "Entfernen") }
+                                    IconButton({ if (i > 0) { val x = model.parts.removeAt(i); model.parts.add(i - 1, x) } }, enabled = i > 0) { Icon(Icons.Filled.KeyboardArrowUp, tr("Nach oben")) }
+                                    IconButton({ if (i < model.parts.size - 1) { val x = model.parts.removeAt(i); model.parts.add(i + 1, x) } }, enabled = i < model.parts.size - 1) { Icon(Icons.Filled.KeyboardArrowDown, tr("Nach unten")) }
+                                    IconButton({ model.parts.removeAt(i) }) { Icon(Icons.Filled.Close, tr("Entfernen")) }
                                 }
                             }
                         }
                         model.mixedNote?.let { Text(it, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant) }
-                        if (model.tooManyFiles) Text("Telegram erlaubt höchstens 10 Dateien pro Post.", color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodySmall)
+                        if (model.tooManyFiles) Text(tr("Telegram erlaubt höchstens 10 Dateien pro Post."), color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodySmall)
                     }
                     model.error?.let { Text(it, color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodyMedium) }
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         if (model.deleteIds.isNotEmpty()) {
                             Checkbox(model.deleteOriginals, { model.deleteOriginals = it }, Modifier.size(32.dp).scale(0.7f))
-                            Text("Originale danach löschen", Modifier.clickable { model.deleteOriginals = !model.deleteOriginals }, style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.7f))
+                            Text(tr("Originale danach löschen"), Modifier.clickable { model.deleteOriginals = !model.deleteOriginals }, style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.7f))
                         }
                         Spacer(Modifier.weight(1f))
                         Text("${model.charCount} / ${model.effectiveLimit}", style = MaterialTheme.typography.labelMedium,
@@ -260,13 +260,13 @@ fun ComposerScreen(model: ComposerModel) {
         }
     }
     if (showLink) {
-        GlassAlertDialog(onDismissRequest = { showLink = false }, title = { Text("Link einfügen") },
+        GlassAlertDialog(onDismissRequest = { showLink = false }, title = { Text(tr("Link einfügen")) },
             text = { OutlinedTextField(linkText, { linkText = it }, label = { Text("https://…") }, singleLine = true) },
-            dismissButton = { TextButton({ c.link(null); showLink = false; linkText = "" }) { Text("Link entfernen") } },
+            dismissButton = { TextButton({ c.link(null); showLink = false; linkText = "" }) { Text(tr("Link entfernen")) } },
             confirmButton = { TextButton({
                 var u = linkText.trim(); if (u.isNotEmpty() && !u.contains("://") && !u.startsWith("tg:")) u = "https://$u"
                 c.link(u); showLink = false; linkText = ""
-            }) { Text("Einfügen") } })
+            }) { Text(tr("Einfügen")) } })
     }
 }
 

@@ -24,12 +24,12 @@ import android.text.format.Formatter
 /** Cache limits, applied through TDLib's optimizeStorage. */
 object CacheSettings {
     private val prefs get() = Repo.app.getSharedPreferences("telefiles", Context.MODE_PRIVATE)
-    val sizeOptions = listOf("5 GB" to 5L * 1024 * 1024 * 1024, "16 GB" to 16L * 1024 * 1024 * 1024, "32 GB" to 32L * 1024 * 1024 * 1024, "Kein Limit" to -1L)
-    val ttlOptions = listOf("Niemals" to -1, "2 Tage" to 2 * 86400, "1 Woche" to 7 * 86400, "1 Monat" to 30 * 86400)
+    val sizeOptions = listOf("5 GB" to 5L * 1024 * 1024 * 1024, "16 GB" to 16L * 1024 * 1024 * 1024, "32 GB" to 32L * 1024 * 1024 * 1024, tr("Kein Limit") to -1L)
+    val ttlOptions = listOf(tr("Niemals") to -1, tr("2 Tage") to 2 * 86400, tr("1 Woche") to 7 * 86400, tr("1 Monat") to 30 * 86400)
     var maxSize by mutableStateOf(5L * 1024 * 1024 * 1024)
     var ttl by mutableStateOf(7 * 86400)
     /** Files over 100 MB leave the cache earlier (-1 = like all others). */
-    val bigOptions = listOf("1 Tag" to 86400, "2 Tage" to 2 * 86400, "3 Tage" to 3 * 86400, "Wie andere Dateien" to -1)
+    val bigOptions = listOf(tr("1 Tag") to 86400, tr("2 Tage") to 2 * 86400, tr("3 Tage") to 3 * 86400, tr("Wie andere Dateien") to -1)
     const val BIG_LIMIT = 100L * 1024 * 1024
     var bigTtl by mutableStateOf(86400)
     /** In WLAN the first 2 MB of videos on the screen are loaded in advance, so a tap starts them at once. */
@@ -82,16 +82,16 @@ object CacheSettings {
 
     /** category name -> bytes */
     suspend fun stats(): LinkedHashMap<String, Long> {
-        val out = linkedMapOf("Dateien" to 0L, "Videos" to 0L, "Musik" to 0L, "Bilder" to 0L, "Andere" to 0L)
+        val out = linkedMapOf(tr("Dateien") to 0L, tr("Videos") to 0L, tr("Musik") to 0L, tr("Bilder") to 0L, tr("Andere") to 0L)
         val r = TdClient.call(req("@type" to "getStorageStatistics", "chat_limit" to 0))
         for (chat in r.a("by_chat")) for (t in chat.a("by_file_type")) {
             val sz = t.i("size")
             val key = when (t.d("file_type")?.type) {
-                "fileTypeDocument" -> "Dateien"
-                "fileTypeVideo", "fileTypeVideoNote", "fileTypeAnimation" -> "Videos"
-                "fileTypeAudio", "fileTypeVoiceNote" -> "Musik"
-                "fileTypePhoto", "fileTypeSticker", "fileTypeThumbnail", "fileTypeProfilePhoto", "fileTypeWallpaper", "fileTypePhotoStory" -> "Bilder"
-                else -> "Andere"
+                "fileTypeDocument" -> tr("Dateien")
+                "fileTypeVideo", "fileTypeVideoNote", "fileTypeAnimation" -> tr("Videos")
+                "fileTypeAudio", "fileTypeVoiceNote" -> tr("Musik")
+                "fileTypePhoto", "fileTypeSticker", "fileTypeThumbnail", "fileTypeProfilePhoto", "fileTypeWallpaper", "fileTypePhotoStory" -> tr("Bilder")
+                else -> tr("Andere")
             }
             out[key] = out.getValue(key) + sz
         }
@@ -106,17 +106,18 @@ fun SettingsOverlay(page: String, onNav: (String?) -> Unit) {
     Surface(Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) {
         Column(Modifier.fillMaxSize()) {
             Row(Modifier.fillMaxWidth().padding(8.dp), verticalAlignment = Alignment.CenterVertically) {
-                IconButton({ onNav(if (page == "cache") "settings" else null) }) { Icon(Icons.AutoMirrored.Filled.ArrowBack, "Zurück") }
-                Text(if (page == "cache") "Speicherverbrauch" else if (page == "zip") "ZIP-Dateien optimieren" else "Einstellungen", style = MaterialTheme.typography.titleLarge)
+                IconButton({ onNav(if (page == "cache") "settings" else null) }) { Icon(Icons.AutoMirrored.Filled.ArrowBack, tr("Zurück")) }
+                Text(if (page == "cache") tr("Speicherverbrauch") else if (page == "zip") tr("ZIP-Dateien optimieren") else tr("Einstellungen"), style = MaterialTheme.typography.titleLarge)
             }
             if (page == "settings") {
-                ListItem(headlineContent = { Text("Speicherverbrauch") }, supportingContent = { Text("Cache leeren und Limits") },
+                ListItem(headlineContent = { Text(tr("Speicherverbrauch")) }, supportingContent = { Text(tr("Cache leeren und Limits")) },
                     leadingContent = { Icon(Icons.Filled.Storage, null) }, modifier = Modifier.clickable { onNav("cache") })
             } else if (page == "zip") ZipOptimizerPage() else CachePage()
             if (page == "settings") TextSizeSetting()
+            if (page == "settings") LanguageSetting()
             if (page == "settings") TranslateSetting()
             if (page == "settings") {
-                ListItem(headlineContent = { Text("Rundgang wiederholen") }, supportingContent = { Text("Kurze Einführung mit Übungen") },
+                ListItem(headlineContent = { Text(tr("Rundgang wiederholen")) }, supportingContent = { Text(tr("Kurze Einführung mit Übungen")) },
                     leadingContent = { Icon(Icons.Filled.School, null) }, modifier = Modifier.clickable { Repo.tutorialOpen = true })
             }
             if (page == "settings") {
@@ -135,10 +136,10 @@ private fun CachePage() {
     var stats by remember { mutableStateOf<Map<String, Long>?>(null) }
     var clearing by remember { mutableStateOf(false) }
     LaunchedEffect(Unit) { CacheSettings.ensureLoaded(); stats = runCatching { CacheSettings.stats() }.getOrNull() }
-    val colors = mapOf("Dateien" to Color(0xFF4CAF50), "Videos" to Color(0xFF2196F3), "Musik" to Color(0xFF9C27B0), "Bilder" to Color(0xFF03A9F4), "Andere" to Color(0xFFFF9800))
+    val colors = mapOf(tr("Dateien") to Color(0xFF4CAF50), tr("Videos") to Color(0xFF2196F3), tr("Musik") to Color(0xFF9C27B0), tr("Bilder") to Color(0xFF03A9F4), tr("Andere") to Color(0xFFFF9800))
     Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = 20.dp)) {
         val total = stats?.values?.sum() ?: 0L
-        Text(if (stats == null) "Wird berechnet…" else Formatter.formatFileSize(ctx, total), style = MaterialTheme.typography.headlineMedium)
+        Text(if (stats == null) tr("Wird berechnet…") else Formatter.formatFileSize(ctx, total), style = MaterialTheme.typography.headlineMedium)
         Spacer(Modifier.height(12.dp))
         stats?.forEach { (k, v) ->
             Row(Modifier.fillMaxWidth().padding(vertical = 8.dp), verticalAlignment = Alignment.CenterVertically) {
@@ -151,18 +152,18 @@ private fun CachePage() {
         Spacer(Modifier.height(12.dp))
         Button({ clearing = true; scope.launch { runCatching { CacheSettings.clear() }; stats = runCatching { CacheSettings.stats() }.getOrNull(); clearing = false } },
             Modifier.fillMaxWidth().height(52.dp), enabled = !clearing) {
-            Text(if (clearing) "Wird geleert…" else "Cache leeren ${if (stats != null) Formatter.formatFileSize(ctx, total) else ""}")
+            Text(if (clearing) tr("Wird geleert…") else tr("Cache leeren {0}", if (stats != null) Formatter.formatFileSize(ctx, total) else "").trim())
         }
-        Text("Alle Medien bleiben in der Telegram-Cloud und können jederzeit wieder heruntergeladen werden.", Modifier.padding(vertical = 12.dp), color = MaterialTheme.colorScheme.onSurfaceVariant, style = MaterialTheme.typography.bodyMedium)
+        Text(tr("Alle Medien bleiben in der Telegram-Cloud und können jederzeit wieder heruntergeladen werden."), Modifier.padding(vertical = 12.dp), color = MaterialTheme.colorScheme.onSurfaceVariant, style = MaterialTheme.typography.bodyMedium)
 
-        Text("Zwischengespeicherte Medien automatisch entfernen", style = MaterialTheme.typography.titleSmall, modifier = Modifier.padding(top = 12.dp))
+        Text(tr("Zwischengespeicherte Medien automatisch entfernen"), style = MaterialTheme.typography.titleSmall, modifier = Modifier.padding(top = 12.dp))
         Choice(CacheSettings.ttlOptions.map { it.first }, CacheSettings.ttlOptions.indexOfFirst { it.second == CacheSettings.ttl }.coerceAtLeast(0)) { CacheSettings.set(t = CacheSettings.ttlOptions[it].second) }
-        Text("Dateien, auf die du in diesem Zeitraum nicht zugegriffen hast, werden von diesem Gerät entfernt, um Speicherplatz zu sparen.", Modifier.padding(vertical = 8.dp), color = MaterialTheme.colorScheme.onSurfaceVariant, style = MaterialTheme.typography.bodyMedium)
+        Text(tr("Dateien, auf die du in diesem Zeitraum nicht zugegriffen hast, werden von diesem Gerät entfernt, um Speicherplatz zu sparen."), Modifier.padding(vertical = 8.dp), color = MaterialTheme.colorScheme.onSurfaceVariant, style = MaterialTheme.typography.bodyMedium)
 
         Row(Modifier.fillMaxWidth().padding(top = 12.dp), verticalAlignment = Alignment.CenterVertically) {
             Column(Modifier.weight(1f)) {
-                Text("Videos im WLAN vorladen", style = MaterialTheme.typography.titleSmall)
-                Text("Von Videos, die du in einer Liste siehst, wird im WLAN der Anfang (2 MB) vorab geladen – ein Tipp startet sie dann sofort. Sobald du etwas abspielst oder öffnest, pausiert das Vorladen.",
+                Text(tr("Videos im WLAN vorladen"), style = MaterialTheme.typography.titleSmall)
+                Text(tr("Von Videos, die du in einer Liste siehst, wird im WLAN der Anfang (2 MB) vorab geladen – ein Tipp startet sie dann sofort. Sobald du etwas abspielst oder öffnest, pausiert das Vorladen."),
                     Modifier.padding(top = 4.dp, bottom = 8.dp), color = MaterialTheme.colorScheme.onSurfaceVariant, style = MaterialTheme.typography.bodySmall)
             }
             Spacer(Modifier.width(12.dp))
@@ -172,10 +173,10 @@ private fun CachePage() {
         var directOn by remember { mutableStateOf(Direct.enabled) }
         Row(Modifier.fillMaxWidth().padding(top = 12.dp), verticalAlignment = Alignment.CenterVertically) {
             Column(Modifier.weight(1f)) {
-                Text("Direkt zwischen meinen Geräten senden", style = MaterialTheme.typography.titleSmall)
-                Text(if (!directOn) "Aus: Dateien gehen nur über Telegram."
-                    else if (Direct.peers > 0) "Verbunden mit ${Direct.peers} Gerät(en). Eine Datei, die du in einen Ordner legst, der auf dem anderen Gerät offline ist, geht gleichzeitig direkt dorthin und zu Telegram."
-                    else "Kein anderes Gerät im Netz gefunden. Beide Geräte brauchen diese Version, dasselbe Konto und dasselbe WLAN." + (Direct.status?.let { "\n$it" } ?: ""),
+                Text(tr("Direkt zwischen meinen Geräten senden"), style = MaterialTheme.typography.titleSmall)
+                Text(if (!directOn) tr("Aus: Dateien gehen nur über Telegram.")
+                    else if (Direct.peers > 0) tr("Verbunden mit {0} Gerät(en). Eine Datei, die du in einen Ordner legst, der auf dem anderen Gerät offline ist, geht gleichzeitig direkt dorthin und zu Telegram.", Direct.peers)
+                    else tr("Kein anderes Gerät im Netz gefunden. Beide Geräte brauchen diese Version, dasselbe Konto und dasselbe WLAN.") + (Direct.status?.let { "\n$it" } ?: ""),
                     Modifier.padding(top = 4.dp, bottom = 8.dp), color = MaterialTheme.colorScheme.onSurfaceVariant, style = MaterialTheme.typography.bodySmall)
             }
             Spacer(Modifier.width(12.dp))
@@ -186,9 +187,9 @@ private fun CachePage() {
             var bgOn by remember { mutableStateOf(DirectService.keepOn) }
             Row(Modifier.fillMaxWidth().padding(top = 4.dp), verticalAlignment = Alignment.CenterVertically) {
                 Column(Modifier.weight(1f)) {
-                    Text("Im Hintergrund verbunden bleiben", style = MaterialTheme.typography.titleSmall)
-                    Text(if (bgOn) "An: eine stille Benachrichtigung hält die Verbindung, auch bei gesperrtem Bildschirm. Im WLAN bleiben dafür WLAN und Prozessor wach – das kostet etwas Akku."
-                        else "Aus: Dateien kommen nur direkt an, solange Telefiles offen ist.",
+                    Text(tr("Im Hintergrund verbunden bleiben"), style = MaterialTheme.typography.titleSmall)
+                    Text(if (bgOn) tr("An: eine stille Benachrichtigung hält die Verbindung, auch bei gesperrtem Bildschirm. Im WLAN bleiben dafür WLAN und Prozessor wach – das kostet etwas Akku.")
+                        else tr("Aus: Dateien kommen nur direkt an, solange Telefiles offen ist."),
                         Modifier.padding(top = 4.dp, bottom = 8.dp), color = MaterialTheme.colorScheme.onSurfaceVariant, style = MaterialTheme.typography.bodySmall)
                 }
                 Spacer(Modifier.width(12.dp))
@@ -196,13 +197,13 @@ private fun CachePage() {
             }
         }
 
-        Text("Große Dateien (über 100 MB)", style = MaterialTheme.typography.titleSmall, modifier = Modifier.padding(top = 12.dp))
+        Text(tr("Große Dateien (über 100 MB)"), style = MaterialTheme.typography.titleSmall, modifier = Modifier.padding(top = 12.dp))
         Choice(CacheSettings.bigOptions.map { it.first }, CacheSettings.bigOptions.indexOfFirst { it.second == CacheSettings.bigTtl }.coerceAtLeast(0)) { CacheSettings.set(big = CacheSettings.bigOptions[it].second) }
-        Text("Große Dateien verschwinden früher vom Gerät als alle anderen. In Telegram bleiben sie erhalten.", Modifier.padding(vertical = 8.dp), color = MaterialTheme.colorScheme.onSurfaceVariant, style = MaterialTheme.typography.bodyMedium)
+        Text(tr("Große Dateien verschwinden früher vom Gerät als alle anderen. In Telegram bleiben sie erhalten."), Modifier.padding(vertical = 8.dp), color = MaterialTheme.colorScheme.onSurfaceVariant, style = MaterialTheme.typography.bodyMedium)
 
-        Text("Maximale Cache-Größe", style = MaterialTheme.typography.titleSmall, modifier = Modifier.padding(top = 12.dp))
+        Text(tr("Maximale Cache-Größe"), style = MaterialTheme.typography.titleSmall, modifier = Modifier.padding(top = 12.dp))
         Choice(CacheSettings.sizeOptions.map { it.first }, CacheSettings.sizeOptions.indexOfFirst { it.second == CacheSettings.maxSize }.coerceAtLeast(0)) { CacheSettings.set(size = CacheSettings.sizeOptions[it].second) }
-        Text("Wenn der Cache diese Größe überschreitet, werden die ältesten Medien vom Gerät entfernt.", Modifier.padding(vertical = 8.dp), color = MaterialTheme.colorScheme.onSurfaceVariant, style = MaterialTheme.typography.bodyMedium)
+        Text(tr("Wenn der Cache diese Größe überschreitet, werden die ältesten Medien vom Gerät entfernt."), Modifier.padding(vertical = 8.dp), color = MaterialTheme.colorScheme.onSurfaceVariant, style = MaterialTheme.typography.bodyMedium)
         Spacer(Modifier.height(40.dp))
     }
 }
@@ -235,14 +236,29 @@ fun TextScaled(content: @Composable () -> Unit) {
 }
 
 @Composable
+private fun LanguageSetting() {
+    val ctx = androidx.compose.ui.platform.LocalContext.current
+    Column(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp)) {
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Icon(Icons.Filled.Language, null, tint = MaterialTheme.colorScheme.onSurfaceVariant)
+            Spacer(Modifier.width(16.dp))
+            Text(tr("Sprache"), style = MaterialTheme.typography.bodyLarge)
+        }
+        Box(Modifier.padding(start = 40.dp)) {
+            Choice(I18n.langs.map { it.second }, I18n.langs.indexOfFirst { it.first == I18n.lang }.coerceAtLeast(0)) { I18n.choose(ctx, I18n.langs[it].first) }
+        }
+    }
+}
+
+@Composable
 private fun TextSizeSetting() {
     Column(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp)) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             Icon(Icons.Filled.FormatSize, null, tint = MaterialTheme.colorScheme.onSurfaceVariant)
             Spacer(Modifier.width(16.dp))
             Column(Modifier.weight(1f)) {
-                Text("Anzeigegröße", style = MaterialTheme.typography.bodyLarge)
-                Text("Alles in der App: Schrift, Zeilen, Bilder, Knöpfe. In der Mitte ist die normale Größe.", style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                Text(tr("Anzeigegröße"), style = MaterialTheme.typography.bodyLarge)
+                Text(tr("Alles in der App: Schrift, Zeilen, Bilder, Knöpfe. In der Mitte ist die normale Größe."), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
             }
         }
         val idx = TextSize.steps.indexOfFirst { Math.abs(it - TextSize.scale) < 0.01f }.takeIf { it >= 0 } ?: 1
@@ -252,6 +268,6 @@ private fun TextSizeSetting() {
                 valueRange = 0f..TextSize.steps.lastIndex.toFloat(), steps = TextSize.steps.size - 2)
             Text("A", style = MaterialTheme.typography.titleLarge)
         }
-        Text(listOf("Kleiner", "Normal", "Größer")[idx], Modifier.padding(start = 40.dp), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        Text(listOf(tr("Kleiner"), tr("Normal"), tr("Größer"))[idx], Modifier.padding(start = 40.dp), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
     }
 }

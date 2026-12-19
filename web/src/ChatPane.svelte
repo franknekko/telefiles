@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { tr, loc } from './i18n'
   // "Chats" in the split view: your Telegram chats (people, groups, bots) and the files, photos and videos in them.
   // Dragging one onto a folder always copies it (forwards it): nothing in a chat is ever deleted or moved away.
   import { untrack } from 'svelte'
@@ -70,8 +71,8 @@
   }
   const when = (ms: number) => {
     const d = new Date(ms), now = new Date()
-    if (d.toDateString() === now.toDateString()) return d.toLocaleTimeString('de', { hour: '2-digit', minute: '2-digit' })
-    if (now.getTime() - ms < 6 * 864e5) return d.toLocaleDateString('de', { weekday: 'short' })
+    if (d.toDateString() === now.toDateString()) return d.toLocaleTimeString(loc, { hour: '2-digit', minute: '2-digit' })
+    if (now.getTime() - ms < 6 * 864e5) return d.toLocaleDateString(loc, { weekday: 'short' })
     return date(d)
   }
 
@@ -95,24 +96,24 @@
   }
   const hue = (id: number) => (Math.abs(id) * 47) % 360
   const initials = (t: string) => t.split(/\s+/).filter(Boolean).slice(0, 2).map((w) => [...w][0]).join('').toUpperCase() || '?'
-  const date = (d: Date) => d.toLocaleDateString('de', { day: 'numeric', month: 'short', ...(d.getFullYear() !== new Date().getFullYear() ? { year: 'numeric' } : {}) })
+  const date = (d: Date) => d.toLocaleDateString(loc, { day: 'numeric', month: 'short', ...(d.getFullYear() !== new Date().getFullYear() ? { year: 'numeric' } : {}) })
 </script>
 
 <div class="pane" class:wide>
   {#if !open || wide}
     <div class="list">
-      <div class="find"><Icon name="search" size={16} color="var(--muted)" /><input bind:value={filter} placeholder="Suchen" aria-label="Chat suchen" /></div>
+      <div class="find"><Icon name="search" size={16} color="var(--muted)" /><input bind:value={filter} placeholder={tr('Suchen')} aria-label={tr('Chat suchen')} /></div>
       {#if folders.length && !archive}
-        <div class="tabs" role="tablist" aria-label="Chat-Ordner" use:pill>
-          <button role="tab" aria-selected={tab === 0} class:sel={tab === 0} onclick={() => setTab(0)}>Alle{#if unreadIn()}<i>{unreadIn()}</i>{/if}</button>
+        <div class="tabs" role="tablist" aria-label={tr('Chat-Ordner')} use:pill>
+          <button role="tab" aria-selected={tab === 0} class:sel={tab === 0} onclick={() => setTab(0)}>{tr('Alle')}{#if unreadIn()}<i>{unreadIn()}</i>{/if}</button>
           {#each folders as f (f.id)}
             <button role="tab" aria-selected={tab === f.id} class:sel={tab === f.id} onclick={() => setTab(f.id)}>{f.emoji ? f.emoji + ' ' : ''}{f.title}{#if unreadIn(f)}<i>{unreadIn(f)}</i>{/if}</button>
           {/each}
         </div>
       {/if}
-      {#if archive}<div class="arhead"><button class="back" onclick={() => (archive = false)} aria-label="Zurück"><Icon name="chevron" size={16} /></button><strong>Archiv</strong></div>{/if}
+      {#if archive}<div class="arhead"><button class="back" onclick={() => (archive = false)} aria-label={tr('Zurück')}><Icon name="chevron" size={16} /></button><strong>Archiv</strong></div>{/if}
       <div class="rows">
-        {#if failed}<p class="empty">Die Chats ließen sich nicht laden: {failed}</p>
+        {#if failed}<p class="empty">{tr('Die Chats ließen sich nicht laden: {0}', failed)}</p>
         {:else if !chats}<div class="end"><div class="spinner small"></div></div>
         {:else}
           {#each shown as c (c.id)}
@@ -122,35 +123,35 @@
               <span class="av" use:face={c.id} style="--h:{hue(c.id)}">{#if c.id === T.savedId}<Icon name="bookmark" size={16} color="#fff" />{:else}{initials(c.title)}{/if}</span>
               <span class="mid">
                 <span class="top"><b>{#if c.kind === 'channel'}<Icon name="feed" size={12} color="var(--muted)" /> {:else if c.kind === 'group'}<Icon name="users" size={12} color="var(--muted)" /> {/if}{c.title}</b>{#if c.muted}<Icon name="mute" size={12} color="var(--muted2)" />{/if}<span class="d">{c.date ? when(c.date) : ''}</span></span>
-                <span class="bot"><span class="txt">{#if c.out}<em>Du:&nbsp;</em>{/if}{c.text}</span>{#if c.unread}<span class="badge" class:mute={c.muted}>{c.unread > 999 ? '999+' : c.unread}</span>{:else if isPinned(c)}<Icon name="pin" size={13} color="var(--muted2)" />{/if}</span>
+                <span class="bot"><span class="txt">{#if c.out}<em>{tr('Du:')}&nbsp;</em>{/if}{c.text}</span>{#if c.unread}<span class="badge" class:mute={c.muted}>{c.unread > 999 ? '999+' : c.unread}</span>{:else if isPinned(c)}<Icon name="pin" size={13} color="var(--muted2)" />{/if}</span>
               </span>
             </button>
           {/each}
-          {#if !shown.length}<p class="empty">Kein Chat gefunden.</p>{/if}
+          {#if !shown.length}<p class="empty">{tr('Kein Chat gefunden.')}</p>{/if}
         {/if}
       </div>
     </div>
   {/if}
   {#if open}
     <div class="conv">
-      <div class="modes" role="radiogroup" aria-label="Ansicht" use:pill>
-        <button role="radio" aria-checked={mode === 'chat'} class:sel={mode === 'chat'} onclick={() => (mode = 'chat')}>Chat</button>
-        <button role="radio" aria-checked={mode === 'files'} class:sel={mode === 'files'} onclick={() => { mode = 'files'; if (!items.length) untrack(page) }}>Dateien</button>
+      <div class="modes" role="radiogroup" aria-label={tr('Ansicht')} use:pill>
+        <button role="radio" aria-checked={mode === 'chat'} class:sel={mode === 'chat'} onclick={() => (mode = 'chat')}>{tr('Chat')}</button>
+        <button role="radio" aria-checked={mode === 'files'} class:sel={mode === 'files'} onclick={() => { mode = 'files'; if (!items.length) untrack(page) }}>{tr('Dateien')}</button>
       </div>
       {#if mode === 'chat'}
         {#key open.id}<Chat chatId={open.id} dropin={dropin && { over: dropin.over, drop: (e) => dropin.drop(e, open!.id, open!.title) }} {onopen} {oncopy} {onmenu} ondragitems={(its) => ondragitems(its)} onback={wide ? undefined : () => (open = null)} />{/key}
       {:else}
         <div class="head">
-          {#if !wide}<button class="back" onclick={() => (open = null)} aria-label="Zurück zu den Chats"><Icon name="chevron" size={16} /></button>{/if}
+          {#if !wide}<button class="back" onclick={() => (open = null)} aria-label={tr('Zurück zu den Chats')}><Icon name="chevron" size={16} /></button>{/if}
           <span class="av" style="--h:{hue(open.id)}">{initials(open.title)}</span>
           <span class="t">{open.title}</span>
         </div>
-        <p class="hint">Dateien aus diesem Chat – auf einen Ordner ziehen kopiert sie dorthin.</p>
-        {#key open.id}<ItemList {items} {more} {busy} onmore={page} {onopen} {onmenu} ondrag={drag} store="chatFiles" empty="In diesem Chat gibt es keine Dateien." />{/key}
+        <p class="hint">{tr('Dateien aus diesem Chat – auf einen Ordner ziehen kopiert sie dorthin.')}</p>
+        {#key open.id}<ItemList {items} {more} {busy} onmore={page} {onopen} {onmenu} ondrag={drag} store="chatFiles" empty={tr('In diesem Chat gibt es keine Dateien.')} />{/key}
       {/if}
     </div>
   {:else if wide}
-    <div class="conv none"><p>Wähle links einen Chat.</p></div>
+    <div class="conv none"><p>{tr('Wähle links einen Chat.')}</p></div>
   {/if}
 </div>
 

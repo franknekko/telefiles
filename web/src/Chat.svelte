@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { tr, loc } from './i18n'
   // One chat like in Telegram: bubbles on the chat's own wallpaper, replies, reactions, editing, files – live.
   import { onMount, tick, untrack } from 'svelte'
   import type { Message } from '@mtcute/web'
@@ -96,11 +97,11 @@
   const sender = (m: Message) => (m.isOutgoing ? 'me' : String((m.sender as any)?.id ?? ''))
   function dayLabel(d: Date) {
     const now = new Date(), y = new Date(now); y.setDate(now.getDate() - 1)
-    if (d.toDateString() === now.toDateString()) return 'Heute'
-    if (d.toDateString() === y.toDateString()) return 'Gestern'
-    return d.toLocaleDateString('de', { weekday: 'long', day: 'numeric', month: 'long', ...(d.getFullYear() !== now.getFullYear() ? { year: 'numeric' } : {}) })
+    if (d.toDateString() === now.toDateString()) return tr('Heute')
+    if (d.toDateString() === y.toDateString()) return tr('Gestern')
+    return d.toLocaleDateString(loc, { weekday: 'long', day: 'numeric', month: 'long', ...(d.getFullYear() !== now.getFullYear() ? { year: 'numeric' } : {}) })
   }
-  const time = (d: Date) => d.toLocaleTimeString('de', { hour: '2-digit', minute: '2-digit' })
+  const time = (d: Date) => d.toLocaleTimeString(loc, { hour: '2-digit', minute: '2-digit' })
   const hue = (id: number) => (Math.abs(id) * 47) % 360
   const nameOf = (m: Message) => (m.sender as any)?.displayName ?? ''
   const showNames = $derived(!head.isUser)
@@ -188,8 +189,8 @@
   }
   async function del(m: Message) {
     menu = null
-    const all = m.isOutgoing || !head.isUser ? confirm('Für alle löschen? (Abbrechen = nur für mich)') : false
-    if (!all && !confirm('Nachricht nur für dich löschen?')) return
+    const all = m.isOutgoing || !head.isUser ? confirm(tr('Für alle löschen? (Abbrechen = nur für mich)')) : false
+    if (!all && !confirm(tr('Nachricht nur für dich löschen?'))) return
     try { await C.remove(chatId, [m.id], all); msgs = msgs.filter((x) => x.id !== m.id) } catch (e: any) { err = e?.message ?? String(e) }
   }
   function copyText(m: Message) { menu = null; navigator.clipboard?.writeText(m.text).catch(() => {}) }
@@ -214,37 +215,37 @@
     try { await f() } catch (e: any) { if (!/NOT_MODIFIED/.test(e?.message ?? '')) { err = msg(e); return } } // already so: nothing to do
     try { lk = await C.look(chatId, dark) } catch (e: any) { err = msg(e) }
   }
-  const msg = (e: any) => (e?.message?.includes('PREMIUM') ? 'Das geht bei Telegram nur mit Premium.' : e?.message ?? String(e))
+  const msg = (e: any) => (e?.message?.includes('PREMIUM') ? tr('Das geht bei Telegram nur mit Premium.') : e?.message ?? String(e))
   const hexs = (c: number[]) => c.map((x) => '#' + x.toString(16).padStart(6, '0'))
 </script>
 
 <div class="chat" style:--accent={lk?.accent ?? null} style:--out={lk?.out ?? null}>
   <header class="top">
-    {#if onback}<button class="icon back" onclick={onback} aria-label="Zurück zu den Chats"><Icon name="chevron" size={18} /></button>{/if}
+    {#if onback}<button class="icon back" onclick={onback} aria-label={tr('Zurück zu den Chats')}><Icon name="chevron" size={18} /></button>{/if}
     <span class="av" style="--h:{hue(chatId)}">{(head.title || ' ').trim().charAt(0).toUpperCase()}</span>
     <span class="who"><strong>{head.title}</strong><small>{head.sub}</small></span>
-    <button class="icon" class:on={lookOpen} onclick={openLook} title="Design und Hintergrund" aria-label="Design und Hintergrund"><Icon name="palette" size={18} /></button>
+    <button class="icon" class:on={lookOpen} onclick={openLook} title={tr('Design und Hintergrund')} aria-label={tr('Design und Hintergrund')}><Icon name="palette" size={18} /></button>
   </header>
 
   {#if lookOpen}
-    <div class="look" role="dialog" aria-label="Design und Hintergrund">
-      <p class="lh">Design <small>– für euch beide, wie in Telegram</small></p>
+    <div class="look" role="dialog" aria-label={tr('Design und Hintergrund')}>
+      <p class="lh">Design <small>{tr('– für euch beide, wie in Telegram')}</small></p>
       <div class="themes">
-        <button class:sel={!lk?.emoticon} onclick={() => lk?.emoticon && apply(() => C.setTheme(chatId, null))} title="Kein Design">✕</button>
+        <button class:sel={!lk?.emoticon} onclick={() => lk?.emoticon && apply(() => C.setTheme(chatId, null))} title={tr('Kein Design')}>✕</button>
         {#each themes as t (t.emoticon)}
           {@const s = t.settings?.find((x: any) => (x.baseTheme._ === 'baseThemeNight' || x.baseTheme._ === 'baseThemeTinted') === dark) ?? t.settings?.[0]}
           {@const sc = s?.wallpaper?.settings}
           <button class:sel={lk?.emoticon === t.emoticon} onclick={() => lk?.emoticon !== t.emoticon && apply(() => C.setTheme(chatId, t.emoticon))} style:background={sc ? C.gradient([sc.backgroundColor, sc.secondBackgroundColor, sc.thirdBackgroundColor, sc.fourthBackgroundColor].filter((x) => x != null).map((x: number) => '#' + (x >>> 0 & 0xffffff).toString(16).padStart(6, '0'))) : null}>{t.emoticon}</button>
         {/each}
       </div>
-      <p class="lh">Hintergrund <small>– nur für dich</small></p>
+      <p class="lh">Hintergrund <small>{tr('– nur für dich')}</small></p>
       <div class="walls">
         {#each COLORS as [c, name] (name)}<button title={name} aria-label={name} style:background={C.gradient(hexs(c))} onclick={() => apply(() => C.setWallColors(chatId, c))}></button>{/each}
         {#each walls as { w, l } (String(w.id))}
-          <button class="pat" title="Muster" aria-label="Muster" style:background={l.bg} onclick={() => apply(() => C.setWallSaved(chatId, w))}>{#if l.pattern}<span style:mask-image="url({l.pattern})" style:-webkit-mask-image="url({l.pattern})"></span>{/if}</button>
+          <button class="pat" title={tr('Muster')} aria-label={tr('Muster')} style:background={l.bg} onclick={() => apply(() => C.setWallSaved(chatId, w))}>{#if l.pattern}<span style:mask-image="url({l.pattern})" style:-webkit-mask-image="url({l.pattern})"></span>{/if}</button>
         {/each}
       </div>
-      {#if lk?.custom}<button class="reset" onclick={() => apply(() => C.resetWall(chatId))}>Eigenen Hintergrund entfernen</button>{/if}
+      {#if lk?.custom}<button class="reset" onclick={() => apply(() => C.resetWall(chatId))}>{tr('Eigenen Hintergrund entfernen')}</button>{/if}
     </div>
   {/if}
 
@@ -276,12 +277,12 @@
             <div class="bubble" class:media={vis.length && !cap && !rp && !m.forward} oncontextmenu={(e) => ctx(e, m)}
               draggable={!!ondragitems} ondragstart={(e) => dragMsg(e, al)} ondblclick={() => head.canWrite && startReply(m)}>
               {#if showNames && !m.isOutgoing && r.first}<span class="name" style="--h:{hue((m.sender as any)?.id ?? 0)}">{nameOf(m)}</span>{/if}
-              {#if m.forward}<span class="fwd">Weitergeleitet von <b>{(m.forward as any).sender?.displayName ?? (m.forward as any).sender?.name ?? 'unbekannt'}</b></span>{/if}
-              {#if hasReply(m)}<button class="rep" onclick={() => rp && jump(rp.id)}><b>{rp ? (rp.isOutgoing ? 'Du' : nameOf(rp)) : 'Antwort'}</b><span>{rp ? rp.text || (rp.media ? 'Medien' : '') : 'ältere Nachricht'}</span></button>{/if}
+              {#if m.forward}<span class="fwd">{tr('Weitergeleitet von')} <b>{(m.forward as any).sender?.displayName ?? (m.forward as any).sender?.name ?? tr('unbekannt')}</b></span>{/if}
+              {#if hasReply(m)}<button class="rep" onclick={() => rp && jump(rp.id)}><b>{rp ? (rp.isOutgoing ? 'Du' : nameOf(rp)) : 'Antwort'}</b><span>{rp ? rp.text || (rp.media ? 'Medien' : '') : tr('ältere Nachricht')}</span></button>{/if}
               {#if vis.length}
                 <div class="album n{Math.min(vis.length, 4)}">
                   {#each vis.slice(0, 4) as x, k (x.id)}
-                    <button class="ph" use:pic={x} style:aspect-ratio={vis.length === 1 ? ratio(x) : null} onclick={() => open(x)} aria-label="Öffnen">
+                    <button class="ph" use:pic={x} style:aspect-ratio={vis.length === 1 ? ratio(x) : null} onclick={() => open(x)} aria-label={tr('Öffnen')}>
                       {#if x.media?.type === 'video'}<span class="play"><Icon name="play" size={22} fill color="#fff" /></span>{/if}
                       {#if k === 3 && vis.length > 4}<span class="plus">+{vis.length - 4}</span>{/if}
                     </button>
@@ -292,7 +293,7 @@
                 {@const d = x.media as any}
                 <button class="file" onclick={() => open(x)}>
                   <FileIcon name={d.fileName ?? (d.type === 'voice' ? 'voice.ogg' : d.type === 'audio' ? 'audio.mp3' : 'datei')} kind={d.type === 'audio' || d.type === 'voice' ? 'audio' : 'doc'} size={34} />
-                  <span class="fn"><strong>{d.type === 'voice' ? 'Sprachnachricht' : d.title ? [d.performer, d.title].filter(Boolean).join(' – ') : d.fileName ?? 'Datei'}</strong><small>{T.fmtSize(d.fileSize ?? 0)}{d.duration ? ` · ${Math.floor(d.duration / 60)}:${String(Math.round(d.duration % 60)).padStart(2, '0')}` : ''}</small></span>
+                  <span class="fn"><strong>{d.type === 'voice' ? 'Sprachnachricht' : d.title ? [d.performer, d.title].filter(Boolean).join(' – ') : d.fileName ?? tr('Datei')}</strong><small>{T.fmtSize(d.fileSize ?? 0)}{d.duration ? ` · ${Math.floor(d.duration / 60)}:${String(Math.round(d.duration % 60)).padStart(2, '0')}` : ''}</small></span>
                 </button>
               {/each}
               {#if md?.type === 'sticker'}<span class="sticker" use:pic={m}>{md.emoji ?? ''}</span>{/if}
@@ -309,10 +310,10 @@
           </div>
         {/if}
       {/each}
-      {#if !loading && !msgs.length && !err}<div class="svc"><span>Noch keine Nachrichten</span></div>{/if}
+      {#if !loading && !msgs.length && !err}<div class="svc"><span>{tr('Noch keine Nachrichten')}</span></div>{/if}
     </div>
-    {#if downBtn}<button class="down" onclick={toBottom} aria-label="Nach unten"><Icon name="chevron" size={18} /></button>{/if}
-    {#if dropping}<div class="drop">Loslassen zum Senden</div>{/if}
+    {#if downBtn}<button class="down" onclick={toBottom} aria-label={tr('Nach unten')}><Icon name="chevron" size={18} /></button>{/if}
+    {#if dropping}<div class="drop">{tr('Loslassen zum Senden')}</div>{/if}
   </div>
 
   {#if err}<p class="err" role="alert">{err} <button class="link" onclick={() => (err = '')}>OK</button></p>{/if}
@@ -320,29 +321,29 @@
     <div class="compose">
       {#if reply || editing}
         {@const x = (reply ?? editing)!}
-        <div class="ctxbar"><Icon name={editing ? 'edit' : 'reply'} size={16} /><span><b>{editing ? 'Bearbeiten' : x.isOutgoing ? 'Antwort an dich' : 'Antwort an ' + nameOf(x)}</b><small>{x.text || 'Medien'}</small></span><button class="icon" onclick={() => { reply = null; if (editing) { editing = null; text = '' } }} aria-label="Abbrechen"><Icon name="close" size={16} /></button></div>
+        <div class="ctxbar"><Icon name={editing ? 'edit' : 'reply'} size={16} /><span><b>{editing ? tr('Bearbeiten') : x.isOutgoing ? tr('Antwort an dich') : tr('Antwort an {0}', nameOf(x))}</b><small>{x.text || 'Medien'}</small></span><button class="icon" onclick={() => { reply = null; if (editing) { editing = null; text = '' } }} aria-label={tr('Abbrechen')}><Icon name="close" size={16} /></button></div>
       {/if}
       {#if sending}<progress max="1" value={sending}></progress>{/if}
       <div class="row">
-        <button class="icon" onclick={() => filePick?.click()} title="Datei senden" aria-label="Datei senden" disabled={!!editing}><Icon name="attach" size={20} /></button>
+        <button class="icon" onclick={() => filePick?.click()} title={tr('Datei senden')} aria-label={tr('Datei senden')} disabled={!!editing}><Icon name="attach" size={20} /></button>
         <input type="file" multiple hidden bind:this={filePick} onchange={(e) => { sendFiles((e.target as HTMLInputElement).files); (e.target as HTMLInputElement).value = '' }} />
-        <textarea bind:this={input} bind:value={text} rows="1" placeholder="Nachricht" aria-label="Nachricht" onkeydown={keydown} onpaste={paste}></textarea>
-        <button class="send" onclick={send} disabled={!text.trim()} aria-label={editing ? 'Speichern' : 'Senden'}><Icon name={editing ? 'check' : 'send'} size={18} /></button>
+        <textarea bind:this={input} bind:value={text} rows="1" placeholder={tr('Nachricht')} aria-label={tr('Nachricht')} onkeydown={keydown} onpaste={paste}></textarea>
+        <button class="send" onclick={send} disabled={!text.trim()} aria-label={editing ? tr('Speichern') : tr('Senden')}><Icon name={editing ? 'check' : 'send'} size={18} /></button>
       </div>
     </div>
   {/if}
 
   {#if menu}
     {@const m = menu.m}
-    <button class="scrim" onclick={() => (menu = null)} aria-label="Menü schließen"></button>
+    <button class="scrim" onclick={() => (menu = null)} aria-label={tr('Menü schließen')}></button>
     <div class="menu" role="menu" style:left="{menu.x}px" style:top="{menu.y}px">
       <div class="quick">{#each QUICK as q}<button onclick={() => doReact(m, q)} aria-label="Reaktion {q}">{q}</button>{/each}</div>
-      {#if head.canWrite}<button role="menuitem" onclick={() => { menu = null; startReply(m) }}><Icon name="reply" size={16} />Antworten</button>{/if}
-      {#if m.text}<button role="menuitem" onclick={() => copyText(m)}><Icon name="copy" size={16} />Text kopieren</button>{/if}
-      {#if m.isOutgoing && m.text && !m.forward}<button role="menuitem" onclick={() => { menu = null; startEdit(m) }}><Icon name="edit" size={16} />Bearbeiten</button>{/if}
-      {#if m.media}<button role="menuitem" onclick={() => { menu = null; oncopy(item(m)) }}><Icon name="folder" size={16} />In einen Ordner kopieren</button>{/if}
-      {#if m.media && onmenu}<button role="menuitem" onclick={(e) => { const it = item(m); menu = null; onmenu!(e, it) }}><Icon name="more" size={16} />Weitere Optionen …</button>{/if}
-      <button role="menuitem" class="danger" onclick={() => del(m)}><Icon name="trash" size={16} />Löschen</button>
+      {#if head.canWrite}<button role="menuitem" onclick={() => { menu = null; startReply(m) }}><Icon name="reply" size={16} />{tr('Antworten')}</button>{/if}
+      {#if m.text}<button role="menuitem" onclick={() => copyText(m)}><Icon name="copy" size={16} />{tr('Text kopieren')}</button>{/if}
+      {#if m.isOutgoing && m.text && !m.forward}<button role="menuitem" onclick={() => { menu = null; startEdit(m) }}><Icon name="edit" size={16} />{tr('Bearbeiten')}</button>{/if}
+      {#if m.media}<button role="menuitem" onclick={() => { menu = null; oncopy(item(m)) }}><Icon name="folder" size={16} />{tr('In einen Ordner kopieren')}</button>{/if}
+      {#if m.media && onmenu}<button role="menuitem" onclick={(e) => { const it = item(m); menu = null; onmenu!(e, it) }}><Icon name="more" size={16} />{tr('Weitere Optionen …')}</button>{/if}
+      <button role="menuitem" class="danger" onclick={() => del(m)}><Icon name="trash" size={16} />{tr('Löschen')}</button>
     </div>
   {/if}
 </div>

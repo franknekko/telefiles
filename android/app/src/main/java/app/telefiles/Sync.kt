@@ -111,12 +111,12 @@ object PhoneSync {
         freeChecking = l
         scope.launch {
             try { free = Free(l, safeToFree(l).map { it.rel to it.size }) }
-            catch (e: Throwable) { Repo.error = "Prüfen nicht möglich: ${e.message ?: ""}" } finally { freeChecking = null }
+            catch (e: Throwable) { Repo.error = tr("Prüfen nicht möglich: {0}", e.message ?: "") } finally { freeChecking = null }
         }
     }
 
     // ---- automatically: files older than the chosen time leave the phone (only what is safely in Telegram); checked once a day
-    val autoOptions = listOf("Aus" to 0, "1 Woche" to 7, "2 Wochen" to 14, "1 Monat" to 30, "3 Monate" to 90)
+    val autoOptions = listOf(tr("Aus") to 0, tr("1 Woche") to 7, tr("2 Wochen") to 14, tr("1 Monat") to 30, tr("3 Monate") to 90)
     // each linked folder has its own time (a camera folder can stay as it is); folders linked before this existed keep the one common time they had
     private fun autoKey(l: Link) = "autofree_link.${l.tree}"
     var autoRev by mutableStateOf(0)
@@ -138,7 +138,7 @@ object PhoneSync {
             val ms = loadMsgs(l.chatId); old.forEach { ms.remove(it.rel) }; saveMsgs(l.chatId, ms)
             withContext(Dispatchers.IO) { for (e in old) if (runCatching { deleteOnPhone(l, e.rel) }.getOrDefault(false)) { n++; bytes += e.size } }
         }
-        if (n > 0) android.widget.Toast.makeText(Repo.app, "Speicher freigegeben: $n ältere Dateien vom Handy entfernt (${android.text.format.Formatter.formatShortFileSize(Repo.app, bytes)}) – sie bleiben in Telefiles.", android.widget.Toast.LENGTH_LONG).show()
+        if (n > 0) android.widget.Toast.makeText(Repo.app, tr("Speicher freigegeben: {0} ältere Dateien vom Handy entfernt ({1}) – sie bleiben in Telefiles.", n, android.text.format.Formatter.formatShortFileSize(Repo.app, bytes)), android.widget.Toast.LENGTH_LONG).show()
     }
 
     /** Step 2: delete them from the phone. They are taken out of the "deleted on the phone → Papierkorb" check first, so they stay in Telefiles. */
@@ -151,7 +151,7 @@ object PhoneSync {
             var n = 0; var bytes = 0L
             for ((rel, size) in f.files) if (runCatching { deleteOnPhone(l, rel) }.getOrDefault(false)) { n++; bytes += size }
             withContext(Dispatchers.Main) {
-                android.widget.Toast.makeText(Repo.app, "$n Dateien vom Handy entfernt (${android.text.format.Formatter.formatShortFileSize(Repo.app, bytes)} frei) – sie bleiben in Telefiles.", android.widget.Toast.LENGTH_LONG).show()
+                android.widget.Toast.makeText(Repo.app, tr("{0} Dateien vom Handy entfernt ({1} frei) – sie bleiben in Telefiles.", n, android.text.format.Formatter.formatShortFileSize(Repo.app, bytes)), android.widget.Toast.LENGTH_LONG).show()
             }
         }
     }
@@ -228,7 +228,7 @@ object PhoneSync {
             // the same file is already there (e.g. it came from this phone before the link existed): only remember it
             if (!(target.isFile && target.length() == w.size)) {
                 if (target.exists()) { val base = target.nameWithoutExtension; val ext = target.extension.let { if (it.isEmpty()) "" else ".$it" }; var k = 2; while (target.exists()) target = File(target.parentFile, "$base ($k)$ext").also { k++ } }
-                Offline.work = "Ins Handy laden „${l.name}“: ${i + 1} von ${want.size} – ${w.name}" to i.toFloat() / want.size
+                Offline.work = tr("Ins Handy laden „{0}“: {1} von {2} – {3}", l.name, i + 1, want.size, w.name) to i.toFloat() / want.size
                 val src = Offline.pathFor(w.fid) ?: Repo.path(w.fid) ?: continue
                 val ok = withContext(Dispatchers.IO) { runCatching { target.parentFile?.mkdirs(); File(src).copyTo(target, true); true }.getOrDefault(false) }
                 if (!ok) continue
@@ -277,9 +277,9 @@ object PhoneSync {
     /** Step 1 for the Download folder (instead of the picker, which Android blocks for it). */
     fun pickDownload() {
         val uri = Uri.fromFile(downloadDir)
-        if (links.any { it.tree == uri.toString() }) { Repo.error = "Der Download-Ordner ist schon verknüpft."; return }
+        if (links.any { it.tree == uri.toString() }) { Repo.error = tr("Der Download-Ordner ist schon verknüpft."); return }
         scope.launch {
-            val (files, dirs) = runCatching { withContext(Dispatchers.IO) { scanFiles(downloadDir) } }.getOrElse { Repo.error = "Kein Zugriff auf den Download-Ordner."; return@launch }
+            val (files, dirs) = runCatching { withContext(Dispatchers.IO) { scanFiles(downloadDir) } }.getOrElse { Repo.error = tr("Kein Zugriff auf den Download-Ordner."); return@launch }
             plan = Plan(uri, "Download", files.size, files.sumOf { it.size }, dirs.size)
         }
     }
@@ -312,10 +312,10 @@ object PhoneSync {
         // read and write: write is needed to delete a file here when you delete it in Telefiles
         runCatching { Repo.app.contentResolver.takePersistableUriPermission(tree, android.content.Intent.FLAG_GRANT_READ_URI_PERMISSION or android.content.Intent.FLAG_GRANT_WRITE_URI_PERMISSION) }
             .onFailure { runCatching { Repo.app.contentResolver.takePersistableUriPermission(tree, android.content.Intent.FLAG_GRANT_READ_URI_PERMISSION) } }
-        if (links.any { it.tree == tree.toString() }) { Repo.error = "Dieser Ordner ist schon verknüpft."; return }
+        if (links.any { it.tree == tree.toString() }) { Repo.error = tr("Dieser Ordner ist schon verknüpft."); return }
         scope.launch {
             val (files, dirs) = withContext(Dispatchers.IO) { scan(tree) }
-            val name = DocumentsContract.getTreeDocumentId(tree).substringAfterLast('/').substringAfterLast(':').ifEmpty { "Handy-Ordner" }
+            val name = DocumentsContract.getTreeDocumentId(tree).substringAfterLast('/').substringAfterLast(':').ifEmpty { tr("Handy-Ordner") }
             plan = Plan(tree, name, files.size, files.sumOf { it.size }, dirs.size)
         }
     }
@@ -325,7 +325,7 @@ object PhoneSync {
         val p = plan ?: return
         plan = null
         scope.launch {
-            val chat = Repo.syncRootFolder(p.name) ?: run { Repo.error = "Ordner konnte nicht angelegt werden."; return@launch }
+            val chat = Repo.syncRootFolder(p.name) ?: run { Repo.error = tr("Ordner konnte nicht angelegt werden."); return@launch }
             links = links + Link(p.tree.toString(), chat, p.name); prefs.edit().putInt("autofree_link.${p.tree}", 0).apply(); save()
             run(links.last())
         }
@@ -347,7 +347,7 @@ object PhoneSync {
         running = true
         try {
             val tree = Uri.parse(l.tree)
-            val (files, _) = runCatching { withContext(Dispatchers.IO) { scanAny(tree) } }.getOrElse { Repo.error = if (tree.scheme == "file") "„${l.name}“: Telefiles braucht wieder „Zugriff auf alle Dateien“ (Einstellungen → Apps → Telefiles)." else "„${l.name}“: kein Zugriff mehr auf den Handy-Ordner – bitte neu verknüpfen."; return }
+            val (files, _) = runCatching { withContext(Dispatchers.IO) { scanAny(tree) } }.getOrElse { Repo.error = if (tree.scheme == "file") tr("„{0}“: Telefiles braucht wieder „Zugriff auf alle Dateien“ (Einstellungen → Apps → Telefiles).", l.name) else tr("„{0}“: kein Zugriff mehr auf den Handy-Ordner – bitte neu verknüpfen.", l.name); return }
             val done = loadDone(l.chatId)
             listen()
             // deleted on the phone: into the Papierkorb in Telegram (30 days, can be restored). Only files sent since this exists are known.
@@ -380,7 +380,7 @@ object PhoneSync {
             } else if (many) {
                 if (seen.getOrNull(0) != sig) {         // said once per change, not every 15 minutes
                     prefs.edit().putString(seenKey, "$sig|${System.currentTimeMillis()}").apply()
-                    Repo.error = "„${l.name}“: ${gone.size} Dateien fehlen auf dem Handy. Fehlen sie in 15 Minuten noch, kommen sie in Telefiles in den Papierkorb (30 Tage wiederherstellbar)."
+                    Repo.error = tr("„{0}“: {1} Dateien fehlen auf dem Handy. Fehlen sie in 15 Minuten noch, kommen sie in Telefiles in den Papierkorb (30 Tage wiederherstellbar).", l.name, gone.size)
                 }
             } else prefs.edit().remove(seenKey).apply()
             val todo = files.filter { done[it.rel] != "${it.size}|${it.modified}" && it.size > 0 && it.size <= Repo.maxFileSize }
@@ -396,7 +396,7 @@ object PhoneSync {
             Repo.enqueue(todo.map { Repo.Waiting(it.uri.toString(), it.name, it.size) })      // the uploads bar counts them all in
             for ((i, e) in todo.withIndex()) {
                 val target = folder(e.rel.substringBeforeLast('/', "")) ?: continue
-                Repo.treeStatus = "Sync „${l.name}“: ${i + 1} von ${todo.size} – ${e.name}"
+                Repo.treeStatus = tr("Sync „{0}“: {1} von {2} – {3}", l.name, i + 1, todo.size, e.name)
                 Repo.syncSend(e.uri, e.name, target)?.let { tmp -> pendingRel[tmp] = Triple(l.chatId, e.rel, target) }
                 done[e.rel] = "${e.size}|${e.modified}"; saveDone(l.chatId, done)
                 delay(1200)
@@ -419,28 +419,28 @@ fun PhoneSyncDialog(onAdd: () -> Unit, close: () -> Unit) {
         owner.lifecycle.addObserver(ob); onDispose { owner.lifecycle.removeObserver(ob) }
     }
     GlassAlertDialog(onDismissRequest = close, shape = RoundedCornerShape(28.dp),
-        title = { Text("Handy-Ordner synchronisieren") },
+        title = { Text(tr("Handy-Ordner synchronisieren")) },
         text = {
             Column {
-                Text("Ein Ordner deines Handys (z. B. „Download“) wird mit einem Telegram-Ordner verknüpft: alles darin wird gesendet, neue Dateien folgen beim Öffnen der App und alle 15 Minuten, solange sie offen ist. Löschen gilt in beide Richtungen: was du auf dem Handy löschst, kommt in Telefiles in den Papierkorb (30 Tage, wiederherstellbar); was du in Telefiles löschst, wird auf dem Handy gelöscht – für Dateien, die ab jetzt gesendet werden.",
+                Text(tr("Ein Ordner deines Handys (z. B. „Download“) wird mit einem Telegram-Ordner verknüpft: alles darin wird gesendet, neue Dateien folgen beim Öffnen der App und alle 15 Minuten, solange sie offen ist. Löschen gilt in beide Richtungen: was du auf dem Handy löschst, kommt in Telefiles in den Papierkorb (30 Tage, wiederherstellbar); was du in Telefiles löschst, wird auf dem Handy gelöscht – für Dateien, die ab jetzt gesendet werden."),
                     style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                 Spacer(Modifier.height(12.dp))
-                if (PhoneSync.links.isEmpty()) Text("Noch kein Ordner verknüpft.", color = MaterialTheme.colorScheme.onSurfaceVariant)
+                if (PhoneSync.links.isEmpty()) Text(tr("Noch kein Ordner verknüpft."), color = MaterialTheme.colorScheme.onSurfaceVariant)
                 PhoneSync.links.forEach { l ->
                     Row(Modifier.fillMaxWidth().padding(vertical = 4.dp), verticalAlignment = Alignment.CenterVertically) {
                         Column(Modifier.weight(1f)) {
                             Text(l.name, style = MaterialTheme.typography.titleSmall, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                            Text("→ Telegram-Ordner „${Repo.folders.firstOrNull { it.id == l.chatId }?.title ?: l.name}“", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1)
+                            Text(tr("→ Telegram-Ordner „{0}“", Repo.folders.firstOrNull { it.id == l.chatId }?.title ?: l.name), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1)
                         }
-                        TextButton({ PhoneSync.unlink(l) }) { Text("Trennen") }
+                        TextButton({ PhoneSync.unlink(l) }) { Text(tr("Trennen")) }
                     }
                     // like Google Photos: what is safely in Telegram can leave the phone
                     OutlinedButton({ PhoneSync.checkFree(l) }, Modifier.fillMaxWidth().padding(bottom = 6.dp), enabled = PhoneSync.freeChecking == null) {
-                        Text(if (PhoneSync.freeChecking == l) "Prüfe, was sicher in Telegram ist …" else "Speicher auf dem Handy freigeben")
+                        Text(if (PhoneSync.freeChecking == l) tr("Prüfe, was sicher in Telegram ist …") else tr("Speicher auf dem Handy freigeben"))
                     }
                     // automatically, for this folder only
-                    Text("Automatisch Speicher freigeben", style = MaterialTheme.typography.labelLarge)
-                    Text("Dateien dieses Ordners, die älter sind als …, werden vom Handy gelöscht, sobald sie sicher in Telegram liegen. In Telefiles bleiben sie. „Aus“: nie.",
+                    Text(tr("Automatisch Speicher freigeben"), style = MaterialTheme.typography.labelLarge)
+                    Text(tr("Dateien dieses Ordners, die älter sind als …, werden vom Handy gelöscht, sobald sie sicher in Telegram liegen. In Telefiles bleiben sie. „Aus“: nie."),
                         style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                     Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()).padding(top = 6.dp, bottom = 10.dp), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                         PhoneSync.autoOptions.forEach { (label, d) -> GlassChip(label, PhoneSync.autoFor(l) == d) { PhoneSync.setAuto(l, d) } }
@@ -450,34 +450,34 @@ fun PhoneSyncDialog(onAdd: () -> Unit, close: () -> Unit) {
                 if (PhoneSync.links.none { it.tree.startsWith("file:") }) {
                     Spacer(Modifier.height(8.dp))
                     OutlinedButton({ if (PhoneSync.allFiles()) PhoneSync.pickDownload() else { waitingForAccess = true; PhoneSync.askAllFiles(ctx) } }, Modifier.fillMaxWidth()) {
-                        Text("Download-Ordner verknüpfen")
+                        Text(tr("Download-Ordner verknüpfen"))
                     }
-                    if (!PhoneSync.allFiles()) Text("Android lässt den Download-Ordner nicht über die normale Ordnerauswahl zu. Dafür braucht Telefiles „Zugriff auf alle Dateien“ – du erlaubst das gleich in den Einstellungen. Telefiles liest damit nur die Ordner, die du hier verknüpfst.",
+                    if (!PhoneSync.allFiles()) Text(tr("Android lässt den Download-Ordner nicht über die normale Ordnerauswahl zu. Dafür braucht Telefiles „Zugriff auf alle Dateien“ – du erlaubst das gleich in den Einstellungen. Telefiles liest damit nur die Ordner, die du hier verknüpfst."),
                         Modifier.padding(top = 4.dp), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                 }
-                if (PhoneSync.lastRun > 0) Text("Zuletzt: " + java.text.DateFormat.getDateTimeInstance(java.text.DateFormat.SHORT, java.text.DateFormat.SHORT).format(java.util.Date(PhoneSync.lastRun)),
+                if (PhoneSync.lastRun > 0) Text(tr("Zuletzt: ") + java.text.DateFormat.getDateTimeInstance(java.text.DateFormat.SHORT, java.text.DateFormat.SHORT, I18n.locale).format(java.util.Date(PhoneSync.lastRun)),
                     Modifier.padding(top = 8.dp), style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
             }
         },
-        confirmButton = { TextButton(onAdd) { Text("Ordner verknüpfen …") } },
-        dismissButton = { Row { if (PhoneSync.links.isNotEmpty()) TextButton({ PhoneSync.runAll() }, enabled = !PhoneSync.running) { Text(if (PhoneSync.running) "Läuft …" else "Jetzt synchronisieren") }; TextButton(close) { Text("Schließen") } } })
+        confirmButton = { TextButton(onAdd) { Text(tr("Ordner verknüpfen …")) } },
+        dismissButton = { Row { if (PhoneSync.links.isNotEmpty()) TextButton({ PhoneSync.runAll() }, enabled = !PhoneSync.running) { Text(if (PhoneSync.running) tr("Läuft …") else tr("Jetzt synchronisieren")) }; TextButton(close) { Text(tr("Schließen")) } } })
 
     PhoneSync.free?.let { f ->
         GlassAlertDialog(onDismissRequest = { PhoneSync.free = null }, shape = RoundedCornerShape(28.dp),
-            title = { Text("Speicher freigeben") },
-            text = { Text(if (f.files.isEmpty()) "In „${f.link.name}“ ist gerade nichts, das schon vollständig in Telegram liegt."
-                else "${f.files.size} Dateien (${android.text.format.Formatter.formatShortFileSize(Repo.app, f.bytes)}) aus „${f.link.name}“ liegen vollständig in Telegram. " +
-                    "Sie werden vom Handy gelöscht und bleiben in Telefiles – dort kannst du sie jederzeit öffnen oder wieder herunterladen.\n\nDateien, die noch nicht fertig gesendet sind, bleiben auf dem Handy.") },
-            confirmButton = { if (f.files.isNotEmpty()) TextButton({ PhoneSync.doFree() }) { Text("Vom Handy löschen") } else TextButton({ PhoneSync.free = null }) { Text("OK") } },
-            dismissButton = { if (f.files.isNotEmpty()) TextButton({ PhoneSync.free = null }) { Text("Abbrechen") } })
+            title = { Text(tr("Speicher freigeben")) },
+            text = { Text(if (f.files.isEmpty()) tr("In „{0}“ ist gerade nichts, das schon vollständig in Telegram liegt.", f.link.name)
+                else tr("{0} Dateien ({1}) aus „{2}“ liegen vollständig in Telegram. ", f.files.size, android.text.format.Formatter.formatShortFileSize(Repo.app, f.bytes), f.link.name) +
+                    tr("Sie werden vom Handy gelöscht und bleiben in Telefiles – dort kannst du sie jederzeit öffnen oder wieder herunterladen.\n\nDateien, die noch nicht fertig gesendet sind, bleiben auf dem Handy.")) },
+            confirmButton = { if (f.files.isNotEmpty()) TextButton({ PhoneSync.doFree() }) { Text(tr("Vom Handy löschen")) } else TextButton({ PhoneSync.free = null }) { Text("OK") } },
+            dismissButton = { if (f.files.isNotEmpty()) TextButton({ PhoneSync.free = null }) { Text(tr("Abbrechen")) } })
     }
     PhoneSync.plan?.let { p ->
         GlassAlertDialog(onDismissRequest = { PhoneSync.plan = null }, shape = RoundedCornerShape(28.dp),
-            title = { Text("„${p.name}“ verknüpfen?") },
-            text = { Text("${p.files} Dateien (${android.text.format.Formatter.formatShortFileSize(Repo.app, p.bytes)}) werden in einen neuen Telegram-Ordner „${p.name}“ gesendet" +
-                (if (p.dirs > 0) ", die ${p.dirs} Unterordner werden zu Unterordnern (Telegram erlaubt nur wenige neue Ordner pro Tag, das kann dauern)." else ".") +
-                "\n\nDas läuft im Hintergrund, solange die App offen ist. Dateien über ${if (Repo.isPremium) "4" else "2"} GB werden übersprungen.") },
-            confirmButton = { TextButton({ PhoneSync.confirm() }) { Text("Verknüpfen") } },
-            dismissButton = { TextButton({ PhoneSync.plan = null }) { Text("Abbrechen") } })
+            title = { Text(tr("„{0}“ verknüpfen?", p.name)) },
+            text = { Text(tr("{0} Dateien ({1}) werden in einen neuen Telegram-Ordner „{2}“ gesendet", p.files, android.text.format.Formatter.formatShortFileSize(Repo.app, p.bytes), p.name) +
+                (if (p.dirs > 0) tr(", die {0} Unterordner werden zu Unterordnern (Telegram erlaubt nur wenige neue Ordner pro Tag, das kann dauern).", p.dirs) else ".") +
+                tr("\n\nDas läuft im Hintergrund, solange die App offen ist. Dateien über {0} GB werden übersprungen.", if (Repo.isPremium) "4" else "2")) },
+            confirmButton = { TextButton({ PhoneSync.confirm() }) { Text(tr("Verknüpfen")) } },
+            dismissButton = { TextButton({ PhoneSync.plan = null }) { Text(tr("Abbrechen")) } })
     }
 }

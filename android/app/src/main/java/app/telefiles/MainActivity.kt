@@ -60,7 +60,7 @@ import java.util.Date
 
 class TelefilesApp : Application() {
     override fun onCreate() {
-        super.onCreate(); Repo.init(this)
+        super.onCreate(); I18n.load(this); Repo.init(this)
         // a crash is written into the log with where it happened (menu → "Protokoll teilen"), then Android ends the app as usual
         val prev = Thread.getDefaultUncaughtExceptionHandler()
         Thread.setDefaultUncaughtExceptionHandler { t, e ->
@@ -113,11 +113,11 @@ fun Root(preview: Stage? = null) {
     when (preview ?: Repo.stage) {
         Stage.Credentials -> CredentialsScreen()
         Stage.Starting -> Centered { CircularProgressIndicator() }
-        Stage.Phone -> SingleFieldScreen("Telefonnummer", "Mit Ländervorwahl, z. B. +49…", KeyboardType.Phone, false, extra = { TextButton({ Repo.startQr() }) { Text("Stattdessen mit QR-Code anmelden") } }) { Repo.submitPhone(it) }
-        Stage.Code -> SingleFieldScreen("Code", Repo.codeHint, KeyboardType.Number, false, extra = { Column { if (Repo.canResend) TextButton({ Repo.resendCode() }) { Text("Code anders senden (z. B. per SMS)") }; TextButton({ Repo.startQr() }) { Text("Stattdessen mit QR-Code anmelden") } } }) { Repo.submitCode(it) }
+        Stage.Phone -> SingleFieldScreen(tr("Telefonnummer"), tr("Mit Ländervorwahl, z. B. +49…"), KeyboardType.Phone, false, extra = { TextButton({ Repo.startQr() }) { Text(tr("Stattdessen mit QR-Code anmelden")) } }) { Repo.submitPhone(it) }
+        Stage.Code -> SingleFieldScreen(tr("Code"), Repo.codeHint, KeyboardType.Number, false, extra = { Column { if (Repo.canResend) TextButton({ Repo.resendCode() }) { Text(tr("Code anders senden (z. B. per SMS)")) }; TextButton({ Repo.startQr() }) { Text(tr("Stattdessen mit QR-Code anmelden")) } } }) { Repo.submitCode(it) }
         Stage.Qr -> QrScreen()
-        Stage.Password -> SingleFieldScreen("Passwort", "Dein Zwei-Faktor-Passwort von Telegram.", KeyboardType.Password, true) { Repo.submitPassword(it) }
-        Stage.Unsupported -> Centered { Text(Repo.authError ?: "Nicht unterstützt", modifier = Modifier.padding(24.dp)) }
+        Stage.Password -> SingleFieldScreen(tr("Passwort"), tr("Dein Zwei-Faktor-Passwort von Telegram."), KeyboardType.Password, true) { Repo.submitPassword(it) }
+        Stage.Unsupported -> Centered { Text(Repo.authError ?: tr("Nicht unterstützt"), modifier = Modifier.padding(24.dp)) }
         Stage.Ready -> {
             Box(Modifier.fillMaxSize()) { MainScreen(); if (Repo.tutorialOpen) TutorialScreen() }
             UpdateDialog()
@@ -140,7 +140,7 @@ fun AuthFrame(title: String, hint: String, below: (@Composable ColumnScope.() ->
         }
         Spacer(Modifier.height(16.dp))
         Text("Telefiles", style = MaterialTheme.typography.headlineLarge, fontWeight = androidx.compose.ui.text.font.FontWeight.Bold)
-        Text("Deine Dateien in Telegram", style = MaterialTheme.typography.bodyLarge, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        Text(tr("Deine Dateien in Telegram"), style = MaterialTheme.typography.bodyLarge, color = MaterialTheme.colorScheme.onSurfaceVariant)
         Spacer(Modifier.height(32.dp))
         Surface(Modifier.fillMaxWidth(), shape = RoundedCornerShape(28.dp), color = MaterialTheme.colorScheme.surfaceContainerLow) {
             Column(Modifier.padding(24.dp)) {
@@ -165,20 +165,20 @@ fun CredentialsScreen() {
     var id by remember { mutableStateOf("") }
     var hash by remember { mutableStateOf("") }
     val uri = androidx.compose.ui.platform.LocalUriHandler.current
-    AuthFrame("Telegram-Zugang einrichten", "Telefiles braucht einmalig deinen eigenen Telegram-Zugang (api_id und api_hash). Die Werte bleiben nur auf diesem Gerät.",
-        below = { TextButton({ runCatching { uri.openUri("https://my.telegram.org/apps") } }) { Icon(Icons.AutoMirrored.Filled.OpenInNew, null, Modifier.size(18.dp)); Spacer(Modifier.width(8.dp)); Text("my.telegram.org öffnen") } }) {
+    AuthFrame(tr("Telegram-Zugang einrichten"), tr("Telefiles braucht einmalig deinen eigenen Telegram-Zugang (api_id und api_hash). Die Werte bleiben nur auf diesem Gerät."),
+        below = { TextButton({ runCatching { uri.openUri("https://my.telegram.org/apps") } }) { Icon(Icons.AutoMirrored.Filled.OpenInNew, null, Modifier.size(18.dp)); Spacer(Modifier.width(8.dp)); Text(tr("my.telegram.org öffnen")) } }) {
         // short guide: where the two values come from
         Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(16.dp)).background(MaterialTheme.colorScheme.surfaceContainerHigh).padding(14.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-            Text("So kommst du an die Werte (kostenlos, ca. 2 Minuten):", style = MaterialTheme.typography.labelLarge)
+            Text(tr("So kommst du an die Werte (kostenlos, ca. 2 Minuten):"), style = MaterialTheme.typography.labelLarge)
             @Composable fun step(n: String, t: String) {
                 Row(verticalAlignment = Alignment.Top) {
                     Text(n, color = MaterialTheme.colorScheme.primary, fontWeight = androidx.compose.ui.text.font.FontWeight.Bold, modifier = Modifier.width(22.dp))
                     Text(t, style = MaterialTheme.typography.bodyMedium)
                 }
             }
-            step("1", "Öffne unten my.telegram.org und melde dich mit deiner Telefonnummer an. Telegram schickt dir einen Code.")
-            step("2", "Wähle „API development tools“ und lege eine App an. Name und Kurzname sind frei, zum Beispiel „Telefiles“.")
-            step("3", "Dort stehen „App api_id“ (eine Zahl) und „App api_hash“ (lange Buchstaben und Zahlen). Kopiere beide hierher.")
+            step("1", tr("Öffne unten my.telegram.org und melde dich mit deiner Telefonnummer an. Telegram schickt dir einen Code."))
+            step("2", tr("Wähle „API development tools“ und lege eine App an. Name und Kurzname sind frei, zum Beispiel „Telefiles“."))
+            step("3", tr("Dort stehen „App api_id“ (eine Zahl) und „App api_hash“ (lange Buchstaben und Zahlen). Kopiere beide hierher."))
         }
         Spacer(Modifier.height(16.dp))
         OutlinedTextField(id, { id = it }, label = { Text("api_id") }, singleLine = true, shape = RoundedCornerShape(16.dp),
@@ -187,7 +187,7 @@ fun CredentialsScreen() {
         OutlinedTextField(hash, { hash = it }, label = { Text("api_hash") }, singleLine = true, shape = RoundedCornerShape(16.dp), modifier = Modifier.fillMaxWidth())
         AuthError()
         Spacer(Modifier.height(20.dp))
-        Button(onClick = { Repo.saveCredentials(id, hash) }, enabled = id.isNotBlank() && hash.isNotBlank(), modifier = Modifier.fillMaxWidth().height(52.dp)) { Text("Weiter") }
+        Button(onClick = { Repo.saveCredentials(id, hash) }, enabled = id.isNotBlank() && hash.isNotBlank(), modifier = Modifier.fillMaxWidth().height(52.dp)) { Text(tr("Weiter")) }
     }
 }
 
@@ -203,7 +203,7 @@ fun SingleFieldScreen(title: String, hint: String, kb: KeyboardType, secret: Boo
         AuthError()
         Spacer(Modifier.height(20.dp))
         Button(onClick = { submit() }, enabled = value.isNotBlank() && !Repo.busy, modifier = Modifier.fillMaxWidth().height(52.dp)) {
-            if (Repo.busy) CircularProgressIndicator(Modifier.size(22.dp), strokeWidth = 2.dp, color = MaterialTheme.colorScheme.onPrimary) else Text("Weiter")
+            if (Repo.busy) CircularProgressIndicator(Modifier.size(22.dp), strokeWidth = 2.dp, color = MaterialTheme.colorScheme.onPrimary) else Text(tr("Weiter"))
         }
     }
 }
@@ -271,14 +271,14 @@ fun PostDialog(item: Item, onClose: () -> Unit, onEdit: () -> Unit) {
             Column(Modifier.fillMaxSize()) {
                 // Top bar (sits under the status bar)
                 Row(Modifier.fillMaxWidth().statusBarsPadding().padding(horizontal = 4.dp, vertical = 4.dp), verticalAlignment = Alignment.CenterVertically) {
-                    IconButton(onClose) { Icon(Icons.Filled.Close, "Schließen") }
+                    IconButton(onClose) { Icon(Icons.Filled.Close, tr("Schließen")) }
                     Column(Modifier.weight(1f).padding(horizontal = 4.dp)) {
-                        Text(item.subtitle.ifEmpty { "Post" }, style = MaterialTheme.typography.titleMedium, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                        Text(dateTextFull(item.dateSec) + (if (medias.isNotEmpty()) " · ${medias.size} ${if (medias.size == 1) "Datei" else "Dateien"}" else ""),
+                        Text(item.subtitle.ifEmpty { tr("Post") }, style = MaterialTheme.typography.titleMedium, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                        Text(dateTextFull(item.dateSec) + (if (medias.isNotEmpty()) tr(" · {0} {1}", medias.size, if (medias.size == 1) tr("Datei") else tr("Dateien")) else ""),
                             style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1)
                     }
-                    IconButton({ Repo.openInTelegram(ctx, item) }) { Icon(androidx.compose.material.icons.Icons.Filled.Send, "In Telegram öffnen") }
-                    IconButton(onEdit) { Icon(Icons.Filled.Edit, "Bearbeiten") }
+                    IconButton({ Repo.openInTelegram(ctx, item) }) { Icon(androidx.compose.material.icons.Icons.Filled.Send, tr("In Telegram öffnen")) }
+                    IconButton(onEdit) { Icon(Icons.Filled.Edit, tr("Bearbeiten")) }
                 }
                 Column(Modifier.weight(1f).verticalScroll(rememberScrollState()).padding(horizontal = 16.dp).padding(top = 4.dp, bottom = 24.dp).navigationBarsPadding(),
                     verticalArrangement = Arrangement.spacedBy(14.dp)) {
@@ -419,7 +419,7 @@ fun PostMediaCard(it: Item, p: Parsed, soft: Boolean = false, onOpen: () -> Unit
     }
 }
 
-private fun dateTextFull(sec: Long) = DateFormat.getDateTimeInstance(DateFormat.MEDIUM, DateFormat.SHORT).format(Date(sec * 1000))
+private fun dateTextFull(sec: Long) = DateFormat.getDateTimeInstance(DateFormat.MEDIUM, DateFormat.SHORT, I18n.locale).format(Date(sec * 1000))
 
 @Composable
 fun PostMedia(p: Parsed, fileId: Int, onOpen: () -> Unit) {
@@ -451,13 +451,13 @@ fun QrScreen() {
         }.getOrNull()
     }
     Column(Modifier.fillMaxSize().safeDrawingPadding().padding(24.dp).verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.Center, horizontalAlignment = Alignment.CenterHorizontally) {
-        Text("Mit QR-Code anmelden", style = MaterialTheme.typography.headlineMedium)
+        Text(tr("Mit QR-Code anmelden"), style = MaterialTheme.typography.headlineMedium)
         Spacer(Modifier.height(12.dp))
-        Text("Öffne Telegram auf einem anderen Gerät, in dem du angemeldet bist: Einstellungen → Geräte → Gerät verbinden, und scanne diesen Code.")
+        Text(tr("Öffne Telegram auf einem anderen Gerät, in dem du angemeldet bist: Einstellungen → Geräte → Gerät verbinden, und scanne diesen Code."))
         Spacer(Modifier.height(16.dp))
         bmp?.let { Image(it, null, Modifier.size(260.dp)) }
         Repo.authError?.let { Text(it, color = MaterialTheme.colorScheme.error, modifier = Modifier.padding(top = 8.dp)) }
         Spacer(Modifier.height(12.dp))
-        TextButton({ Repo.backToPhone() }) { Text("Zurück zur Telefonnummer") }
+        TextButton({ Repo.backToPhone() }) { Text(tr("Zurück zur Telefonnummer")) }
     }
 }

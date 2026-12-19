@@ -1,3 +1,4 @@
+import { tr } from './i18n'
 // What kind of file a name is: colour, the sign on its icon, the label, and the filter tab it belongs to.
 export type Cat = 'doc' | 'pdf' | 'image' | 'video' | 'audio' | 'zip' | 'other' | 'post'
 const TYPES: [RegExp, string, string, Cat][] = [
@@ -32,4 +33,4 @@ export function typeOf(name: string, kind: string): { c: string; sign: string; l
   if (kind === 'audio') return { c: '#7F56D9', sign: 'note', label: 'AUDIO', cat: 'audio' }
   return { c: '#667085', sign: 'blank', label: ext.toUpperCase().slice(0, 4), cat: 'other' }
 }
-export const CATS: [Cat | 'all', string][] = [['all', 'Alle'], ['doc', 'Dokumente'], ['pdf', 'PDFs'], ['image', 'Bilder'], ['video', 'Videos'], ['audio', 'Audio'], ['zip', 'ZIP'], ['post', 'Posts'], ['other', 'Andere']]
+export const CATS: [Cat | 'all', string][] = [['all', tr('Alle')], ['doc', tr('Dokumente')], ['pdf', 'PDFs'], ['image', tr('Bilder')], ['video', tr('Videos')], ['audio', tr('Audio')], ['zip', 'ZIP'], ['post', tr('Posts')], ['other', tr('Andere')]]

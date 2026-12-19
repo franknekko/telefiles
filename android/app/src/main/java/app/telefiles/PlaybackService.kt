@@ -141,7 +141,7 @@ class PlaybackService : MediaLibraryService() {
 
     // ---- browsing (Android Auto): folders like in the app, and the audio files in them
     private fun folderItem(f: Folder): MediaItem = MediaItem.Builder().setMediaId("f:${f.id}")
-        .setMediaMetadata(MediaMetadata.Builder().setTitle(if (f.isSaved) "Meine Dateien" else f.title).setIsBrowsable(true).setIsPlayable(false)
+        .setMediaMetadata(MediaMetadata.Builder().setTitle(if (f.isSaved) tr("Meine Dateien") else f.title).setIsBrowsable(true).setIsPlayable(false)
             .setArtworkData(folderArt(f), MediaMetadata.PICTURE_TYPE_FRONT_COVER)
             .setMediaType(MediaMetadata.MEDIA_TYPE_FOLDER_MIXED).build()).build()
 
@@ -216,8 +216,8 @@ class PlaybackService : MediaLibraryService() {
             fun t(ms: Long): String { val m = ms / 60_000; return if (m >= 60) "${m / 60} h ${"%02d".format(m % 60)} min" else "${maxOf(m, 1)} min" }
             val heardDone = (l?.done ?: 0L) > 0L
             val sub = when {
-                heardDone -> "Gehört" + if (len > 0) " · " + t(len) else ""
-                l != null && l.started && l.pos > 0 && len > 0 -> "Gehört ${t(l.pos)} · noch ${t((len - l.pos).coerceAtLeast(0))} von ${t(len)}"
+                heardDone -> tr("Gehört") + if (len > 0) " · " + t(len) else ""
+                l != null && l.started && l.pos > 0 && len > 0 -> tr("Gehört {0} · noch {1} von {2}", t(l.pos), t((len - l.pos).coerceAtLeast(0)), t(len))
                 len > 0 -> t(len)
                 else -> null
             }
@@ -258,9 +258,9 @@ class PlaybackService : MediaLibraryService() {
     /** The buttons beside play / pause: for long pieces ↺10, ↻30 and the speed; for songs only the speed (next / previous stay). */
     private fun updateLayout() {
         val long = player.duration > 4 * 60_000L
-        val back = androidx.media3.session.CommandButton.Builder().setDisplayName("10 s zurück").setIconResId(R.drawable.ic_replay_10).setSessionCommand(cmdBack).build()
-        val fwd = androidx.media3.session.CommandButton.Builder().setDisplayName("30 s vor").setIconResId(R.drawable.ic_forward_30).setSessionCommand(cmdFwd).build()
-        val speed = androidx.media3.session.CommandButton.Builder().setDisplayName("Tempo " + speedLabel(player.playbackParameters.speed)).setIconResId(speedIcon(player.playbackParameters.speed)).setSessionCommand(cmdSpeed).build()
+        val back = androidx.media3.session.CommandButton.Builder().setDisplayName(tr("10 s zurück")).setIconResId(R.drawable.ic_replay_10).setSessionCommand(cmdBack).build()
+        val fwd = androidx.media3.session.CommandButton.Builder().setDisplayName(tr("30 s vor")).setIconResId(R.drawable.ic_forward_30).setSessionCommand(cmdFwd).build()
+        val speed = androidx.media3.session.CommandButton.Builder().setDisplayName(tr("Tempo ") + speedLabel(player.playbackParameters.speed)).setIconResId(speedIcon(player.playbackParameters.speed)).setSessionCommand(cmdSpeed).build()
         session?.setCustomLayout(if (long) ImmutableList.of(back, fwd, speed) else ImmutableList.of(speed))
     }
 

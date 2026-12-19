@@ -11,6 +11,7 @@
 </script>
 
 <script lang="ts">
+  import { tr, loc } from './i18n'
   // The tour to try things out: each step lights up one thing and asks you to use it; when you did, it moves on.
   // It runs on the first start (while the folders are read for the first time) and any time from the side bar.
   import { onMount, untrack } from 'svelte'
@@ -71,10 +72,10 @@
   function pDrop(e: DragEvent, to: 'a' | 'b') {
     e.preventDefault(); over = ''
     const copy = e.altKey || (mac ? e.metaKey : e.ctrlKey)
-    if (copy) { pCopies++; practiced.copy = true; note = 'Kopiert – die Datei bleibt auch hier.' }
+    if (copy) { pCopies++; practiced.copy = true; note = tr('Kopiert – die Datei bleibt auch hier.') }
     else {
-      pFile = to; practiced.move = true; note = 'Verschoben – die Datei ist jetzt im Ordner.'
-      if (!practiced.copy) setTimeout(() => { pFile = 'here'; note = `Jetzt noch einmal ziehen – diesmal mit ${mac ? '⌘' : 'Strg'} gedrückt.` }, 1400)
+      pFile = to; practiced.move = true; note = tr('Verschoben – die Datei ist jetzt im Ordner.')
+      if (!practiced.copy) setTimeout(() => { pFile = 'here'; note = tr('Jetzt noch einmal ziehen – diesmal mit {0} gedrückt.', mac ? '⌘' : 'Strg') }, 1400)
     }
   }
   function pOver(e: DragEvent, to: string) { e.preventDefault(); over = to; e.dataTransfer!.dropEffect = e.altKey || (mac ? e.metaKey : e.ctrlKey) ? 'copy' : 'move' }
@@ -93,30 +94,30 @@
     {#if step.practice === 'drag'}
       <div class="practice">
         <div class="pzone">
-          {#if pFile === 'here'}<span class="pfile" draggable="true" role="listitem" ondragstart={(e) => e.dataTransfer?.setData('text/plain', 'demo')}><Icon name="doc" size={16} />Urlaub.jpg</span>{/if}
+          {#if pFile === 'here'}<span class="pfile" draggable="true" role="listitem" ondragstart={(e) => e.dataTransfer?.setData('text/plain', 'demo')}><Icon name="doc" size={16} />{tr('Urlaub.jpg')}</span>{/if}
           {#each { length: pCopies } as _}<span class="pfile ghost"><Icon name="doc" size={16} />Kopie</span>{/each}
         </div>
-        {#each [['a', 'Fotos'], ['b', 'Archiv']] as [id, name] (id)}
+        {#each [['a', tr('Fotos')], ['b', 'Archiv']] as [id, name] (id)}
           <div class="pfolder" class:over={over === id} role="listitem" ondragover={(e) => pOver(e, id)} ondragleave={() => (over = '')} ondrop={(e) => pDrop(e, id as 'a' | 'b')}>
-            <Icon name="folder" size={18} />{name}{#if pFile === id}<small>· Urlaub.jpg</small>{/if}
+            <Icon name="folder" size={18} />{name}{#if pFile === id}<small>· {tr('Urlaub.jpg')}</small>{/if}
           </div>
         {/each}
       </div>
       <ul class="checks">
-        <li class:ok={practiced.move}>Einfach ziehen = verschieben</li>
+        <li class:ok={practiced.move}>{tr('Einfach ziehen = verschieben')}</li>
         <li class:ok={practiced.copy}>Mit {mac ? '⌘' : 'Strg'} gedrückt ziehen = kopieren</li>
       </ul>
       {#if note}<p class="note">{note}</p>{/if}
     {/if}
     {#if step.task}
-      {#if !doneNow && step.wait?.()}<p class="wait"><span class="spin"></span>Gleich verfügbar – deine Ordner werden noch geladen …</p>{/if}
-      <p class="task" class:ok={doneNow}><span class="tick">{#if doneNow}<Icon name="check" size={14} />{/if}</span>{doneNow ? 'Geschafft!' : step.task}</p>
+      {#if !doneNow && step.wait?.()}<p class="wait"><span class="spin"></span>{tr('Gleich verfügbar – deine Ordner werden noch geladen …')}</p>{/if}
+      <p class="task" class:ok={doneNow}><span class="tick">{#if doneNow}<Icon name="check" size={14} />{/if}</span>{doneNow ? tr('Geschafft!') : step.task}</p>
     {/if}
-    {#if last && loading}<p class="wait"><span class="spin"></span>Deine Ordner werden noch geladen …</p>{/if}
+    {#if last && loading}<p class="wait"><span class="spin"></span>{tr('Deine Ordner werden noch geladen …')}</p>{/if}
     <div class="row">
-      {#if !last}<button class="skip" onclick={onclose}>Rundgang beenden</button>{/if}
-      {#if i > 0}<button onclick={() => i--}>Zurück</button>{/if}
-      <button class="primary" onclick={next}>{last ? 'Los geht’s' : step.task && !doneNow ? 'Überspringen' : 'Weiter'}</button>
+      {#if !last}<button class="skip" onclick={onclose}>{tr('Rundgang beenden')}</button>{/if}
+      {#if i > 0}<button onclick={() => i--}>{tr('Zurück')}</button>{/if}
+      <button class="primary" onclick={next}>{last ? tr('Los geht’s') : step.task && !doneNow ? tr('Überspringen') : tr('Weiter')}</button>
     </div>
   </div>
 </div>

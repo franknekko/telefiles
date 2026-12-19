@@ -73,8 +73,8 @@ class TdDataSource : BaseDataSource(true) {
     override fun open(dataSpec: DataSpec): Long {
         dataSpec.uri.lastPathSegment?.toIntOrNull()?.let { if (Offline.byFid[it] == null) Repo.ensureStream(it) }
         uri = dataSpec.uri
-        fileId = dataSpec.uri.lastPathSegment?.toIntOrNull() ?: throw IOException("Ungültige Datei")
-        val size = dataSpec.uri.getQueryParameter("size")?.toLongOrNull() ?: throw IOException("Dateigröße fehlt")
+        fileId = dataSpec.uri.lastPathSegment?.toIntOrNull() ?: throw IOException(tr("Ungültige Datei"))
+        val size = dataSpec.uri.getQueryParameter("size")?.toLongOrNull() ?: throw IOException(tr("Dateigröße fehlt"))
         transferInitializing(dataSpec)
         position = dataSpec.position
         remaining = if (dataSpec.length != C.LENGTH_UNSET.toLong()) dataSpec.length else size - position
@@ -91,13 +91,13 @@ class TdDataSource : BaseDataSource(true) {
         if (length == 0) return 0
         if (remaining <= 0L) return C.RESULT_END_OF_INPUT
         // kept offline: read straight from the phone
-        val (path, ready) = Offline.byFid[fileId]?.takeIf { java.io.File(it).isFile }?.let { it to Long.MAX_VALUE } ?: Repo.streamReady(fileId, position) ?: throw IOException("Telegram-Datei nicht lesbar")
+        val (path, ready) = Offline.byFid[fileId]?.takeIf { java.io.File(it).isFile }?.let { it to Long.MAX_VALUE } ?: Repo.streamReady(fileId, position) ?: throw IOException(tr("Telegram-Datei nicht lesbar"))
         if (path != rafPath) { raf?.close(); raf = java.io.RandomAccessFile(path, "r"); rafPath = path }
         val want = minOf(length.toLong(), remaining, ready).toInt()
         val f = raf!!
         f.seek(position)
         val n = f.read(buffer, offset, want)
-        if (n <= 0) throw IOException("Telegram-Datei nicht lesbar")
+        if (n <= 0) throw IOException(tr("Telegram-Datei nicht lesbar"))
         position += n; remaining -= n
         bytesTransferred(n)
         return n
@@ -247,7 +247,7 @@ fun StreamPlayer(s: StreamRef, modifier: Modifier = Modifier, autoplay: Boolean 
             }
         }, update = { v -> v.useController = !loading }) }
         if (webFailed) Box(Modifier.fillMaxSize().background(Color.Black), contentAlignment = Alignment.Center) {
-            Text("Das Video ließ sich nicht laden.", color = Color.White)
+            Text(tr("Das Video ließ sich nicht laden."), color = Color.White)
         } else if (loading && s.web != null) Box(Modifier.fillMaxSize().background(Color.Black), contentAlignment = Alignment.Center) {
             androidx.compose.material3.CircularProgressIndicator(color = Color.White)
         } else if (loading) StreamLoading(s.fileId, s.size, Modifier.fillMaxSize(), tgHint)
@@ -313,8 +313,8 @@ fun StreamLoading(fileId: Int, size: Long, modifier: Modifier = Modifier, tgHint
             Text(if (ready) "…" else secs?.toString() ?: "", color = Color.White, style = androidx.compose.material3.MaterialTheme.typography.headlineMedium)
         }
         androidx.compose.foundation.layout.Column(Modifier.align(Alignment.Center).offset(y = 74.dp), horizontalAlignment = Alignment.CenterHorizontally) {
-        Text(if (ready) "Gleich geht’s los …" else if (stalled) "Schwache Verbindung – Telegram liefert gerade kaum Daten." + (if (tgHint) "\nTipp: Tippe oben auf den Papierflieger, um die Datei direkt in der Telegram-App zu öffnen." else "") else if (secs != null) "Startet in ca. $secs s" else if (prefix > 0) "Lade Anfang … ${mb(prefix)} von ${mb(need)} MB" else "Verbinde mit Telegram …", color = Color.White, style = androidx.compose.material3.MaterialTheme.typography.bodyLarge, textAlign = androidx.compose.ui.text.style.TextAlign.Center, modifier = Modifier.widthIn(max = 300.dp))
-        if (!ready && !stalled && secs != null) Text("${mb(prefix)} von ${mb(need)} MB", color = Color.White.copy(alpha = 0.75f), style = androidx.compose.material3.MaterialTheme.typography.bodySmall)
+        Text(if (ready) tr("Gleich geht’s los …") else if (stalled) tr("Schwache Verbindung – Telegram liefert gerade kaum Daten.") + (if (tgHint) tr("\nTipp: Tippe oben auf den Papierflieger, um die Datei direkt in der Telegram-App zu öffnen.") else "") else if (secs != null) tr("Startet in ca. {0} s", secs) else if (prefix > 0) tr("Lade Anfang … {0} von {1} MB", mb(prefix), mb(need)) else tr("Verbinde mit Telegram …"), color = Color.White, style = androidx.compose.material3.MaterialTheme.typography.bodyLarge, textAlign = androidx.compose.ui.text.style.TextAlign.Center, modifier = Modifier.widthIn(max = 300.dp))
+        if (!ready && !stalled && secs != null) Text(tr("{0} von {1} MB", mb(prefix), mb(need)), color = Color.White.copy(alpha = 0.75f), style = androidx.compose.material3.MaterialTheme.typography.bodySmall)
         if (speed > 20_000f) Text("${android.text.format.Formatter.formatFileSize(ctx, speed.toLong())}/s", color = Color.White.copy(alpha = 0.75f), style = androidx.compose.material3.MaterialTheme.typography.bodySmall)
         }
     }
@@ -327,7 +327,7 @@ fun PlayerOverlay(s: StreamRef, onClose: () -> Unit) {
         if (s.isVideo) StreamPlayer(s, Modifier.fillMaxSize())
         else AudioCard(s, Modifier.align(Alignment.Center).padding(16.dp))
         Row(Modifier.fillMaxWidth().padding(8.dp), verticalAlignment = Alignment.CenterVertically) {
-            IconButton(onClose) { Icon(Icons.Filled.Close, "Schließen", tint = Color.White) }
+            IconButton(onClose) { Icon(Icons.Filled.Close, tr("Schließen"), tint = Color.White) }
             Text(s.title, color = Color.White, maxLines = 1)
         }
     }
@@ -417,7 +417,7 @@ fun AudioCard(s: StreamRef, modifier: Modifier = Modifier, collapse: Float = 0f,
             if (c < 0.98f) Row(Modifier.graphicsLayer { alpha = (1f - c * 1.7f).coerceIn(0f, 1f) }.height((26f * (1f - c)).dp), verticalAlignment = Alignment.CenterVertically) {
                 Text(s.title, Modifier.weight(1f), color = fg, style = androidx.compose.material3.MaterialTheme.typography.titleSmall, maxLines = 1, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis)
                 if (onClose != null) Box(Modifier.size(36.dp).clip(androidx.compose.foundation.shape.CircleShape).clickable(onClick = onClose), contentAlignment = Alignment.Center) {
-                    Icon(Icons.Filled.Close, "Player schließen", tint = sub, modifier = Modifier.size(16.dp))
+                    Icon(Icons.Filled.Close, tr("Player schließen"), tint = sub, modifier = Modifier.size(16.dp))
                 }
             }
             if (s.web == null) PlayMarkers(s.fileId, pos, dur, playing)          // the others in a shared folder who listen to it right now
@@ -446,21 +446,21 @@ fun AudioCard(s: StreamRef, modifier: Modifier = Modifier, collapse: Float = 0f,
                 Text(t(if (scrub != null) (scrub!! * dur).toLong() else pos), Modifier.weight(1f), color = sub, style = androidx.compose.material3.MaterialTheme.typography.labelMedium)
                 val long = dur > 240_000L || (!hasPrev && !hasNext)
                 if (long) Box(Modifier.size(40.dp).clip(androidx.compose.foundation.shape.CircleShape).clickable { player?.let { it.seekTo((it.currentPosition - 15_000).coerceAtLeast(0)) } }, contentAlignment = Alignment.Center) {
-                    Icon(Icons.Filled.Replay, "15 Sekunden zurück", tint = fg, modifier = Modifier.size(26.dp))
+                    Icon(Icons.Filled.Replay, tr("15 Sekunden zurück"), tint = fg, modifier = Modifier.size(26.dp))
                     Text("15", color = fg, fontSize = 8.sp, modifier = Modifier.padding(top = 3.dp))
                 } else Box(Modifier.size(40.dp).clip(androidx.compose.foundation.shape.CircleShape).then(if (hasPrev) Modifier.clickable { player?.seekToPreviousMediaItem() } else Modifier), contentAlignment = Alignment.Center) {
-                    Icon(Icons.Filled.SkipPrevious, "Vorheriges Audio", tint = if (hasPrev) fg else fg.copy(alpha = 0.3f), modifier = Modifier.size(26.dp))
+                    Icon(Icons.Filled.SkipPrevious, tr("Vorheriges Audio"), tint = if (hasPrev) fg else fg.copy(alpha = 0.3f), modifier = Modifier.size(26.dp))
                 }
                 Spacer(Modifier.width(8.dp))
                 Box(Modifier.size(48.dp).clip(androidx.compose.foundation.shape.CircleShape).background(cs.primary).clickable { player?.let { p -> if (p.isPlaying) p.pause() else { if (p.playbackState == androidx.media3.common.Player.STATE_ENDED) p.seekTo(0); if (p.currentMediaItem == null) AudioCtl.play(s, Repo.audioList) else p.play() } } },
                     contentAlignment = Alignment.Center) {
-                    Icon(if (playing) Icons.Filled.Pause else Icons.Filled.PlayArrow, if (playing) "Pause" else "Abspielen", tint = cs.onPrimary, modifier = Modifier.size(28.dp))
+                    Icon(if (playing) Icons.Filled.Pause else Icons.Filled.PlayArrow, if (playing) tr("Pause") else tr("Abspielen"), tint = cs.onPrimary, modifier = Modifier.size(28.dp))
                 }
                 Spacer(Modifier.width(8.dp))
                 if (long) Box(Modifier.size(40.dp).clip(androidx.compose.foundation.shape.CircleShape).clickable { player?.let { it.seekTo(it.currentPosition + 30_000) } }, contentAlignment = Alignment.Center) {
-                    Icon(Icons.Filled.Forward30, "30 Sekunden vor", tint = fg, modifier = Modifier.size(26.dp))
+                    Icon(Icons.Filled.Forward30, tr("30 Sekunden vor"), tint = fg, modifier = Modifier.size(26.dp))
                 } else Box(Modifier.size(40.dp).clip(androidx.compose.foundation.shape.CircleShape).then(if (hasNext) Modifier.clickable { player?.seekToNextMediaItem() } else Modifier), contentAlignment = Alignment.Center) {
-                    Icon(Icons.Filled.SkipNext, "Nächstes Audio", tint = if (hasNext) fg else fg.copy(alpha = 0.3f), modifier = Modifier.size(26.dp))
+                    Icon(Icons.Filled.SkipNext, tr("Nächstes Audio"), tint = if (hasNext) fg else fg.copy(alpha = 0.3f), modifier = Modifier.size(26.dp))
                 }
                 Box(Modifier.weight(1f), contentAlignment = Alignment.CenterEnd) {
                     Row(verticalAlignment = Alignment.CenterVertically) {
@@ -523,7 +523,7 @@ fun VideoDock(s: StreamRef, full: Boolean, onFull: (Boolean) -> Unit, onClose: (
     Box(Modifier.fillMaxSize()) {
         StreamPlayer(s, Modifier.fillMaxSize(), autoplay = true)
         Row(Modifier.align(Alignment.TopEnd).then(if (full) Modifier.statusBarsPadding() else Modifier).padding(6.dp), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-            listOf((if (full) Icons.Filled.FullscreenExit else Icons.Filled.Fullscreen) to (if (full) "Vollbild verlassen" else "Vollbild"), Icons.Filled.Close to "Schließen").forEach { (ic, label) ->
+            listOf((if (full) Icons.Filled.FullscreenExit else Icons.Filled.Fullscreen) to (if (full) tr("Vollbild verlassen") else tr("Vollbild")), Icons.Filled.Close to tr("Schließen")).forEach { (ic, label) ->
                 Box(Modifier.size(34.dp).clip(androidx.compose.foundation.shape.CircleShape).background(Color.Black.copy(alpha = 0.5f))
                     .clickable { if (ic == Icons.Filled.Close) onClose() else onFull(!full) }, contentAlignment = Alignment.Center) {
                     Icon(ic, label, Modifier.size(20.dp), tint = Color.White)

@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { tr, loc } from './i18n'
   import Icon from './Icon.svelte'
   import { audio, toggle, seekFrac, skip, next, prev, hasNext, hasPrev, isLong, setSpeed, close, SPEEDS } from './audio.svelte'
 
@@ -19,13 +20,13 @@
 </script>
 
 {#if audio.cur}
-  <div class="dock" role="region" aria-label="Audio">
+  <div class="dock" role="region" aria-label={tr('Audio')}>
     <div class="top">
       <span class="note"><Icon name="audio" size={18} /></span>
       <div class="ti"><strong>{audio.cur.title}</strong>{#if audio.queue.length > 1}<small>{n + 1} von {audio.queue.length}</small>{/if}</div>
-      <button class="icon" onclick={close} aria-label="Player schließen"><Icon name="close" size={18} /></button>
+      <button class="icon" onclick={close} aria-label={tr('Player schließen')}><Icon name="close" size={18} /></button>
     </div>
-    <div class="wave" bind:clientWidth={width} role="slider" tabindex="0" aria-label="Position" aria-valuemin={0} aria-valuemax={Math.round(audio.dur)} aria-valuenow={Math.round(audio.pos)} aria-valuetext={t(audio.pos)}
+    <div class="wave" bind:clientWidth={width} role="slider" tabindex="0" aria-label={tr('Position')} aria-valuemin={0} aria-valuemax={Math.round(audio.dur)} aria-valuenow={Math.round(audio.pos)} aria-valuetext={t(audio.pos)}
       onpointerdown={seek} onkeydown={keys}>
       {#if bars}
         <svg width="100%" height="40" viewBox="0 0 {bars.length * 4} 40" preserveAspectRatio="none" aria-hidden="true">
@@ -38,15 +39,15 @@
     <div class="ctl">
       <span class="tm">{t(audio.pos)}</span>
       <div class="btns">
-        {#if isLong()}<button class="icon" onclick={() => skip(-15)} aria-label="15 Sekunden zurück" title="−15 s"><span class="sk">−15</span></button>
-        {:else}<button class="icon" onclick={prev} disabled={!hasPrev() && audio.pos < 5} aria-label="Vorheriges"><Icon name="prevT" size={20} /></button>{/if}
-        <button class="playBtn" onclick={toggle} aria-label={audio.playing ? 'Pause' : 'Abspielen'}>
+        {#if isLong()}<button class="icon" onclick={() => skip(-15)} aria-label={tr('15 Sekunden zurück')} title="−15 s"><span class="sk">−15</span></button>
+        {:else}<button class="icon" onclick={prev} disabled={!hasPrev() && audio.pos < 5} aria-label={tr('Vorheriges')}><Icon name="prevT" size={20} /></button>{/if}
+        <button class="playBtn" onclick={toggle} aria-label={audio.playing ? tr('Pause') : tr('Abspielen')}>
           {#if audio.loading && !audio.playing}<span class="spin"></span>{:else}<Icon name={audio.playing ? 'pause' : 'play'} size={20} fill />{/if}
         </button>
-        {#if isLong()}<button class="icon" onclick={() => skip(30)} aria-label="30 Sekunden vor" title="+30 s"><span class="sk">+30</span></button>
-        {:else}<button class="icon" onclick={next} disabled={!hasNext()} aria-label="Nächstes"><Icon name="nextT" size={20} /></button>{/if}
+        {#if isLong()}<button class="icon" onclick={() => skip(30)} aria-label={tr('30 Sekunden vor')} title="+30 s"><span class="sk">+30</span></button>
+        {:else}<button class="icon" onclick={next} disabled={!hasNext()} aria-label={tr('Nächstes')}><Icon name="nextT" size={20} /></button>{/if}
       </div>
-      <span class="tm r">{#if isLong()}<select aria-label="Geschwindigkeit" value={audio.speed} onchange={(e) => setSpeed(Number(e.currentTarget.value))}>{#each SPEEDS as v}<option value={v}>{sp(v)}</option>{/each}</select>{/if}{t(audio.dur)}</span>
+      <span class="tm r">{#if isLong()}<select aria-label={tr('Geschwindigkeit')} value={audio.speed} onchange={(e) => setSpeed(Number(e.currentTarget.value))}>{#each SPEEDS as v}<option value={v}>{sp(v)}</option>{/each}</select>{/if}{t(audio.dur)}</span>
     </div>
     {#if audio.err}<p class="err">{audio.err}</p>{/if}
   </div>

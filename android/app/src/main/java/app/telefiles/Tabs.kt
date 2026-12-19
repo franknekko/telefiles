@@ -96,8 +96,8 @@ object Tabs {
     fun sync() { val s = Repo.selected ?: return; if (cur.mode == 0) { cur.folder = s.id; Repo.notePreview() } }
 
     private fun folderOf(id: Long): Folder? = Repo.folders.firstOrNull { it.id == id }
-    fun titleOf(t: TabState): String = if (t.mode == 3) "YouTube" else if (t.mode == 2) "Kanäle" else if (t.mode == 1) (if (t.chat == 0L) "Chats" else Repo.chats[t.chat]?.s("title") ?: "Chat")
-        else folderOf(t.folder)?.let { if (it.isSaved) "Meine Dateien" else it.title } ?: "Ordner"
+    fun titleOf(t: TabState): String = if (t.mode == 3) "YouTube" else if (t.mode == 2) tr("Kanäle") else if (t.mode == 1) (if (t.chat == 0L) tr("Chats") else Repo.chats[t.chat]?.s("title") ?: tr("Chat"))
+        else folderOf(t.folder)?.let { if (it.isSaved) tr("Meine Dateien") else it.title } ?: tr("Ordner")
 
     private fun open(i: Int, d: Int) {
         railHidden = false
@@ -226,14 +226,14 @@ fun RowScope.BottomTabs(enabled: Boolean, src: GlassSource? = null) {
     val right = a == 1
     val m1 = t1?.mode
     fun nameOf(i: Int): String {
-        val t = Tabs.list.getOrNull(i) ?: return "Dateien"
+        val t = Tabs.list.getOrNull(i) ?: return tr("Dateien")
         // the tab you are in shows the folder that is open right now
-        if (i == a && t.mode == 0) Repo.selected?.let { return if (it.isSaved) "Meine Dateien" else it.title }
+        if (i == a && t.mode == 0) Repo.selected?.let { return if (it.isSaved) tr("Meine Dateien") else it.title }
         return Tabs.titleOf(t)
     }
     val leftName = nameOf(0)
     // the chosen thing on the right is always written (a second folder, a chat, Kanäle, YouTube); nothing chosen there: only icons
-    val rightName: String? = when (m1) { null -> null; 0 -> nameOf(1); 1 -> if (right) nameOf(1) else Tabs.titleOf(t1); 2 -> "Kanäle"; else -> "YouTube" }
+    val rightName: String? = when (m1) { null -> null; 0 -> nameOf(1); 1 -> if (right) nameOf(1) else Tabs.titleOf(t1); 2 -> tr("Kanäle"); else -> "YouTube" }
     val base = MaterialTheme.typography.labelLarge
     val tm = androidx.compose.ui.text.rememberTextMeasurer()
     val density = androidx.compose.ui.platform.LocalDensity.current
@@ -297,10 +297,10 @@ fun RowScope.BottomTabs(enabled: Boolean, src: GlassSource? = null) {
                 Box(Modifier.slot(m1 == 0).fillMaxHeight().rightTab(1)) {
                     if (t1 != null && t1.mode == 0) Chip(Icons.Filled.Folder, rightName ?: "", right, named = true) {
                         if (right) { Repo.searchText = ""; Repo.savedFolder()?.let { Repo.select(it) } } else Tabs.goTo(1)
-                    } else Chip(Icons.Filled.Folder, "Zweiter Ordner", false, plus = true) { Tabs.openSecondFiles() }
+                    } else Chip(Icons.Filled.Folder, tr("Zweiter Ordner"), false, plus = true) { Tabs.openSecondFiles() }
                 }
-                Box(Modifier.slot(m1 == 1).fillMaxHeight().rightTab(11)) { Chip(Icons.Filled.Forum, if (m1 == 1) rightName ?: "Chats" else "Chats", right && m1 == 1, named = m1 == 1) { if (right && m1 == 1) Tabs.cur.chat = 0L else Tabs.setMode(1) } }
-                Box(Modifier.slot(m1 == 2).fillMaxHeight().rightTab(12)) { Chip(Icons.Filled.RssFeed, "Kanäle", right && m1 == 2, named = m1 == 2) { if (!(right && m1 == 2)) Tabs.setMode(2) } }
+                Box(Modifier.slot(m1 == 1).fillMaxHeight().rightTab(11)) { Chip(Icons.Filled.Forum, if (m1 == 1) rightName ?: tr("Chats") else tr("Chats"), right && m1 == 1, named = m1 == 1) { if (right && m1 == 1) Tabs.cur.chat = 0L else Tabs.setMode(1) } }
+                Box(Modifier.slot(m1 == 2).fillMaxHeight().rightTab(12)) { Chip(Icons.Filled.RssFeed, tr("Kanäle"), right && m1 == 2, named = m1 == 2) { if (!(right && m1 == 2)) Tabs.setMode(2) } }
                 Box(Modifier.slot(m1 == 3).fillMaxHeight().rightTab(13)) { Chip(Icons.Filled.SmartDisplay, "YouTube", right && m1 == 3, named = m1 == 3) { if (!(right && m1 == 3)) Tabs.setMode(3) } }
             }
         }
@@ -317,7 +317,7 @@ fun TabHint(src: GlassSource? = null) {
         Row(Modifier.padding(horizontal = 16.dp, vertical = 6.dp).fillMaxWidth().glass(src, 20.dp).padding(start = 14.dp, end = 4.dp, top = 8.dp, bottom = 8.dp), verticalAlignment = Alignment.CenterVertically) {
             Icon(Icons.Filled.Tab, null, Modifier.size(20.dp), tint = cs.primary)
             Spacer(Modifier.width(10.dp))
-            Text("Zwei Ordner offen: halte eine Datei und zieh sie unten auf den anderen Ordner – er öffnet sich, loslassen kopiert sie hinein. Oder ⋮ → „Nach … kopieren“.",
+            Text(tr("Zwei Ordner offen: halte eine Datei und zieh sie unten auf den anderen Ordner – er öffnet sich, loslassen kopiert sie hinein. Oder ⋮ → „Nach … kopieren“."),
                 Modifier.weight(1f), style = MaterialTheme.typography.bodySmall, color = cs.onSurface)
             androidx.compose.material3.TextButton({ Tabs.hintDone() }) { Text("OK") }
         }
@@ -681,7 +681,7 @@ fun BoxScope.DragLayer() {
 private fun Strip(tab: TabState?, plus: Boolean, left: Boolean, hot: Boolean, width: androidx.compose.ui.unit.Dp) {
     // the neighbour is a card of the same size as the open tab (see tabLayer), lying beside it; only its inner part is on the screen
     val snap = tab?.snap ?: tab?.let { t -> Tabs.list.firstOrNull { it !== t && it.mode == t.mode && it.folder == t.folder && it.chat == t.chat && it.snap != null }?.snap }
-    val title = if (plus) "Neuer Tab" else tab?.let { Tabs.titleOf(it) } ?: ""
+    val title = if (plus) tr("Neuer Tab") else tab?.let { Tabs.titleOf(it) } ?: ""
     val view = androidx.compose.ui.platform.LocalView.current
     var top by remember { mutableStateOf(0f) }
     val cs = MaterialTheme.colorScheme
@@ -718,7 +718,7 @@ private fun Strip(tab: TabState?, plus: Boolean, left: Boolean, hot: Boolean, wi
         if (plus) {
             // a new tab: hold the file on "Dateien" or on "Chats" to open it as that
             Column(Modifier.align(Alignment.Center).padding(horizontal = 6.dp), verticalArrangement = Arrangement.spacedBy(14.dp), horizontalAlignment = Alignment.CenterHorizontally) {
-                listOf(0 to (Icons.Filled.Folder to "Dateien"), 1 to (Icons.Filled.Forum to "Chats")).forEach { (k, v) ->
+                listOf(0 to (Icons.Filled.Folder to tr("Dateien")), 1 to (Icons.Filled.Forum to tr("Chats"))).forEach { (k, v) ->
                     val on = hot && DragDrop.newKind == k
                     val sc by animateFloatAsState(if (on) 1.08f else 1f, spring(Spring.DampingRatioMediumBouncy, Spring.StiffnessMedium), label = "kind")
                     Surface(Modifier.graphicsLayerScale(sc), shape = RoundedCornerShape(18.dp), color = if (on) cs.primaryContainer else cs.surfaceContainerHighest,
@@ -747,7 +747,7 @@ private fun TabPreview(t: TabState) {
     val cs = MaterialTheme.colorScheme
     Surface(Modifier.fillMaxSize(), color = cs.surfaceContainer) {
         Column(Modifier.fillMaxSize().padding(horizontal = 12.dp).padding(top = 16.dp)) {
-            Text(Tabs.titleOf(t).let { if (it == "Meine Dateien") "Meine Dateien" else it }, style = MaterialTheme.typography.headlineSmall, maxLines = 1, overflow = TextOverflow.Ellipsis,
+            Text(Tabs.titleOf(t).let { if (it == tr("Meine Dateien")) tr("Meine Dateien") else it }, style = MaterialTheme.typography.headlineSmall, maxLines = 1, overflow = TextOverflow.Ellipsis,
                 modifier = Modifier.padding(start = 8.dp, top = 8.dp, bottom = 14.dp))
             val rowMod = Modifier.fillMaxWidth().padding(vertical = 1.dp).clip(RoundedCornerShape(14.dp)).background(cs.surfaceContainerLow).padding(horizontal = 10.dp, vertical = 8.dp)
             if (t.mode == 2) {
@@ -757,8 +757,8 @@ private fun TabPreview(t: TabState) {
                 val list = remember(rev) { Repo.chats.values.filter { !Repo.isFolderChat(it) && it.i("id") != Repo.myUserId && it.s("title") != Repo.SETTINGS_TITLE }
                     .sortedByDescending { ChatData.order(it, "chatListMain") }.take(14) }
                 val open = Repo.chats[t.chat]
-                if (open != null) Row(rowMod, verticalAlignment = Alignment.CenterVertically) { Avatar(open, 40); Spacer(Modifier.width(12.dp)); Text(open.s("title") ?: "Chat", style = MaterialTheme.typography.titleMedium, maxLines = 1) }
-                else list.forEach { c -> Row(rowMod, verticalAlignment = Alignment.CenterVertically) { Avatar(c, 40); Spacer(Modifier.width(12.dp)); Text(c.s("title") ?: "Chat", style = MaterialTheme.typography.titleMedium, maxLines = 1, overflow = TextOverflow.Ellipsis) } }
+                if (open != null) Row(rowMod, verticalAlignment = Alignment.CenterVertically) { Avatar(open, 40); Spacer(Modifier.width(12.dp)); Text(open.s("title") ?: tr("Chat"), style = MaterialTheme.typography.titleMedium, maxLines = 1) }
+                else list.forEach { c -> Row(rowMod, verticalAlignment = Alignment.CenterVertically) { Avatar(c, 40); Spacer(Modifier.width(12.dp)); Text(c.s("title") ?: tr("Chat"), style = MaterialTheme.typography.titleMedium, maxLines = 1, overflow = TextOverflow.Ellipsis) } }
             } else {
                 val f = Repo.folders.firstOrNull { it.id == t.folder }
                 val subs = when {
@@ -997,7 +997,7 @@ fun TabOverview() {
                             Text(Tabs.titleOf(t), Modifier.padding(horizontal = 12.dp, vertical = 6.dp), maxLines = 1, overflow = TextOverflow.Ellipsis, style = MaterialTheme.typography.titleSmall)
                         }
                         if (Tabs.list.size > 1 && i > 0) Surface(Modifier.align(Alignment.TopEnd).padding(10.dp).size(40.dp).clickable { Tabs.closeAt(i) }, shape = androidx.compose.foundation.shape.CircleShape, color = MaterialTheme.colorScheme.surface.copy(alpha = 0.92f)) {
-                            Box(contentAlignment = Alignment.Center) { Icon(Icons.Filled.Close, "Tab schließen", Modifier.size(18.dp)) }
+                            Box(contentAlignment = Alignment.Center) { Icon(Icons.Filled.Close, tr("Tab schließen"), Modifier.size(18.dp)) }
                         }
                     }
                 }
@@ -1006,7 +1006,7 @@ fun TabOverview() {
                 Surface(Modifier.width(cardW * 0.6f).fillMaxHeight().clickable { Tabs.newTab(); Tabs.overview = false }, shape = RoundedCornerShape(26.dp),
                     color = MaterialTheme.colorScheme.surfaceContainerHighest.copy(alpha = 0.9f), border = androidx.compose.foundation.BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant)) {
                     Column(Modifier.fillMaxSize(), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.Center) {
-                        Icon(Icons.Filled.Add, null, Modifier.size(40.dp)); Spacer(Modifier.height(8.dp)); Text("Neuer Tab")
+                        Icon(Icons.Filled.Add, null, Modifier.size(40.dp)); Spacer(Modifier.height(8.dp)); Text(tr("Neuer Tab"))
                     }
                 }
             }
@@ -1032,7 +1032,7 @@ fun TabStrip(view: android.view.View, src: GlassSource? = null) {
                         // an open chat: the back arrow at the left edge of the tab, picture and name in the middle
                         Row(Modifier.padding(start = 4.dp, end = if (Tabs.list.size > 1) 4.dp else 8.dp), verticalAlignment = Alignment.CenterVertically) {
                             Box(Modifier.size(40.dp).clip(androidx.compose.foundation.shape.CircleShape).clickable { t.chat = 0L }, contentAlignment = Alignment.Center) {
-                                Icon(Icons.AutoMirrored.Filled.ArrowBack, "Zurück", Modifier.size(18.dp), tint = cs.onSurface)
+                                Icon(Icons.AutoMirrored.Filled.ArrowBack, tr("Zurück"), Modifier.size(18.dp), tint = cs.onSurface)
                             }
                             Box(Modifier.weight(1f), contentAlignment = Alignment.Center) {
                                 Row(verticalAlignment = Alignment.CenterVertically) {
@@ -1042,7 +1042,7 @@ fun TabStrip(view: android.view.View, src: GlassSource? = null) {
                                 }
                             }
                             if (Tabs.list.size > 1 && i > 0) Box(Modifier.padding(start = 2.dp).size(36.dp).clip(androidx.compose.foundation.shape.CircleShape).clickable { Tabs.closeAt(i) }, contentAlignment = Alignment.Center) {
-                                Icon(Icons.Filled.Close, "Tab schließen", Modifier.size(15.dp), tint = cs.onSurfaceVariant)
+                                Icon(Icons.Filled.Close, tr("Tab schließen"), Modifier.size(15.dp), tint = cs.onSurfaceVariant)
                             } else Spacer(Modifier.width(if (Tabs.list.size > 1) 0.dp else 40.dp))      // keeps the name in the true middle
                         }
                     } else if (on && t.mode == 0 && Repo.selected?.let { !it.isSaved } == true) {
@@ -1051,7 +1051,7 @@ fun TabStrip(view: android.view.View, src: GlassSource? = null) {
                         val isTrash = f.id == Repo.trashChatId()
                         Row(Modifier.padding(start = 4.dp, end = 4.dp), verticalAlignment = Alignment.CenterVertically) {
                             Box(Modifier.size(40.dp).clip(androidx.compose.foundation.shape.CircleShape).clickable { if (Tabs.filesSearch) { Tabs.filesSearch = false; Repo.searchText = "" } else Repo.up() }, contentAlignment = Alignment.Center) {
-                                Icon(Icons.AutoMirrored.Filled.ArrowBack, "Zurück", Modifier.size(18.dp), tint = cs.onSurface)
+                                Icon(Icons.AutoMirrored.Filled.ArrowBack, tr("Zurück"), Modifier.size(18.dp), tint = cs.onSurface)
                             }
                             Box(Modifier.weight(1f), contentAlignment = Alignment.Center) {
                                 Row(verticalAlignment = Alignment.CenterVertically) {
@@ -1061,13 +1061,13 @@ fun TabStrip(view: android.view.View, src: GlassSource? = null) {
                                 }
                             }
                             if (isTrash) Box(Modifier.size(40.dp).clip(androidx.compose.foundation.shape.CircleShape).clickable { Tabs.emptyTrashAsk = true }, contentAlignment = Alignment.Center) {
-                                Icon(Icons.Filled.DeleteForever, "Papierkorb leeren", Modifier.size(18.dp), tint = cs.onSurface)
+                                Icon(Icons.Filled.DeleteForever, tr("Papierkorb leeren"), Modifier.size(18.dp), tint = cs.onSurface)
                             }
                             Box(Modifier.size(40.dp).clip(androidx.compose.foundation.shape.CircleShape).clickable { if (Tabs.filesSearch) { Tabs.filesSearch = false; Repo.searchText = "" } else Tabs.filesSearch = true }, contentAlignment = Alignment.Center) {
-                                Icon(if (Tabs.filesSearch) Icons.Filled.Close else Icons.Filled.Search, if (Tabs.filesSearch) "Suche beenden" else "Suchen", Modifier.size(18.dp), tint = cs.onSurface)
+                                Icon(if (Tabs.filesSearch) Icons.Filled.Close else Icons.Filled.Search, if (Tabs.filesSearch) tr("Suche beenden") else tr("Suchen"), Modifier.size(18.dp), tint = cs.onSurface)
                             }
                             if (Tabs.list.size > 1 && i > 0) Box(Modifier.size(36.dp).clip(androidx.compose.foundation.shape.CircleShape).clickable { Tabs.closeAt(i) }, contentAlignment = Alignment.Center) {
-                                Icon(Icons.Filled.Close, "Tab schließen", Modifier.size(15.dp), tint = cs.onSurfaceVariant)
+                                Icon(Icons.Filled.Close, tr("Tab schließen"), Modifier.size(15.dp), tint = cs.onSurfaceVariant)
                             }
                         }
                     } else
@@ -1077,7 +1077,7 @@ fun TabStrip(view: android.view.View, src: GlassSource? = null) {
                         Text(Tabs.titleOf(t), Modifier.weight(1f, fill = false), style = MaterialTheme.typography.labelLarge, maxLines = 1, overflow = TextOverflow.Ellipsis,
                             color = if (on) cs.onSurface else cs.onSurfaceVariant)
                         if (on && Tabs.list.size > 1 && i > 0) Box(Modifier.padding(start = 2.dp).size(36.dp).clip(androidx.compose.foundation.shape.CircleShape).clickable { Tabs.closeAt(i) }, contentAlignment = Alignment.Center) {
-                            Icon(Icons.Filled.Close, "Tab schließen", Modifier.size(15.dp), tint = cs.onSurfaceVariant)
+                            Icon(Icons.Filled.Close, tr("Tab schließen"), Modifier.size(15.dp), tint = cs.onSurfaceVariant)
                         }
                     }
                 }
@@ -1087,7 +1087,7 @@ fun TabStrip(view: android.view.View, src: GlassSource? = null) {
             Spacer(Modifier.width(8.dp))
             // a second folder next to the first one (to drag files between them)
             Box(Modifier.size(44.dp).glass(src, 22.dp).clickable { Tabs.newTab() }, contentAlignment = Alignment.Center) {
-                Icon(Icons.Filled.Add, "Zweiten Ordner öffnen", Modifier.size(20.dp), tint = cs.onSurface)
+                Icon(Icons.Filled.Add, tr("Zweiten Ordner öffnen"), Modifier.size(20.dp), tint = cs.onSurface)
             }
         }
     }

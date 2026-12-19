@@ -153,7 +153,7 @@ object Feed {
             }
             if (g != gen) { Repo.dlLog("Feed: Ladevorgang verworfen (neu gestartet)"); return }
             if (list.all { it.done && it.buf.isEmpty() }) end = true
-            Repo.dlLog("Feed: ${list.size} Kanäle, ${out.size} Nachrichten geladen, ${if (unreadOnly) "nur neue" else "alle"}, Ende=$end, Liste vorher ${items.size}")
+            Repo.dlLog("Feed: ${list.size} Kanäle, ${out.size} Nachrichten geladen, ${if (unreadOnly) tr("nur neue") else "alle"}, Ende=${end}, Liste vorher ${items.size}")
             // posts: an album is one entry
             val sorted = out.sortedByDescending { it.i("date") * 1_000_000_000L + (it.i("id") shr 20) }
             val groups = ArrayList<ArrayList<J>>(); val albums = HashMap<String, Int>()
@@ -268,19 +268,19 @@ fun FeedScreen() {
         Column(Modifier.fillMaxSize().tabLayer(shift)) {
             // one bar on top (new / all, all read, more), below it the posts: one per screen, swiped vertically like TikTok
             Row(Modifier.fillMaxWidth().padding(start = 12.dp, end = 12.dp, top = 4.dp + LocalDockPad.current, bottom = 4.dp), verticalAlignment = Alignment.CenterVertically) {
-                GlassSegmented(listOf(if (Feed.unreadTotal > 0) "Neu · ${Feed.unreadTotal}" else "Neu", "Alle"), if (Feed.unreadOnly) 0 else 1, Modifier.weight(1f), onGlass = true) { i ->
+                GlassSegmented(listOf(if (Feed.unreadTotal > 0) tr("Neu · {0}", Feed.unreadTotal) else tr("Neu"), tr("Alle")), if (Feed.unreadOnly) 0 else 1, Modifier.weight(1f), onGlass = true) { i ->
                     userNew = i == 0; Feed.showAll(i == 1); scope.launch { Feed.more() }
                 }
                 Spacer(Modifier.width(4.dp))
-                IconButton({ confirmAllRead = true }, enabled = Feed.unreadTotal > 0) { Icon(Icons.Filled.DoneAll, "Alle als gelesen markieren") }
+                IconButton({ confirmAllRead = true }, enabled = Feed.unreadTotal > 0) { Icon(Icons.Filled.DoneAll, tr("Alle als gelesen markieren")) }
                 Box {
                     var more by remember { mutableStateOf(false) }
-                    IconButton({ more = true }) { Icon(Icons.Filled.MoreVert, "Mehr") }
+                    IconButton({ more = true }) { Icon(Icons.Filled.MoreVert, tr("Mehr")) }
                     GlassDropdownMenu(more, { more = false }) {
-                        DropdownMenuItem(text = { Text("Alle als gelesen markieren") }, leadingIcon = { Icon(Icons.Filled.DoneAll, null) }, enabled = Feed.unreadTotal > 0, onClick = { more = false; confirmAllRead = true })
-                        DropdownMenuItem(text = { Text("Ausgeblendete Kanäle" + if (Feed.hidden.isNotEmpty()) " (${Feed.hidden.size})" else "") }, leadingIcon = { Icon(Icons.Filled.VisibilityOff, null) }, onClick = { more = false; showHidden = true })
-                        DropdownMenuItem(text = { Text("Übersetzen: " + Translate.summary()) }, leadingIcon = { Icon(androidx.compose.material.icons.Icons.Filled.TranslateIcon, null) }, onClick = { more = false; askTranslate = true })
-                        DropdownMenuItem(text = { Text("Aktualisieren") }, leadingIcon = { Icon(Icons.Filled.Refresh, null) }, onClick = { more = false; Feed.reset(); scope.launch { Feed.more(); pager.scrollToPage(0) } })
+                        DropdownMenuItem(text = { Text(tr("Alle als gelesen markieren")) }, leadingIcon = { Icon(Icons.Filled.DoneAll, null) }, enabled = Feed.unreadTotal > 0, onClick = { more = false; confirmAllRead = true })
+                        DropdownMenuItem(text = { Text(tr("Ausgeblendete Kanäle") + if (Feed.hidden.isNotEmpty()) " (${Feed.hidden.size})" else "") }, leadingIcon = { Icon(Icons.Filled.VisibilityOff, null) }, onClick = { more = false; showHidden = true })
+                        DropdownMenuItem(text = { Text(tr("Übersetzen: ") + Translate.summary()) }, leadingIcon = { Icon(androidx.compose.material.icons.Icons.Filled.TranslateIcon, null) }, onClick = { more = false; askTranslate = true })
+                        DropdownMenuItem(text = { Text(tr("Aktualisieren")) }, leadingIcon = { Icon(Icons.Filled.Refresh, null) }, onClick = { more = false; Feed.reset(); scope.launch { Feed.more(); pager.scrollToPage(0) } })
                     }
                 }
             }
@@ -299,7 +299,7 @@ fun FeedScreen() {
                     Row(Modifier.padding(horizontal = 14.dp, vertical = 8.dp), verticalAlignment = Alignment.CenterVertically) {
                         Icon(Icons.Filled.ArrowUpward, null, Modifier.size(16.dp), tint = MaterialTheme.colorScheme.onPrimary)
                         Spacer(Modifier.width(6.dp))
-                        Text(if (Feed.arrived == 1) "1 neuer Post" else "${Feed.arrived} neue Posts", style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.onPrimary)
+                        Text(if (Feed.arrived == 1) tr("1 neuer Post") else tr("{0} neue Posts", Feed.arrived), style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.onPrimary)
                     }
                 }
             }
@@ -311,38 +311,38 @@ fun FeedScreen() {
         ActionSheet(head = {
             if (chat != null) { Avatar(chat, 36); Spacer(Modifier.width(14.dp)) }
             Column {
-                Text(chat?.s("title") ?: "Kanal", style = MaterialTheme.typography.titleMedium, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                Text(chat?.s("title") ?: tr("Kanal"), style = MaterialTheme.typography.titleMedium, maxLines = 1, overflow = TextOverflow.Ellipsis)
                 Text(Feed.textOf(it3).ifBlank { it3.title }, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 2, overflow = TextOverflow.Ellipsis)
             }
         }, groups = listOf(
-            listOf(Act("Teilen", androidx.compose.material.icons.Icons.Filled.Share) { scope.launch { shareOne(ctx, it3) } }),
-            listOf(Act("In Ordner kopieren", Icons.Filled.FileCopy) { copyOf = it3 }),
-            listOf(Act("Kanal aus dem Feed ausblenden", Icons.Filled.VisibilityOff) { Feed.hide(it3.chatId) })
+            listOf(Act(tr("Teilen"), androidx.compose.material.icons.Icons.Filled.Share) { scope.launch { shareOne(ctx, it3) } }),
+            listOf(Act(tr("In Ordner kopieren"), Icons.Filled.FileCopy) { copyOf = it3 }),
+            listOf(Act(tr("Kanal aus dem Feed ausblenden"), Icons.Filled.VisibilityOff) { Feed.hide(it3.chatId) })
         ), onDismiss = { sheetFor = null })
     }
     copyOf?.let { it2 ->
-        PickFolder("Kopieren nach…", Repo.moveTargets(emptySet()), false, { copyOf = null }, "Hierher kopieren") { id -> if (id != null) Repo.copyItems(listOf(it2), id) }
+        PickFolder(tr("Kopieren nach…"), Repo.moveTargets(emptySet()), false, { copyOf = null }, tr("Hierher kopieren")) { id -> if (id != null) Repo.copyItems(listOf(it2), id) }
     }
     if (askTranslate) GlassAlertDialog(onDismissRequest = { askTranslate = false }, icon = { Icon(androidx.compose.material.icons.Icons.Filled.TranslateIcon, null) },
-        title = { Text("Übersetzen") }, text = { TranslateSetting(side = 0.dp) },
-        confirmButton = { TextButton({ askTranslate = false }) { Text("Fertig") } })
+        title = { Text(tr("Übersetzen")) }, text = { TranslateSetting(side = 0.dp) },
+        confirmButton = { TextButton({ askTranslate = false }) { Text(tr("Fertig")) } })
     if (confirmAllRead) GlassAlertDialog(onDismissRequest = { confirmAllRead = false },
         icon = { Icon(Icons.Filled.DoneAll, null) },
-        title = { Text("Alles als gelesen markieren?") },
-        text = { Text("${Feed.unreadTotal} neue Beiträge in ${Feed.unreadChannels} ${if (Feed.unreadChannels == 1) "Kanal" else "Kanälen"} gelten danach als gelesen – auch in Telegram.") },
-        confirmButton = { TextButton({ confirmAllRead = false; scope.launch { Feed.markAllRead(); Feed.reset(); Feed.more() } }) { Text("Als gelesen markieren") } },
-        dismissButton = { TextButton({ confirmAllRead = false }) { Text("Abbrechen") } })
-    if (showHidden) GlassAlertDialog(onDismissRequest = { showHidden = false }, confirmButton = { TextButton({ showHidden = false }) { Text("Fertig") } },
-        title = { Text("Ausgeblendete Kanäle") },
+        title = { Text(tr("Alles als gelesen markieren?")) },
+        text = { Text(if (Feed.unreadChannels == 1) tr("{0} neue Beiträge in 1 Kanal gelten danach als gelesen – auch in Telegram.", Feed.unreadTotal) else tr("{0} neue Beiträge in {1} Kanälen gelten danach als gelesen – auch in Telegram.", Feed.unreadTotal, Feed.unreadChannels)) },
+        confirmButton = { TextButton({ confirmAllRead = false; scope.launch { Feed.markAllRead(); Feed.reset(); Feed.more() } }) { Text(tr("Als gelesen markieren")) } },
+        dismissButton = { TextButton({ confirmAllRead = false }) { Text(tr("Abbrechen")) } })
+    if (showHidden) GlassAlertDialog(onDismissRequest = { showHidden = false }, confirmButton = { TextButton({ showHidden = false }) { Text(tr("Fertig")) } },
+        title = { Text(tr("Ausgeblendete Kanäle")) },
         text = {
             Column {
                 val list = Feed.allChannels().filter { it.i("id") in Feed.hidden }
-                if (list.isEmpty()) Text("Keine.", color = MaterialTheme.colorScheme.onSurfaceVariant)
+                if (list.isEmpty()) Text(tr("Keine."), color = MaterialTheme.colorScheme.onSurfaceVariant)
                 list.forEach { c ->
                     Row(Modifier.fillMaxWidth().padding(vertical = 4.dp), verticalAlignment = Alignment.CenterVertically) {
                         Avatar(c, 32); Spacer(Modifier.width(10.dp))
-                        Text(c.s("title") ?: "Kanal", Modifier.weight(1f), maxLines = 1, overflow = TextOverflow.Ellipsis)
-                        TextButton({ Feed.unhide(c.i("id")); scope.launch { Feed.more() } }) { Text("Einblenden") }
+                        Text(c.s("title") ?: tr("Kanal"), Modifier.weight(1f), maxLines = 1, overflow = TextOverflow.Ellipsis)
+                        TextButton({ Feed.unhide(c.i("id")); scope.launch { Feed.more() } }) { Text(tr("Einblenden")) }
                     }
                 }
             }
@@ -365,7 +365,7 @@ private fun FeedRow(item: Item, open: Boolean, onToggle: () -> Unit, onOpenAt: (
     val text = if (translated != null && !original) translated!! else text0
     val media = remember(item.id) { Feed.hasMedia(item) }
     val cs = MaterialTheme.colorScheme
-    val channel = chat?.s("title") ?: "Kanal"
+    val channel = chat?.s("title") ?: tr("Kanal")
     // the post's text: one step larger than ordinary small text (15 instead of 14), open and closed alike
     val postText = MaterialTheme.typography.bodyMedium.copy(fontSize = 15.sp, lineHeight = 22.sp)
     // a sheet of paper, like the post preview in Dateien
@@ -409,7 +409,7 @@ private fun FeedRow(item: Item, open: Boolean, onToggle: () -> Unit, onOpenAt: (
                     Text(channel, Modifier.weight(1f), style = MaterialTheme.typography.labelLarge, color = cs.primary, maxLines = 1, overflow = TextOverflow.Ellipsis)
                     Text(ChatData.timeOrDay(item.dateSec), style = MaterialTheme.typography.labelSmall, color = cs.onSurfaceVariant)
                     Box(Modifier.padding(start = 4.dp).size(40.dp).clip(androidx.compose.foundation.shape.CircleShape).clickable(onClick = onMore), contentAlignment = Alignment.Center) {
-                        Icon(Icons.Filled.MoreVert, "Aktionen", Modifier.size(20.dp), tint = cs.onSurfaceVariant)
+                        Icon(Icons.Filled.MoreVert, tr("Aktionen"), Modifier.size(20.dp), tint = cs.onSurfaceVariant)
                     }
                 }
                 if (media) Box(Modifier.onGloballyPositioned { mediaTop = it.positionInParent().y; mediaBottom = it.positionInParent().y + it.size.height }.graphicsLayer {
@@ -445,7 +445,7 @@ private fun FeedRow(item: Item, open: Boolean, onToggle: () -> Unit, onOpenAt: (
                             StreamPlayer(st, Modifier.fillMaxSize(), autoplay = Repo.onWifi(), onFrame = if (lit) ({ b -> liveFrame = b.asImageBitmap() }) else null)      // starts by itself only in WLAN
                             Box(Modifier.align(Alignment.TopEnd).padding(8.dp).size(36.dp).clip(androidx.compose.foundation.shape.CircleShape).background(Color.Black.copy(alpha = 0.5f))
                                 .clickable { Repo.showStream(st) }, contentAlignment = Alignment.Center) {
-                                Icon(Icons.Filled.Fullscreen, "Vollbild", Modifier.size(22.dp), tint = Color.White)
+                                Icon(Icons.Filled.Fullscreen, tr("Vollbild"), Modifier.size(22.dp), tint = Color.White)
                             }
                         }
                         }
@@ -494,7 +494,7 @@ private fun FeedRow(item: Item, open: Boolean, onToggle: () -> Unit, onOpenAt: (
                     Text(linked, Modifier.graphicsLayer { alpha = ((fly.value - 0.35f) / 0.65f).coerceIn(0f, 1f) }.padding(start = 4.dp, end = 4.dp, top = if (media) 12.dp else 0.dp, bottom = 4.dp),
                         style = postText)   // the same size open and closed
                 }
-                if (translated != null) Text(if (original) "Übersetzung zeigen (${Translate.name(Translate.target)})" else "Übersetzt aus ${Translate.fromName(srcLang ?: "")} · Original",
+                if (translated != null) Text(if (original) tr("Übersetzung zeigen ({0})", Translate.name(Translate.target)) else tr("Übersetzt aus {0} · Original", Translate.fromName(srcLang ?: "")),
                     Modifier.padding(start = 4.dp, bottom = 4.dp).clip(RoundedCornerShape(8.dp)).clickable { original = !original }.padding(vertical = 4.dp, horizontal = 2.dp),
                     style = MaterialTheme.typography.labelMedium, color = cs.primary)
             }
@@ -515,7 +515,7 @@ private fun FeedRow(item: Item, open: Boolean, onToggle: () -> Unit, onOpenAt: (
                     Spacer(Modifier.width(14.dp))
                 }
                 // two lines, both the post's own text (the channel shows when it is opened)
-                Text(text.replace('\n', ' ').ifEmpty { if (media) "Beitrag" else item.title }, Modifier.weight(1f), style = postText, maxLines = 2, overflow = TextOverflow.Ellipsis)
+                Text(text.replace('\n', ' ').ifEmpty { if (media) tr("Beitrag") else item.title }, Modifier.weight(1f), style = postText, maxLines = 2, overflow = TextOverflow.Ellipsis)
             }
         }
     }
@@ -541,9 +541,9 @@ private fun FeedPager(pager: androidx.compose.foundation.pager.PagerState, modif
             if (Feed.loading || (Feed.unreadOnly && !Feed.end)) CircularProgressIndicator(Modifier.size(28.dp))
             else if (Feed.unreadOnly && Feed.end) {
                 Icon(Icons.Filled.CheckCircle, null, Modifier.size(40.dp), tint = Color(0xFF34A853))
-                Text(if (view.isEmpty()) "Nichts Neues in deinen Kanälen" else "Alles gelesen", Modifier.padding(top = 8.dp), style = MaterialTheme.typography.titleMedium)
-                TextButton(onAllOld) { Text("Ältere Beiträge anzeigen") }
-            } else Text(if (Feed.channels().isEmpty()) "Du folgst noch keinen Kanälen." else "Keine Beiträge", color = MaterialTheme.colorScheme.onSurfaceVariant)
+                Text(if (view.isEmpty()) tr("Nichts Neues in deinen Kanälen") else tr("Alles gelesen"), Modifier.padding(top = 8.dp), style = MaterialTheme.typography.titleMedium)
+                TextButton(onAllOld) { Text(tr("Ältere Beiträge anzeigen")) }
+            } else Text(if (Feed.channels().isEmpty()) tr("Du folgst noch keinen Kanälen.") else tr("Keine Beiträge"), color = MaterialTheme.colorScheme.onSurfaceVariant)
         }
     }
 }
@@ -591,7 +591,7 @@ private fun FeedPage(item: Item, active: Boolean, onOpenAt: (List<Item>, Int) ->
                 Box(Modifier.fillMaxWidth().height(maxH).background(Color.Black)) {
                     StreamPlayer(solo, Modifier.fillMaxSize(), autoplay = Repo.onWifi(), active = active)
                     Box(Modifier.align(Alignment.TopEnd).padding(8.dp).size(40.dp).clip(androidx.compose.foundation.shape.CircleShape).background(Color.Black.copy(alpha = 0.5f))
-                        .clickable { Repo.showStream(solo) }, contentAlignment = Alignment.Center) { Icon(Icons.Filled.Fullscreen, "Vollbild", Modifier.size(22.dp), tint = Color.White) }
+                        .clickable { Repo.showStream(solo) }, contentAlignment = Alignment.Center) { Icon(Icons.Filled.Fullscreen, tr("Vollbild"), Modifier.size(22.dp), tint = Color.White) }
                 }
             } else {
                 val cells = medias.mapIndexed { k, (it2, p, _) ->
@@ -616,15 +616,15 @@ private fun FeedPage(item: Item, active: Boolean, onOpenAt: (List<Item>, Int) ->
     @Composable fun Header() {
         Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth().padding(bottom = 8.dp)) {
             if (chat != null) { Avatar(chat, 28); Spacer(Modifier.width(10.dp)) }
-            Text(chat?.s("title") ?: "Kanal", Modifier.weight(1f), style = MaterialTheme.typography.titleSmall, color = cs.primary, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            Text(chat?.s("title") ?: tr("Kanal"), Modifier.weight(1f), style = MaterialTheme.typography.titleSmall, color = cs.primary, maxLines = 1, overflow = TextOverflow.Ellipsis)
             Text(ChatData.timeOrDay(item.dateSec), style = MaterialTheme.typography.labelMedium, color = cs.onSurfaceVariant)
             Box(Modifier.padding(start = 4.dp).size(44.dp).clip(androidx.compose.foundation.shape.CircleShape).clickable(onClick = onMore), contentAlignment = Alignment.Center) {
-                Icon(Icons.Filled.MoreVert, "Aktionen", Modifier.size(22.dp), tint = cs.onSurfaceVariant)
+                Icon(Icons.Filled.MoreVert, tr("Aktionen"), Modifier.size(22.dp), tint = cs.onSurfaceVariant)
             }
         }
     }
     @Composable fun Translation() {
-        if (translated != null) Text(if (original) "Übersetzung zeigen (${Translate.name(Translate.target)})" else "Übersetzt aus ${Translate.fromName(srcLang ?: "")} · Original",
+        if (translated != null) Text(if (original) tr("Übersetzung zeigen ({0})", Translate.name(Translate.target)) else tr("Übersetzt aus {0} · Original", Translate.fromName(srcLang ?: "")),
             Modifier.padding(top = 6.dp).clip(RoundedCornerShape(8.dp)).clickable { original = !original }.padding(vertical = 6.dp, horizontal = 2.dp),
             style = MaterialTheme.typography.labelLarge, color = cs.primary)
     }
@@ -634,7 +634,7 @@ private fun FeedPage(item: Item, active: Boolean, onOpenAt: (List<Item>, Int) ->
     BounceSwipe(enabled = true, moveIcon = Icons.Filled.Download, deleteIcon = Icons.Filled.VisibilityOff,
         onMove = { Repo.savedFolder()?.let { Repo.copyItems(listOf(item), it.id) } },
         onDelete = {
-            android.widget.Toast.makeText(Repo.app, "Kanal ausgeblendet (wieder einblenden: ⋮ → Ausgeblendete Kanäle)", android.widget.Toast.LENGTH_SHORT).show()
+            android.widget.Toast.makeText(Repo.app, tr("Kanal ausgeblendet (wieder einblenden: ⋮ → Ausgeblendete Kanäle)"), android.widget.Toast.LENGTH_SHORT).show()
             Feed.hide(item.chatId)
         }) {
         Box(Modifier.fillMaxSize().clip(RoundedCornerShape(24.dp)).background(bg)) {
@@ -644,7 +644,7 @@ private fun FeedPage(item: Item, active: Boolean, onOpenAt: (List<Item>, Int) ->
                 Header(); Media(); Files()
                 if (body.isNotEmpty()) androidx.compose.foundation.text.selection.SelectionContainer { Text(linked, Modifier.padding(top = if (media) 12.dp else 0.dp), style = postText) }
                 Translation()
-                TextButton({ expanded = false }, Modifier.padding(top = 8.dp)) { Text("Weniger anzeigen") }
+                TextButton({ expanded = false }, Modifier.padding(top = 8.dp)) { Text(tr("Weniger anzeigen")) }
             }
         } else {
             Column(Modifier.fillMaxSize().padding(16.dp)) {
@@ -654,7 +654,7 @@ private fun FeedPage(item: Item, active: Boolean, onOpenAt: (List<Item>, Int) ->
                     if (overflows) Box(Modifier.align(Alignment.BottomCenter).fillMaxWidth().height(96.dp)
                         .background(Brush.verticalGradient(0f to bg.copy(alpha = 0f), 0.75f to bg)).clickable(indication = null, interactionSource = remember { androidx.compose.foundation.interaction.MutableInteractionSource() }) { expanded = true },
                         contentAlignment = Alignment.BottomCenter) {
-                        Text("Mehr lesen", Modifier.padding(bottom = 4.dp).clip(RoundedCornerShape(20.dp)).background(cs.primary.copy(alpha = 0.12f)).padding(horizontal = 16.dp, vertical = 8.dp), style = MaterialTheme.typography.labelLarge, color = cs.primary)
+                        Text(tr("Mehr lesen"), Modifier.padding(bottom = 4.dp).clip(RoundedCornerShape(20.dp)).background(cs.primary.copy(alpha = 0.12f)).padding(horizontal = 16.dp, vertical = 8.dp), style = MaterialTheme.typography.labelLarge, color = cs.primary)
                     }
                 }
                 Translation()

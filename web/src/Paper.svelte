@@ -16,6 +16,7 @@
 </script>
 
 <script lang="ts">
+  import { tr, loc } from './i18n'
   // A post read like a newspaper page: the first paragraph as the headline, the rest as the article, and the pictures and
   // videos placed in the text by their shape – wide ones across the full width, tall ones and square ones beside the text,
   // left and right in turn. With little text the media stand in a column on the right instead (no holes in the page).
@@ -82,14 +83,14 @@
       {#if playing === p.k && vurl}
         <!-- svelte-ignore a11y_media_has_caption --><video src={vurl} controls autoplay playsinline></video>
       {:else}
-        <button class="pic" onclick={() => play(p.k)} aria-label="Video abspielen">
+        <button class="pic" onclick={() => play(p.k)} aria-label={tr('Video abspielen')}>
           {#if thumbs[p.k]}<img src={thumbs[p.k]} alt="" />{/if}
           <span class="playBtn"><Icon name="play" size={26} fill /></span>
           {#if (p.m.media as any)?.duration}<span class="dur">{dur((p.m.media as any).duration)}</span>{/if}
         </button>
       {/if}
     {:else}
-      <button class="pic" onclick={() => (zoom = full[p.k] ?? thumbs[p.k] ?? null)} aria-label="Bild groß zeigen">
+      <button class="pic" onclick={() => (zoom = full[p.k] ?? thumbs[p.k] ?? null)} aria-label={tr('Bild groß zeigen')}>
         {#if full[p.k] ?? thumbs[p.k]}<img src={full[p.k] ?? thumbs[p.k]} alt="" class:blur={!full[p.k]} />{/if}
       </button>
     {/if}
@@ -114,7 +115,7 @@
     </div>
   {/if}
 </article>
-{#if zoom}<button class="zoom" onclick={() => (zoom = null)} aria-label="Schließen"><img src={zoom} alt="" /></button>{/if}
+{#if zoom}<button class="zoom" onclick={() => (zoom = null)} aria-label={tr('Schließen')}><img src={zoom} alt="" /></button>{/if}
 
 <style>
   .paper { max-width: 900px; margin: 0 auto; padding: 24px 24px calc(48px + env(safe-area-inset-bottom)); }

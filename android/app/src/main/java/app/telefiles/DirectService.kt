@@ -47,8 +47,8 @@ class DirectService : Service() {
     override fun onCreate() {
         super.onCreate()
         val nm = getSystemService(NotificationManager::class.java)
-        if (Build.VERSION.SDK_INT >= 26) nm.createNotificationChannel(NotificationChannel(CH, "Direkt-Verbindung", NotificationManager.IMPORTANCE_MIN).apply {
-            description = "Hält die Verbindung zu deinen anderen Geräten, damit Dateien auch im Hintergrund direkt ankommen."
+        if (Build.VERSION.SDK_INT >= 26) nm.createNotificationChannel(NotificationChannel(CH, tr("Direkt-Verbindung"), NotificationManager.IMPORTANCE_MIN).apply {
+            description = tr("Hält die Verbindung zu deinen anderen Geräten, damit Dateien auch im Hintergrund direkt ankommen.")
             setShowBadge(false)
         })
         val n = note()
@@ -77,10 +77,10 @@ class DirectService : Service() {
         super.onDestroy()
     }
 
-    private fun text(): String = if (Direct.peers > 0) "Verbunden mit ${Direct.peerNames().ifEmpty { "${Direct.peers} Gerät(en)" }}" else "Sucht deine Geräte im WLAN …"
+    private fun text(): String = if (Direct.peers > 0) tr("Verbunden mit {0}", Direct.peerNames().ifEmpty { tr("{0} Gerät(en)", Direct.peers) }) else tr("Sucht deine Geräte im WLAN …")
 
     private fun note() = NotificationCompat.Builder(this, CH)
-        .setContentTitle("Direkt-Verbindung")
+        .setContentTitle(tr("Direkt-Verbindung"))
         .setContentText(text())
         .setSmallIcon(android.R.drawable.stat_sys_data_bluetooth)
         .setOngoing(true).setSilent(true).setShowWhen(false)

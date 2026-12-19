@@ -168,7 +168,7 @@ fun MainScreen() {
             androidx.compose.runtime.CompositionLocalProvider(LocalGlass provides main) { DragLayer() }
             TabOverview()
             if (Repo.conn != "Ready" && Repo.conn != "Updating") Surface(Modifier.align(Alignment.TopCenter).padding(top = topChrome + 4.dp), shape = RoundedCornerShape(50), color = MaterialTheme.colorScheme.errorContainer, shadowElevation = 4.dp) {
-                Text(when (Repo.conn) { "WaitingForNetwork" -> "Warte auf Netz …"; "ConnectingToProxy" -> "Verbinde mit Proxy …"; else -> "Verbinde …" },
+                Text(when (Repo.conn) { "WaitingForNetwork" -> tr("Warte auf Netz …"); "ConnectingToProxy" -> tr("Verbinde mit Proxy …"); else -> tr("Verbinde …") },
                     Modifier.padding(horizontal = 14.dp, vertical = 5.dp), style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onErrorContainer)
             }
         }
@@ -279,7 +279,7 @@ private fun BoxScope.OtherTabHandle() {
 private fun ModeRail() {
     Column(Modifier.fillMaxHeight().width(30.dp).windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Start + WindowInsetsSides.Vertical)).padding(start = 3.dp, top = 6.dp, bottom = 6.dp),
         verticalArrangement = Arrangement.spacedBy(4.dp)) {
-        listOf(0 to (Icons.Filled.Folder to "Dateien"), 1 to (Icons.Filled.Forum to "Chats")).forEach { (m, v) ->
+        listOf(0 to (Icons.Filled.Folder to tr("Dateien")), 1 to (Icons.Filled.Forum to tr("Chats"))).forEach { (m, v) ->
             val on = Tabs.cur.mode == m
             val bg by androidx.compose.animation.animateColorAsState(if (on) MaterialTheme.colorScheme.secondaryContainer else MaterialTheme.colorScheme.surfaceContainerHigh.copy(alpha = 0.5f), label = "rail")
             val fg = if (on) MaterialTheme.colorScheme.onSecondaryContainer else MaterialTheme.colorScheme.onSurfaceVariant
@@ -300,11 +300,11 @@ private fun DirectAskDialog(chat: Long) {
     val scope = rememberCoroutineScope()
     var busy by remember { mutableStateOf(false) }
     GlassAlertDialog(onDismissRequest = { ChatUi.askDirect = null },
-        title = { Text("Direkt senden einschalten?") },
-        text = { Text("Dateien aus diesem Chat gehen dann direkt von Gerät zu Gerät, wenn ihr beide Telefiles habt und im selben WLAN seid – viel schneller als über Telegram. Dafür kommt eine Nachricht mit einem Schlüssel in den Chat. In Telefiles ist sie unsichtbar, in der normalen Telegram-App sieht die andere Person sie einmal.",
+        title = { Text(tr("Direkt senden einschalten?")) },
+        text = { Text(tr("Dateien aus diesem Chat gehen dann direkt von Gerät zu Gerät, wenn ihr beide Telefiles habt und im selben WLAN seid – viel schneller als über Telegram. Dafür kommt eine Nachricht mit einem Schlüssel in den Chat. In Telefiles ist sie unsichtbar, in der normalen Telegram-App sieht die andere Person sie einmal."),
             style = MaterialTheme.typography.bodyMedium) },
-        confirmButton = { Button({ busy = true; scope.launch { Direct.setChatDirect(chat, true); Repo.chatsRev++; busy = false; ChatUi.askDirect = null } }, enabled = !busy) { Text(if (busy) "Schaltet ein …" else "Einschalten") } },
-        dismissButton = { TextButton({ ChatUi.askDirect = null }) { Text("Abbrechen") } })
+        confirmButton = { Button({ busy = true; scope.launch { Direct.setChatDirect(chat, true); Repo.chatsRev++; busy = false; ChatUi.askDirect = null } }, enabled = !busy) { Text(if (busy) tr("Schaltet ein …") else tr("Einschalten")) } },
+        dismissButton = { TextButton({ ChatUi.askDirect = null }) { Text(tr("Abbrechen")) } })
 }
 
 /** Files dropped on a person: optionally a message, then "Senden". Folders cannot be sent as such: they go as a ZIP, packed in the background. */
@@ -314,11 +314,11 @@ private fun SendDialog(d: DragDrop.Send) {
     val chat = Repo.chats[d.chatId]
     val n = d.items.sumOf { it.messageIds.size }
     val what = listOfNotNull(
-        if (n == 1) d.items.first().title else if (n > 1) "$n Dateien" else null,
-        if (d.folders.size == 1) "Ordner „${d.folders.first().title}“" else if (d.folders.size > 1) "${d.folders.size} Ordner" else null).joinToString(" und ")
+        if (n == 1) d.items.first().title else if (n > 1) tr("{0} Dateien", n) else null,
+        if (d.folders.size == 1) tr("Ordner „{0}“", d.folders.first().title) else if (d.folders.size > 1) tr("{0} Ordner", d.folders.size) else null).joinToString(tr(" und "))
     GlassAlertDialog(onDismissRequest = { DragDrop.sendTo = null },
         icon = { if (chat != null) Avatar(chat, 52) },
-        title = { Text("An ${chat?.s("title") ?: "Chat"}", textAlign = androidx.compose.ui.text.style.TextAlign.Center, maxLines = 2, overflow = TextOverflow.Ellipsis) },
+        title = { Text(tr("An {0}", chat?.s("title") ?: tr("Chat")), textAlign = androidx.compose.ui.text.style.TextAlign.Center, maxLines = 2, overflow = TextOverflow.Ellipsis) },
         text = {
             Column {
                 Text(what, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 2, overflow = TextOverflow.Ellipsis)
@@ -327,20 +327,20 @@ private fun SendDialog(d: DragDrop.Send) {
                     Row(Modifier.fillMaxWidth().clip(RoundedCornerShape(12.dp)).background(MaterialTheme.colorScheme.secondaryContainer).padding(10.dp), verticalAlignment = Alignment.Top) {
                         Icon(Icons.Filled.FolderZip, null, Modifier.size(20.dp), tint = MaterialTheme.colorScheme.onSecondaryContainer)
                         Spacer(Modifier.width(10.dp))
-                        Text("Ordner lassen sich nicht direkt senden. ${if (d.folders.size == 1) "Er wird" else "Sie werden"} als ZIP-Datei verpackt und im Hintergrund gesendet – du kannst die App dabei weiter benutzen. Unterordner bleiben in der ZIP erhalten.",
+                        Text(tr("Ordner lassen sich nicht direkt senden. {0} als ZIP-Datei verpackt und im Hintergrund gesendet – du kannst die App dabei weiter benutzen. Unterordner bleiben in der ZIP erhalten.", if (d.folders.size == 1) tr("Er wird") else tr("Sie werden")),
                             style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSecondaryContainer)
                     }
                 }
                 Spacer(Modifier.height(12.dp))
-                OutlinedTextField(text, { text = it }, Modifier.fillMaxWidth(), placeholder = { Text("Nachricht hinzufügen (optional)") }, shape = RoundedCornerShape(16.dp), maxLines = 5)
+                OutlinedTextField(text, { text = it }, Modifier.fillMaxWidth(), placeholder = { Text(tr("Nachricht hinzufügen (optional)")) }, shape = RoundedCornerShape(16.dp), maxLines = 5)
             }
         },
         confirmButton = { Button({
             if (d.items.isNotEmpty()) Repo.sendToChat(d.items, d.chatId, text)
             d.folders.forEachIndexed { i, f -> Repo.sendFolderZip(f, d.chatId, if (d.items.isEmpty() && i == 0) text else "") }
             DragDrop.sendTo = null
-        }) { Icon(if (d.folders.isNotEmpty()) Icons.Filled.FolderZip else Icons.AutoMirrored.Filled.Send, null, Modifier.size(18.dp)); Spacer(Modifier.width(8.dp)); Text(if (d.folders.isNotEmpty()) "Als ZIP senden" else "Senden") } },
-        dismissButton = { TextButton({ DragDrop.sendTo = null }) { Text("Abbrechen") } })
+        }) { Icon(if (d.folders.isNotEmpty()) Icons.Filled.FolderZip else Icons.AutoMirrored.Filled.Send, null, Modifier.size(18.dp)); Spacer(Modifier.width(8.dp)); Text(if (d.folders.isNotEmpty()) tr("Als ZIP senden") else tr("Senden")) } },
+        dismissButton = { TextButton({ DragDrop.sendTo = null }) { Text(tr("Abbrechen")) } })
 }
 
 /** Folders being packed and sent: one bar each, at the bottom of the screen (like the ZIP optimizer on the Mac). */
@@ -364,7 +364,7 @@ private fun BoxScope.PackBars() {
                         val fr by androidx.compose.animation.core.animateFloatAsState(pj.frac, label = "pack")
                         LinearProgressIndicator(progress = { fr }, Modifier.fillMaxWidth().height(4.dp).clip(RoundedCornerShape(50)))
                     }
-                    IconButton({ Repo.cancelPack(pj) }) { Icon(Icons.Filled.Close, "Abbrechen", Modifier.size(18.dp)) }
+                    IconButton({ Repo.cancelPack(pj) }) { Icon(Icons.Filled.Close, tr("Abbrechen"), Modifier.size(18.dp)) }
                 }
             }
         }
@@ -380,7 +380,7 @@ object ChatData {
     suspend fun runCatchingAround(f: ChatFile): String = runCatching { ChatContext.around(f.item.chatId, f.msg.i("id")) }.getOrDefault("")
     private val userNames = HashMap<Long, String>()
 
-    private fun fileKind(sym: String) = when (sym) { "photo" -> "Foto"; "video" -> "Video"; "audio" -> "Audio"; else -> "Datei" }
+    private fun fileKind(sym: String) = when (sym) { "photo" -> tr("Foto"); "video" -> "Video"; "audio" -> "Audio"; else -> tr("Datei") }
 
     fun toFile(chatId: Long, m: J): ChatFile {
         val p = parseContent(m.d("content") ?: J())
@@ -390,11 +390,11 @@ object ChatData {
         return ChatFile(m, base.copy(isPost = false, title = name, subtitle = sub), p.text)
     }
 
-    fun shortDay(sec: Long): String = DateFormat.getDateInstance(DateFormat.MEDIUM).format(Date(sec * 1000))
+    fun shortDay(sec: Long): String = DateFormat.getDateInstance(DateFormat.MEDIUM, I18n.locale).format(Date(sec * 1000))
     fun timeOrDay(sec: Long): String {
         val now = System.currentTimeMillis()
         val ms = sec * 1000
-        return if (now - ms < 20 * 3600_000L) DateFormat.getTimeInstance(DateFormat.SHORT).format(Date(ms)) else DateFormat.getDateInstance(DateFormat.SHORT).format(Date(ms))
+        return if (now - ms < 20 * 3600_000L) DateFormat.getTimeInstance(DateFormat.SHORT, I18n.locale).format(Date(ms)) else DateFormat.getDateInstance(DateFormat.SHORT, I18n.locale).format(Date(ms))
     }
 
     private fun filtersFor(key: String) = when (key) {
@@ -486,27 +486,27 @@ object ChatData {
     suspend fun userName(id: Long): String {
         userNames[id]?.let { return it }
         val u = TdClient.call(req("@type" to "getUser", "user_id" to id))
-        val n = listOfNotNull(u.s("first_name"), u.s("last_name")).joinToString(" ").trim().ifEmpty { "Unbekannt" }
+        val n = listOfNotNull(u.s("first_name"), u.s("last_name")).joinToString(" ").trim().ifEmpty { tr("Unbekannt") }
         userNames[id] = n
         return n
     }
 
     fun preview(c: J?): String {
         if (c == null) return ""
-        if (c.type == "messageText" && Direct.isServiceText(c.d("text")?.s("text"))) return "📎 Direktübertragung eingeschaltet"
+        if (c.type == "messageText" && Direct.isServiceText(c.d("text")?.s("text"))) return tr("📎 Direktübertragung eingeschaltet")
         return when (c.type) {
             "messageText" -> c.d("text")?.s("text") ?: ""
-            "messagePhoto" -> "📷 " + (c.d("caption")?.s("text")?.takeIf { it.isNotEmpty() } ?: "Foto")
+            "messagePhoto" -> "📷 " + (c.d("caption")?.s("text")?.takeIf { it.isNotEmpty() } ?: tr("Foto"))
             "messageVideo" -> "🎞 " + (c.d("caption")?.s("text")?.takeIf { it.isNotEmpty() } ?: "Video")
-            "messageDocument" -> "📄 " + (c.d("document")?.s("file_name") ?: "Datei")
+            "messageDocument" -> "📄 " + (c.d("document")?.s("file_name") ?: tr("Datei"))
             "messageAudio" -> "🎵 " + (c.d("audio")?.s("title")?.takeIf { it.isNotEmpty() } ?: c.d("audio")?.s("file_name") ?: "Audio")
-            "messageVoiceNote" -> "🎤 Sprachnachricht"
-            "messageVideoNote" -> "⏺ Videonachricht"
-            "messageSticker" -> (c.d("sticker")?.s("emoji") ?: "") + " Sticker"
+            "messageVoiceNote" -> tr("🎤 Sprachnachricht")
+            "messageVideoNote" -> tr("⏺ Videonachricht")
+            "messageSticker" -> (c.d("sticker")?.s("emoji") ?: "") + tr(" Sticker")
             "messageAnimation" -> "GIF"
-            "messageLocation" -> "📍 Standort"
-            "messageContact" -> "👤 Kontakt"
-            "messagePoll" -> "📊 Umfrage"
+            "messageLocation" -> tr("📍 Standort")
+            "messageContact" -> tr("👤 Kontakt")
+            "messagePoll" -> tr("📊 Umfrage")
             else -> c.type.removePrefix("message")
         }.replace('\n', ' ')
     }
@@ -577,7 +577,7 @@ private fun SearchField(value: String, hint: String, onChange: (String) -> Unit,
                 BasicTextField(value, onChange, singleLine = true, textStyle = MaterialTheme.typography.bodyLarge.copy(color = MaterialTheme.colorScheme.onSurface),
                     cursorBrush = SolidColor(MaterialTheme.colorScheme.primary), modifier = Modifier.fillMaxWidth())
             }
-            if (value.isNotEmpty()) IconButton({ onChange("") }) { Icon(Icons.Filled.Close, "Löschen") }
+            if (value.isNotEmpty()) IconButton({ onChange("") }) { Icon(Icons.Filled.Close, tr("Löschen")) }
         }
     }
 }
@@ -607,14 +607,14 @@ private fun ChatList(onOpenFile: (ChatFile, List<ChatFile>) -> Unit) {
     val chatListState = androidx.compose.foundation.lazy.rememberLazyListState()
     ReportFits(chatListState)
     LazyColumn(Modifier.fillMaxSize().fadeTop(), state = chatListState, contentPadding = PaddingValues(start = 12.dp, end = 12.dp, top = 8.dp + LocalDockPad.current, bottom = 24.dp + LocalBottomPad.current)) {
-        item { Text("Chats", style = MaterialTheme.typography.titleLarge, modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp)) }
-        item { SearchField(q, "Chats und Dateien suchen", { q = it }, Modifier.padding(vertical = 8.dp)) }
+        item { Text(tr("Chats"), style = MaterialTheme.typography.titleLarge, modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp)) }
+        item { SearchField(q, tr("Chats und Dateien suchen"), { q = it }, Modifier.padding(vertical = 8.dp)) }
         if (found.isNotEmpty()) {
-            item { Text("Dateien in allen Chats", style = MaterialTheme.typography.titleSmall, color = MaterialTheme.colorScheme.primary, modifier = Modifier.padding(horizontal = 8.dp, vertical = 8.dp)) }
+            item { Text(tr("Dateien in allen Chats"), style = MaterialTheme.typography.titleSmall, color = MaterialTheme.colorScheme.primary, modifier = Modifier.padding(horizontal = 8.dp, vertical = 8.dp)) }
             itemsIndexed(found, key = { _, f -> "s${f.item.id}" }) { i, f ->
                 FileRow(f, chatTitle = Repo.chats[f.item.chatId]?.s("title"), picked = null, onOpen = { onOpenFile(f, found) }, onLong = {}, onShow = { tab.chat = f.item.chatId; ChatNav.focus = f.msg.i("id"); ChatNav.messages = true }, onCopy = null)
             }
-            item { Text("Chats", style = MaterialTheme.typography.titleSmall, color = MaterialTheme.colorScheme.primary, modifier = Modifier.padding(horizontal = 8.dp, vertical = 8.dp)) }
+            item { Text(tr("Chats"), style = MaterialTheme.typography.titleSmall, color = MaterialTheme.colorScheme.primary, modifier = Modifier.padding(horizontal = 8.dp, vertical = 8.dp)) }
         }
         itemsIndexed(chats, key = { _, c -> c.i("id") }) { i, c ->
             Box {
@@ -624,10 +624,10 @@ private fun ChatList(onOpenFile: (ChatFile, List<ChatFile>) -> Unit) {
                 Avatar(c)
                 Spacer(Modifier.width(14.dp))
                 Column(Modifier.weight(1f)) {
-                    Text(c.s("title") ?: "Chat", style = MaterialTheme.typography.titleMedium.copy(brush = inkBrushOf(MaterialTheme.colorScheme.onSurface)), maxLines = 1, overflow = TextOverflow.Ellipsis)
+                    Text(c.s("title") ?: tr("Chat"), style = MaterialTheme.typography.titleMedium.copy(brush = inkBrushOf(MaterialTheme.colorScheme.onSurface)), maxLines = 1, overflow = TextOverflow.Ellipsis)
                     Text(ChatData.preview(c.d("last_message")?.d("content")), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1, overflow = TextOverflow.Ellipsis)
                 }
-                if ((c.d("notification_settings")?.i("mute_for") ?: 0L) > 0) Icon(Icons.Filled.NotificationsOff, "Stumm", Modifier.padding(start = 6.dp).size(16.dp), tint = MaterialTheme.colorScheme.onSurfaceVariant)
+                if ((c.d("notification_settings")?.i("mute_for") ?: 0L) > 0) Icon(Icons.Filled.NotificationsOff, tr("Stumm"), Modifier.padding(start = 6.dp).size(16.dp), tint = MaterialTheme.colorScheme.onSurfaceVariant)
                 c.d("last_message")?.i("date")?.takeIf { it > 0 }?.let { Text(ChatData.timeOrDay(it), style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(start = 8.dp)) }
             }
             // long press: mute, pin to the top, archive
@@ -635,7 +635,7 @@ private fun ChatList(onOpenFile: (ChatFile, List<ChatFile>) -> Unit) {
                 val cid = c.i("id")
                 val muted = (c.d("notification_settings")?.i("mute_for") ?: 0L) > 0
                 val pinned = c.a("positions").firstOrNull { it.d("list")?.type == "chatListMain" }?.b("is_pinned") == true
-                DropdownMenuItem(text = { Text(if (muted) "Laut stellen" else "Stumm schalten") }, leadingIcon = { Icon(if (muted) Icons.Filled.Notifications else Icons.Filled.NotificationsOff, null) }, onClick = {
+                DropdownMenuItem(text = { Text(if (muted) tr("Laut stellen") else tr("Stumm schalten")) }, leadingIcon = { Icon(if (muted) Icons.Filled.Notifications else Icons.Filled.NotificationsOff, null) }, onClick = {
                     chatMenu = null
                     chatScope.launch {
                         val ns = c.d("notification_settings") ?: J()
@@ -645,23 +645,23 @@ private fun ChatList(onOpenFile: (ChatFile, List<ChatFile>) -> Unit) {
                             "use_default_show_story_poster" to true, "use_default_disable_pinned_message_notifications" to true, "use_default_disable_mention_notifications" to true)))
                         Repo.chatsRev++
                     } })
-                DropdownMenuItem(text = { Text(if (pinned) "Nicht mehr anpinnen" else "Oben anpinnen") }, leadingIcon = { Icon(Icons.Filled.PushPin, null) }, onClick = {
+                DropdownMenuItem(text = { Text(if (pinned) tr("Nicht mehr anpinnen") else tr("Oben anpinnen")) }, leadingIcon = { Icon(Icons.Filled.PushPin, null) }, onClick = {
                     chatMenu = null
                     chatScope.launch { TdClient.call(req("@type" to "toggleChatIsPinned", "chat_list" to req("@type" to "chatListMain"), "chat_id" to cid, "is_pinned" to !pinned)); Repo.chatsRev++ } })
                 if (Direct.canChatDirect(c)) {
                     val on = Direct.chatDirectOn(cid)
-                    DropdownMenuItem(text = { Text(if (on) "Direkt senden ausschalten" else "Direkt senden einschalten …") }, leadingIcon = { Icon(Icons.AutoMirrored.Filled.Send, null) }, onClick = {
+                    DropdownMenuItem(text = { Text(if (on) tr("Direkt senden ausschalten") else tr("Direkt senden einschalten …")) }, leadingIcon = { Icon(Icons.AutoMirrored.Filled.Send, null) }, onClick = {
                         chatMenu = null
                         if (on) chatScope.launch { Direct.setChatDirect(cid, false); Repo.chatsRev++ } else ChatUi.askDirect = cid
                     })
                 }
-                DropdownMenuItem(text = { Text("Archivieren") }, leadingIcon = { Icon(Icons.Filled.Archive, null) }, onClick = {
+                DropdownMenuItem(text = { Text(tr("Archivieren")) }, leadingIcon = { Icon(Icons.Filled.Archive, null) }, onClick = {
                     chatMenu = null
                     chatScope.launch { TdClient.call(req("@type" to "addChatToList", "chat_id" to cid, "chat_list" to req("@type" to "chatListArchive"))); Repo.chatsRev++ } })
             }
             }
         }
-        if (chats.isEmpty() && found.isEmpty()) item { Text("Keine Chats", Modifier.padding(24.dp), color = MaterialTheme.colorScheme.onSurfaceVariant) }
+        if (chats.isEmpty() && found.isEmpty()) item { Text(tr("Keine Chats"), Modifier.padding(24.dp), color = MaterialTheme.colorScheme.onSurfaceVariant) }
     }
 }
 
@@ -700,8 +700,8 @@ object ChatUi {
         val who = if (q.type != "message") "" else if (q.b("is_outgoing")) "Du" else q.d("sender_id")?.let { s ->
             when (s.type) { "messageSenderUser" -> ChatData.userName(s.i("user_id")); "messageSenderChat" -> Repo.chats[s.i("chat_id")]?.s("title") ?: ""; else -> "" } } ?: ""
         val quote = rep.d("quote")?.d("text")?.s("text")?.takeIf { it.isNotBlank() }
-        val txt = quote ?: if (q.type == "message") ChatData.preview(q.d("content")) else "Nachricht nicht verfügbar"
-        val out = who.ifEmpty { "Antwort" } to txt.lineSequence().map { it.trim() }.firstOrNull { it.isNotEmpty() }.orEmpty()
+        val txt = quote ?: if (q.type == "message") ChatData.preview(q.d("content")) else tr("Nachricht nicht verfügbar")
+        val out = who.ifEmpty { tr("Antwort") } to txt.lineSequence().map { it.trim() }.firstOrNull { it.isNotEmpty() }.orEmpty()
         if (q.type == "message") replies[m.i("id")] = out
         return out
     }
@@ -788,24 +788,24 @@ private fun ChatView(chatId: Long, onOpenFile: (ChatFile, List<ChatFile>) -> Uni
             .graphicsLayer { translationY = headShift; alpha = (1f + headShift / (headH.coerceAtLeast(1) * 1.2f)).coerceIn(0f, 1f) }.glass(src, 26.dp).padding(bottom = 6.dp)) {
             // who the chat is with, and the way back to the chat list
             Row(Modifier.fillMaxWidth().padding(start = 2.dp, end = 10.dp, top = 4.dp), verticalAlignment = Alignment.CenterVertically) {
-                IconButton({ tab.chat = 0L }) { Icon(Icons.AutoMirrored.Filled.ArrowBack, "Zurück") }
+                IconButton({ tab.chat = 0L }) { Icon(Icons.AutoMirrored.Filled.ArrowBack, tr("Zurück")) }
                 Avatar(chat, 30)
                 Spacer(Modifier.width(10.dp))
-                Text(chat.s("title") ?: "Chat", Modifier.weight(1f), style = MaterialTheme.typography.titleMedium, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                Text(chat.s("title") ?: tr("Chat"), Modifier.weight(1f), style = MaterialTheme.typography.titleMedium, maxLines = 1, overflow = TextOverflow.Ellipsis)
             }
             Row(Modifier.fillMaxWidth().padding(start = 10.dp, end = 2.dp, top = 2.dp, bottom = 2.dp), verticalAlignment = Alignment.CenterVertically) {
-                GlassSegmented(listOf("Dateien", "Nachrichten"), if (showMessages) 1 else 0, Modifier.weight(1f), onGlass = true) { i ->
+                GlassSegmented(listOf(tr("Dateien"), tr("Nachrichten")), if (showMessages) 1 else 0, Modifier.weight(1f), onGlass = true) { i ->
                     if (i == 0) showMessages = false else { showMessages = true; focus = null }
                 }
-                IconButton({ searching = !searching; if (!searching) query = "" }) { Icon(if (searching) Icons.Filled.Close else Icons.Filled.Search, if (searching) "Suche beenden" else "In diesem Chat suchen") }
+                IconButton({ searching = !searching; if (!searching) query = "" }) { Icon(if (searching) Icons.Filled.Close else Icons.Filled.Search, if (searching) tr("Suche beenden") else tr("In diesem Chat suchen")) }
             }
             if (searching) Column(Modifier.padding(horizontal = 10.dp, vertical = 4.dp)) {
                 Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.padding(start = 8.dp)) {
                     Icon(Icons.Filled.Forum, null, Modifier.size(14.dp), tint = MaterialTheme.colorScheme.primary)
                     Spacer(Modifier.width(6.dp))
-                    Text("Sucht nur in „${chat.s("title") ?: "Chat"}“", style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.primary, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                    Text(tr("Sucht nur in „{0}“", chat.s("title") ?: tr("Chat")), style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.primary, maxLines = 1, overflow = TextOverflow.Ellipsis)
                 }
-                SearchField(query, if (showMessages) "Nachrichten in diesem Chat suchen" else "Dateien in diesem Chat suchen", { query = it }, Modifier.padding(top = 4.dp))
+                SearchField(query, if (showMessages) tr("Nachrichten in diesem Chat suchen") else tr("Dateien in diesem Chat suchen"), { query = it }, Modifier.padding(top = 4.dp))
             }
             // the filters belong to the files: they live in the glass header, so they stay in reach while the list scrolls
             if (!showMessages) Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()).padding(horizontal = 10.dp).padding(top = 4.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -822,7 +822,7 @@ private fun ForwardDialog(fromChat: Long, m: J, close: () -> Unit) {
     val scope = rememberCoroutineScope()
     val ctx = androidx.compose.ui.platform.LocalContext.current
     val chats = remember { Repo.chats.values.filter { !Repo.isFolderChat(it) && it.s("title") != Repo.SETTINGS_TITLE }.sortedByDescending { ChatData.order(it, "chatListMain") } }
-    GlassAlertDialog(onDismissRequest = close, confirmButton = {}, dismissButton = { TextButton(close) { Text("Abbrechen") } }, title = { Text("Weiterleiten an …") }, text = {
+    GlassAlertDialog(onDismissRequest = close, confirmButton = {}, dismissButton = { TextButton(close) { Text(tr("Abbrechen")) } }, title = { Text(tr("Weiterleiten an …")) }, text = {
         LazyColumn(Modifier.heightIn(max = 420.dp)) {
             items(chats.size) { i ->
                 val c = chats[i]
@@ -830,10 +830,10 @@ private fun ForwardDialog(fromChat: Long, m: J, close: () -> Unit) {
                     close()
                     scope.launch {
                         val r = TdClient.call(req("@type" to "forwardMessages", "chat_id" to c.i("id"), "from_chat_id" to fromChat, "message_ids" to fwdIds, "send_copy" to false, "remove_caption" to false))
-                        android.widget.Toast.makeText(ctx, if (r.type == "error") "Weiterleiten nicht möglich" else "Weitergeleitet an ${c.s("title") ?: "Chat"}", android.widget.Toast.LENGTH_SHORT).show()
+                        android.widget.Toast.makeText(ctx, if (r.type == "error") tr("Weiterleiten nicht möglich") else tr("Weitergeleitet an {0}", c.s("title") ?: tr("Chat")), android.widget.Toast.LENGTH_SHORT).show()
                     }
                 }.padding(vertical = 8.dp, horizontal = 4.dp), verticalAlignment = Alignment.CenterVertically) {
-                    Avatar(c, 36); Spacer(Modifier.width(12.dp)); Text(c.s("title") ?: "Chat", maxLines = 1, overflow = TextOverflow.Ellipsis)
+                    Avatar(c, 36); Spacer(Modifier.width(12.dp)); Text(c.s("title") ?: tr("Chat"), maxLines = 1, overflow = TextOverflow.Ellipsis)
                 }
             }
         }
@@ -847,15 +847,15 @@ private fun SelectionBar(chatId: Long) {
     val scope = rememberCoroutineScope()
     var ask by remember { mutableStateOf(false) }
     Row(Modifier.fillMaxWidth().padding(horizontal = 10.dp, vertical = 6.dp).clip(RoundedCornerShape(22.dp)).background(if (androidx.compose.foundation.isSystemInDarkTheme()) Color(0xFF182533) else Color.White).padding(horizontal = 6.dp, vertical = 4.dp), verticalAlignment = Alignment.CenterVertically) {
-        IconButton({ ChatUi.sel.clear() }) { Icon(Icons.Filled.Close, "Abbrechen") }
-        Text("${ChatUi.sel.size} ausgewählt", Modifier.weight(1f), style = MaterialTheme.typography.titleSmall)
-        IconButton({ ChatUi.forwardIds = ChatUi.sel.toList().sorted(); ChatUi.forwarding = J().put("id", ChatUi.sel.first()) }) { Icon(Icons.AutoMirrored.Filled.Send, "Weiterleiten", tint = cs.primary) }
-        IconButton({ ask = true }) { Icon(Icons.Filled.Delete, "Löschen", tint = cs.error) }
+        IconButton({ ChatUi.sel.clear() }) { Icon(Icons.Filled.Close, tr("Abbrechen")) }
+        Text(tr("{0} ausgewählt", ChatUi.sel.size), Modifier.weight(1f), style = MaterialTheme.typography.titleSmall)
+        IconButton({ ChatUi.forwardIds = ChatUi.sel.toList().sorted(); ChatUi.forwarding = J().put("id", ChatUi.sel.first()) }) { Icon(Icons.AutoMirrored.Filled.Send, tr("Weiterleiten"), tint = cs.primary) }
+        IconButton({ ask = true }) { Icon(Icons.Filled.Delete, tr("Löschen"), tint = cs.error) }
     }
-    if (ask) GlassAlertDialog(onDismissRequest = { ask = false }, title = { Text("${ChatUi.sel.size} Nachrichten löschen?") }, text = { Text("Sie werden für alle im Chat gelöscht, wo es erlaubt ist, sonst nur bei dir.") },
+    if (ask) GlassAlertDialog(onDismissRequest = { ask = false }, title = { Text(tr("{0} Nachrichten löschen?", ChatUi.sel.size)) }, text = { Text(tr("Sie werden für alle im Chat gelöscht, wo es erlaubt ist, sonst nur bei dir.")) },
         confirmButton = { TextButton({ ask = false; val ids = ChatUi.sel.toList(); ChatUi.sel.clear()
-            scope.launch { ids.chunked(100).forEach { part -> val r = TdClient.call(req("@type" to "deleteMessages", "chat_id" to chatId, "message_ids" to part, "revoke" to true)); if (r.type == "error") TdClient.call(req("@type" to "deleteMessages", "chat_id" to chatId, "message_ids" to part, "revoke" to false)) } } }) { Text("Löschen", color = cs.error) } },
-        dismissButton = { TextButton({ ask = false }) { Text("Abbrechen") } })
+            scope.launch { ids.chunked(100).forEach { part -> val r = TdClient.call(req("@type" to "deleteMessages", "chat_id" to chatId, "message_ids" to part, "revoke" to true)); if (r.type == "error") TdClient.call(req("@type" to "deleteMessages", "chat_id" to chatId, "message_ids" to part, "revoke" to false)) } } }) { Text(tr("Löschen"), color = cs.error) } },
+        dismissButton = { TextButton({ ask = false }) { Text(tr("Abbrechen")) } })
 }
 
 /** The line at the bottom of a chat: text, answer to a message, draft (kept per chat), send now or later (hold the arrow), voice message (the microphone). */
@@ -892,7 +892,7 @@ private fun MessageInput(chatId: Long) {
                 val txt = req("@type" to "formattedText", "text" to t)
                 val r = if (e.d("content")?.type == "messageText") TdClient.call(req("@type" to "editMessageText", "chat_id" to chatId, "message_id" to e.i("id"), "input_message_content" to req("@type" to "inputMessageText", "text" to txt)))
                         else TdClient.call(req("@type" to "editMessageCaption", "chat_id" to chatId, "message_id" to e.i("id"), "caption" to txt))
-                if (r.type == "error") { say("Ändern nicht möglich: ${r.s("message")}"); text = t }
+                if (r.type == "error") { say(tr("Ändern nicht möglich: {0}", r.s("message"))); text = t }
             }
             return
         }
@@ -903,12 +903,12 @@ private fun MessageInput(chatId: Long) {
             if (r0 != null) q.put("reply_to", r0)
             if (at != null) q.put("options", req("@type" to "messageSendOptions", "scheduling_state" to req("@type" to "messageSchedulingStateSendAtDate", "send_date" to at)))
             val r = TdClient.call(q)
-            if (r.type == "error") { say("Senden nicht möglich: ${r.s("message")}"); text = t }
-            else if (at != null) { say("Geplant für " + java.text.DateFormat.getDateTimeInstance(java.text.DateFormat.SHORT, java.text.DateFormat.SHORT).format(java.util.Date(at * 1000))); loadScheduled() }
+            if (r.type == "error") { say(tr("Senden nicht möglich: {0}", r.s("message"))); text = t }
+            else if (at != null) { say(tr("Geplant für ") + java.text.DateFormat.getDateTimeInstance(java.text.DateFormat.SHORT, java.text.DateFormat.SHORT, I18n.locale).format(java.util.Date(at * 1000))); loadScheduled() }
         }
     }
     fun startRec() {
-        if (android.os.Build.VERSION.SDK_INT < 29) { say("Sprachnachrichten brauchen Android 10 oder neuer"); return }
+        if (android.os.Build.VERSION.SDK_INT < 29) { say(tr("Sprachnachrichten brauchen Android 10 oder neuer")); return }
         val f = java.io.File(ctx.cacheDir, "voice-${System.currentTimeMillis()}.ogg")
         runCatching {
             val rec = android.media.MediaRecorder(ctx)
@@ -916,7 +916,7 @@ private fun MessageInput(chatId: Long) {
             rec.setAudioEncoder(android.media.MediaRecorder.AudioEncoder.OPUS); rec.setAudioSamplingRate(48000); rec.setAudioEncodingBitRate(32000)
             rec.setOutputFile(f.path); rec.prepare(); rec.start()
             recording = rec; recFile = f; recStart = System.currentTimeMillis()
-        }.onFailure { say("Aufnahme nicht möglich") }
+        }.onFailure { say(tr("Aufnahme nicht möglich")) }
     }
     fun stopRec(sendIt: Boolean) {
         val rec = recording ?: return; val f = recFile
@@ -930,19 +930,19 @@ private fun MessageInput(chatId: Long) {
                 "voice_note" to req("@type" to "inputFileLocal", "path" to f.path), "duration" to secs))
             if (r0 != null) q.put("reply_to", r0)
             val r = TdClient.call(q)
-            if (r.type == "error") say("Senden nicht möglich: ${r.s("message")}")
+            if (r.type == "error") say(tr("Senden nicht möglich: {0}", r.s("message")))
         }
     }
-    val permit = androidx.activity.compose.rememberLauncherForActivityResult(androidx.activity.result.contract.ActivityResultContracts.RequestPermission()) { ok -> if (ok) startRec() else say("Ohne Mikrofon-Erlaubnis keine Sprachnachricht") }
+    val permit = androidx.activity.compose.rememberLauncherForActivityResult(androidx.activity.result.contract.ActivityResultContracts.RequestPermission()) { ok -> if (ok) startRec() else say(tr("Ohne Mikrofon-Erlaubnis keine Sprachnachricht")) }
     // attach: photos / videos from the gallery, any file, and a video message (recorded with the camera)
     var attachMenu by remember { mutableStateOf(false) }
     fun sendUris(uris: List<android.net.Uri>) { if (uris.isEmpty()) return
         val r0 = replyField(); ChatUi.replyTo = null
         scope.launch { for (u in uris) {
-            val name = ctx.contentResolver.query(u, null, null, null, null)?.use { c -> val i = c.getColumnIndex(android.provider.OpenableColumns.DISPLAY_NAME); if (i >= 0 && c.moveToFirst()) c.getString(i) else null } ?: "Datei"
+            val name = ctx.contentResolver.query(u, null, null, null, null)?.use { c -> val i = c.getColumnIndex(android.provider.OpenableColumns.DISPLAY_NAME); if (i >= 0 && c.moveToFirst()) c.getString(i) else null } ?: tr("Datei")
             Repo.syncSend(u, name, chatId)
         }; if (r0 != null) { /* replies to files are not supported by the upload queue */ } }
-        say(if (uris.size == 1) "Wird gesendet …" else "${uris.size} Dateien werden gesendet …") }
+        say(if (uris.size == 1) tr("Wird gesendet …") else tr("{0} Dateien werden gesendet …", uris.size)) }
     val pickMedia = androidx.activity.compose.rememberLauncherForActivityResult(androidx.activity.result.contract.ActivityResultContracts.PickMultipleVisualMedia(20)) { sendUris(it) }
     val pickFile = androidx.activity.compose.rememberLauncherForActivityResult(androidx.activity.result.contract.ActivityResultContracts.GetMultipleContents()) { sendUris(it) }
     val camVideo = androidx.activity.compose.rememberLauncherForActivityResult(androidx.activity.result.contract.ActivityResultContracts.StartActivityForResult()) { res ->
@@ -959,25 +959,25 @@ private fun MessageInput(chatId: Long) {
                 "video_note" to req("@type" to "inputFileLocal", "path" to f.path), "duration" to dur, "length" to len))
             if (r0 != null) q.put("reply_to", r0)
             val r = TdClient.call(q)
-            if (r.type == "error") say("Senden nicht möglich: ${r.s("message")}")
+            if (r.type == "error") say(tr("Senden nicht möglich: {0}", r.s("message")))
         }
     }
     var stickerPicker by remember { mutableStateOf(false) }
     var linkFile by remember { mutableStateOf(false) }
     fun sendContent(content: J) { val r0 = replyField(); ChatUi.replyTo = null
         scope.launch { val q = req("@type" to "sendMessage", "chat_id" to chatId, "input_message_content" to content); if (r0 != null) q.put("reply_to", r0)
-            val r = TdClient.call(q); if (r.type == "error") say("Senden nicht möglich: ${r.s("message")}") } }
+            val r = TdClient.call(q); if (r.type == "error") say(tr("Senden nicht möglich: {0}", r.s("message"))) } }
     fun sendLocation() {
         val lm = ctx.getSystemService(android.content.Context.LOCATION_SERVICE) as android.location.LocationManager
         val loc = runCatching { lm.getProviders(true).mapNotNull { lm.getLastKnownLocation(it) }.maxByOrNull { it.time } }.getOrNull()
-        if (loc == null) say("Kein Standort verfügbar – schalte den Standort ein und öffne kurz eine Karten-App")
+        if (loc == null) say(tr("Kein Standort verfügbar – schalte den Standort ein und öffne kurz eine Karten-App"))
         else sendContent(req("@type" to "inputMessageLocation", "location" to req("@type" to "location", "latitude" to loc.latitude, "longitude" to loc.longitude, "horizontal_accuracy" to loc.accuracy.toDouble()),
             "live_period" to 0, "heading" to 0, "proximity_alert_radius" to 0))
     }
     fun sendLive() {
         val lm = ctx.getSystemService(android.content.Context.LOCATION_SERVICE) as android.location.LocationManager
         val loc = runCatching { lm.getProviders(true).mapNotNull { lm.getLastKnownLocation(it) }.maxByOrNull { it.time } }.getOrNull()
-        if (loc == null) { say("Kein Standort verfügbar – schalte den Standort ein"); return }
+        if (loc == null) { say(tr("Kein Standort verfügbar – schalte den Standort ein")); return }
         val r0 = replyField(); ChatUi.replyTo = null
         scope.launch {
             val q = req("@type" to "sendMessage", "chat_id" to chatId, "input_message_content" to req("@type" to "inputMessageLocation",
@@ -985,21 +985,21 @@ private fun MessageInput(chatId: Long) {
                 "live_period" to 3600, "heading" to 0, "proximity_alert_radius" to 0))
             if (r0 != null) q.put("reply_to", r0)
             val r = TdClient.call(q)
-            if (r.type == "error") { say("Senden nicht möglich: ${r.s("message")}"); return@launch }
+            if (r.type == "error") { say(tr("Senden nicht möglich: {0}", r.s("message"))); return@launch }
             delay(2500)     // wait until Telegram has given the message its real number
             val h = TdClient.call(req("@type" to "getChatHistory", "chat_id" to chatId, "from_message_id" to 0, "offset" to 0, "limit" to 8, "only_local" to false))
             val mine = h.a("messages").firstOrNull { it.b("is_outgoing") && it.d("content")?.type == "messageLocation" && (it.d("content")?.i("live_period") ?: 0L) > 0L }
-            if (mine != null) { LiveLocation.start(ctx, chatId, mine.i("id"), 3600); say("Live-Standort für 1 Stunde (nur solange die App offen ist)") }
+            if (mine != null) { LiveLocation.start(ctx, chatId, mine.i("id"), 3600); say(tr("Live-Standort für 1 Stunde (nur solange die App offen ist)")) }
         }
     }
-    val livePermit = androidx.activity.compose.rememberLauncherForActivityResult(androidx.activity.result.contract.ActivityResultContracts.RequestPermission()) { ok -> if (ok) sendLive() else say("Ohne Standort-Erlaubnis kein Live-Standort") }
-    val locPermit = androidx.activity.compose.rememberLauncherForActivityResult(androidx.activity.result.contract.ActivityResultContracts.RequestPermission()) { ok -> if (ok) sendLocation() else say("Ohne Standort-Erlaubnis kein Standort") }
+    val livePermit = androidx.activity.compose.rememberLauncherForActivityResult(androidx.activity.result.contract.ActivityResultContracts.RequestPermission()) { ok -> if (ok) sendLive() else say(tr("Ohne Standort-Erlaubnis kein Live-Standort")) }
+    val locPermit = androidx.activity.compose.rememberLauncherForActivityResult(androidx.activity.result.contract.ActivityResultContracts.RequestPermission()) { ok -> if (ok) sendLocation() else say(tr("Ohne Standort-Erlaubnis kein Standort")) }
     val pickContact = androidx.activity.compose.rememberLauncherForActivityResult(androidx.activity.result.contract.ActivityResultContracts.PickContact()) { u ->
         if (u != null) {
-            val name = ctx.contentResolver.query(u, arrayOf(android.provider.ContactsContract.Contacts.DISPLAY_NAME), null, null, null)?.use { c -> if (c.moveToFirst()) c.getString(0) else null } ?: "Kontakt"
+            val name = ctx.contentResolver.query(u, arrayOf(android.provider.ContactsContract.Contacts.DISPLAY_NAME), null, null, null)?.use { c -> if (c.moveToFirst()) c.getString(0) else null } ?: tr("Kontakt")
             val phone = ctx.contentResolver.query(android.net.Uri.withAppendedPath(u, "data"), arrayOf(android.provider.ContactsContract.CommonDataKinds.Phone.NUMBER),
                 android.provider.ContactsContract.Data.MIMETYPE + "=?", arrayOf(android.provider.ContactsContract.CommonDataKinds.Phone.CONTENT_ITEM_TYPE), null)?.use { c -> if (c.moveToFirst()) c.getString(0) else null }
-            if (phone == null) say("Dieser Kontakt hat keine Telefonnummer")
+            if (phone == null) say(tr("Dieser Kontakt hat keine Telefonnummer"))
             else sendContent(req("@type" to "inputMessageContact", "contact" to req("@type" to "contact", "phone_number" to phone, "first_name" to name, "last_name" to "", "vcard" to "", "user_id" to 0)))
         }
     }
@@ -1011,85 +1011,85 @@ private fun MessageInput(chatId: Long) {
     Column(Modifier.fillMaxWidth().padding(horizontal = 10.dp, vertical = 6.dp).clip(RoundedCornerShape(22.dp)).background(if (androidx.compose.foundation.isSystemInDarkTheme()) Color(0xFF182533) else Color.White).padding(horizontal = 6.dp, vertical = 4.dp)) {
         if (scheduled.isNotEmpty()) Row(Modifier.fillMaxWidth().clip(RoundedCornerShape(12.dp)).clickable { showScheduled = true }.padding(horizontal = 10.dp, vertical = 6.dp), verticalAlignment = Alignment.CenterVertically) {
             Icon(Icons.Filled.Schedule, null, Modifier.size(16.dp), tint = cs.primary); Spacer(Modifier.width(8.dp))
-            Text("${scheduled.size} geplante ${if (scheduled.size == 1) "Nachricht" else "Nachrichten"}", style = MaterialTheme.typography.labelMedium, color = cs.primary)
+            Text("${scheduled.size} geplante ${if (scheduled.size == 1) tr("Nachricht") else tr("Nachrichten")}", style = MaterialTheme.typography.labelMedium, color = cs.primary)
         }
-        if (showScheduled) GlassAlertDialog(onDismissRequest = { showScheduled = false }, title = { Text("Geplante Nachrichten") },
-            confirmButton = { TextButton({ showScheduled = false }) { Text("Fertig") } },
+        if (showScheduled) GlassAlertDialog(onDismissRequest = { showScheduled = false }, title = { Text(tr("Geplante Nachrichten")) },
+            confirmButton = { TextButton({ showScheduled = false }) { Text(tr("Fertig")) } },
             text = { LazyColumn(Modifier.heightIn(max = 380.dp)) { items(scheduled.size) { i ->
                 val sm = scheduled[i]; val c = sm.d("content")
                 val t = (c?.d("text") ?: c?.d("caption"))?.s("text")?.takeIf { it.isNotBlank() } ?: ChatData.preview(c)
                 val whenSec = sm.d("scheduling_state")?.i("send_date") ?: 0L
                 Column(Modifier.padding(vertical = 6.dp)) {
                     Text(t, maxLines = 3, overflow = TextOverflow.Ellipsis)
-                    if (whenSec > 0) Text(java.text.DateFormat.getDateTimeInstance(java.text.DateFormat.MEDIUM, java.text.DateFormat.SHORT).format(java.util.Date(whenSec * 1000)), style = MaterialTheme.typography.labelSmall, color = cs.onSurfaceVariant)
+                    if (whenSec > 0) Text(java.text.DateFormat.getDateTimeInstance(java.text.DateFormat.MEDIUM, java.text.DateFormat.SHORT, I18n.locale).format(java.util.Date(whenSec * 1000)), style = MaterialTheme.typography.labelSmall, color = cs.onSurfaceVariant)
                     Row {
-                        TextButton({ scope.launch { TdClient.call(req("@type" to "editMessageSchedulingState", "chat_id" to chatId, "message_id" to sm.i("id"))); loadScheduled() } }) { Text("Jetzt senden") }
-                        TextButton({ scope.launch { TdClient.call(req("@type" to "deleteMessages", "chat_id" to chatId, "message_ids" to listOf(sm.i("id")), "revoke" to true)); loadScheduled() } }) { Text("Löschen", color = cs.error) }
+                        TextButton({ scope.launch { TdClient.call(req("@type" to "editMessageSchedulingState", "chat_id" to chatId, "message_id" to sm.i("id"))); loadScheduled() } }) { Text(tr("Jetzt senden")) }
+                        TextButton({ scope.launch { TdClient.call(req("@type" to "deleteMessages", "chat_id" to chatId, "message_ids" to listOf(sm.i("id")), "revoke" to true)); loadScheduled() } }) { Text(tr("Löschen"), color = cs.error) }
                     }
                 }
             } } })
         if (editing != null) Row(Modifier.fillMaxWidth().padding(start = 8.dp), verticalAlignment = Alignment.CenterVertically) {
             Icon(Icons.Filled.Edit, null, Modifier.size(16.dp), tint = cs.primary); Spacer(Modifier.width(8.dp))
-            Text("Nachricht ändern", Modifier.weight(1f), style = MaterialTheme.typography.labelMedium, color = cs.primary)
-            IconButton({ ChatUi.editing = null; text = "" }) { Icon(Icons.Filled.Close, "Abbrechen") }
+            Text(tr("Nachricht ändern"), Modifier.weight(1f), style = MaterialTheme.typography.labelMedium, color = cs.primary)
+            IconButton({ ChatUi.editing = null; text = "" }) { Icon(Icons.Filled.Close, tr("Abbrechen")) }
         }
         if (reply != null) Row(Modifier.fillMaxWidth().padding(start = 8.dp), verticalAlignment = Alignment.CenterVertically) {
             Box(Modifier.width(3.dp).height(30.dp).background(cs.primary))
             Spacer(Modifier.width(8.dp))
             Column(Modifier.weight(1f)) {
-                Text("Antwort", style = MaterialTheme.typography.labelMedium, color = cs.primary)
+                Text(tr("Antwort"), style = MaterialTheme.typography.labelMedium, color = cs.primary)
                 Text(ChatData.preview(reply.d("content")), style = MaterialTheme.typography.bodySmall, maxLines = 1, overflow = TextOverflow.Ellipsis, color = cs.onSurfaceVariant)
             }
-            IconButton({ ChatUi.replyTo = null }) { Icon(Icons.Filled.Close, "Antwort verwerfen") }
+            IconButton({ ChatUi.replyTo = null }) { Icon(Icons.Filled.Close, tr("Antwort verwerfen")) }
         }
         Row(verticalAlignment = Alignment.Bottom) {
             if (recording != null) {
                 Icon(Icons.Filled.FiberManualRecord, null, tint = cs.error, modifier = Modifier.padding(start = 12.dp, bottom = 14.dp).size(14.dp))
                 Text("%d:%02d".format(((System.currentTimeMillis() - recStart) / 1000) / 60, ((System.currentTimeMillis() - recStart) / 1000) % 60).also { tick }, Modifier.weight(1f).padding(start = 8.dp, bottom = 12.dp), color = cs.onSurface)
-                IconButton({ stopRec(false) }) { Icon(Icons.Filled.Delete, "Verwerfen") }
-                IconButton({ stopRec(true) }) { Icon(Icons.AutoMirrored.Filled.Send, "Senden", tint = cs.primary) }
+                IconButton({ stopRec(false) }) { Icon(Icons.Filled.Delete, tr("Verwerfen")) }
+                IconButton({ stopRec(true) }) { Icon(Icons.AutoMirrored.Filled.Send, tr("Senden"), tint = cs.primary) }
             } else {
                 Box {
-                    IconButton({ attachMenu = true }) { Icon(Icons.Filled.AttachFile, "Anhängen") }
+                    IconButton({ attachMenu = true }) { Icon(Icons.Filled.AttachFile, tr("Anhängen")) }
                     GlassDropdownMenu(attachMenu, { attachMenu = false }) {
-                        DropdownMenuItem(text = { Text("Foto oder Video") }, leadingIcon = { Icon(Icons.Filled.Image, null) }, onClick = { attachMenu = false
+                        DropdownMenuItem(text = { Text(tr("Foto oder Video")) }, leadingIcon = { Icon(Icons.Filled.Image, null) }, onClick = { attachMenu = false
                             pickMedia.launch(androidx.activity.result.PickVisualMediaRequest(androidx.activity.result.contract.ActivityResultContracts.PickVisualMedia.ImageAndVideo)) })
-                        DropdownMenuItem(text = { Text("Datei") }, leadingIcon = { Icon(Icons.Filled.InsertDriveFile, null) }, onClick = { attachMenu = false; pickFile.launch("*/*") })
-                        DropdownMenuItem(text = { Text("Aus Telefiles") }, leadingIcon = { Icon(Icons.Filled.Folder, null) }, onClick = { attachMenu = false; linkFile = true })
-                        DropdownMenuItem(text = { Text("Standort") }, leadingIcon = { Icon(Icons.Filled.LocationOn, null) }, onClick = { attachMenu = false
+                        DropdownMenuItem(text = { Text(tr("Datei")) }, leadingIcon = { Icon(Icons.Filled.InsertDriveFile, null) }, onClick = { attachMenu = false; pickFile.launch("*/*") })
+                        DropdownMenuItem(text = { Text(tr("Aus Telefiles")) }, leadingIcon = { Icon(Icons.Filled.Folder, null) }, onClick = { attachMenu = false; linkFile = true })
+                        DropdownMenuItem(text = { Text(tr("Standort")) }, leadingIcon = { Icon(Icons.Filled.LocationOn, null) }, onClick = { attachMenu = false
                             if (androidx.core.content.ContextCompat.checkSelfPermission(ctx, android.Manifest.permission.ACCESS_FINE_LOCATION) == android.content.pm.PackageManager.PERMISSION_GRANTED) sendLocation() else locPermit.launch(android.Manifest.permission.ACCESS_FINE_LOCATION) })
-                        if (LiveLocation.active == chatId) DropdownMenuItem(text = { Text("Live-Standort beenden") }, leadingIcon = { Icon(Icons.Filled.LocationOff, null) }, onClick = { attachMenu = false; LiveLocation.stop() })
-                        else DropdownMenuItem(text = { Text("Live-Standort (1 Std.)") }, leadingIcon = { Icon(Icons.Filled.MyLocation, null) }, onClick = { attachMenu = false
+                        if (LiveLocation.active == chatId) DropdownMenuItem(text = { Text(tr("Live-Standort beenden")) }, leadingIcon = { Icon(Icons.Filled.LocationOff, null) }, onClick = { attachMenu = false; LiveLocation.stop() })
+                        else DropdownMenuItem(text = { Text(tr("Live-Standort (1 Std.)")) }, leadingIcon = { Icon(Icons.Filled.MyLocation, null) }, onClick = { attachMenu = false
                             if (androidx.core.content.ContextCompat.checkSelfPermission(ctx, android.Manifest.permission.ACCESS_FINE_LOCATION) == android.content.pm.PackageManager.PERMISSION_GRANTED) sendLive() else livePermit.launch(android.Manifest.permission.ACCESS_FINE_LOCATION) })
-                        DropdownMenuItem(text = { Text("Kontakt") }, leadingIcon = { Icon(Icons.Filled.Person, null) }, onClick = { attachMenu = false; pickContact.launch(null) })
-                        DropdownMenuItem(text = { Text("Videonachricht aufnehmen") }, leadingIcon = { Icon(Icons.Filled.Videocam, null) }, onClick = { attachMenu = false
+                        DropdownMenuItem(text = { Text(tr("Kontakt")) }, leadingIcon = { Icon(Icons.Filled.Person, null) }, onClick = { attachMenu = false; pickContact.launch(null) })
+                        DropdownMenuItem(text = { Text(tr("Videonachricht aufnehmen")) }, leadingIcon = { Icon(Icons.Filled.Videocam, null) }, onClick = { attachMenu = false
                             camVideo.launch(android.content.Intent(android.provider.MediaStore.ACTION_VIDEO_CAPTURE).putExtra(android.provider.MediaStore.EXTRA_DURATION_LIMIT, 60).putExtra(android.provider.MediaStore.EXTRA_VIDEO_QUALITY, 1)) })
                     }
                 }
-                IconButton({ stickerPicker = true }) { Icon(Icons.Filled.EmojiEmotions, "Sticker und GIFs") }
-                OutlinedTextField(text, { text = it }, Modifier.weight(1f), placeholder = { Text("Nachricht") }, maxLines = 5,
+                IconButton({ stickerPicker = true }) { Icon(Icons.Filled.EmojiEmotions, tr("Sticker und GIFs")) }
+                OutlinedTextField(text, { text = it }, Modifier.weight(1f), placeholder = { Text(tr("Nachricht")) }, maxLines = 5,
                     colors = androidx.compose.material3.OutlinedTextFieldDefaults.colors(focusedBorderColor = Color.Transparent, unfocusedBorderColor = Color.Transparent))
                 if (text.isBlank()) IconButton({
                     if (androidx.core.content.ContextCompat.checkSelfPermission(ctx, android.Manifest.permission.RECORD_AUDIO) == android.content.pm.PackageManager.PERMISSION_GRANTED) startRec() else permit.launch(android.Manifest.permission.RECORD_AUDIO)
-                }) { Icon(Icons.Filled.Mic, "Sprachnachricht aufnehmen") }
+                }) { Icon(Icons.Filled.Mic, tr("Sprachnachricht aufnehmen")) }
                 else Box {
                     Box(Modifier.size(48.dp).clip(androidx.compose.foundation.shape.CircleShape).combinedClickable(onClick = { send() }, onLongClick = { later = true }), contentAlignment = Alignment.Center) {
-                        Icon(Icons.AutoMirrored.Filled.Send, "Senden (halten: später senden)", tint = cs.primary)
+                        Icon(Icons.AutoMirrored.Filled.Send, tr("Senden (halten: später senden)"), tint = cs.primary)
                     }
                     GlassDropdownMenu(later, { later = false }) {
-                        Text("Später senden", Modifier.padding(horizontal = 16.dp, vertical = 6.dp), style = MaterialTheme.typography.labelLarge, color = cs.primary)
+                        Text(tr("Später senden"), Modifier.padding(horizontal = 16.dp, vertical = 6.dp), style = MaterialTheme.typography.labelLarge, color = cs.primary)
                         fun at(h: Int, minute: Int, plusDays: Int): Long { val c = java.util.Calendar.getInstance().apply { add(java.util.Calendar.DAY_OF_YEAR, plusDays); set(java.util.Calendar.HOUR_OF_DAY, h); set(java.util.Calendar.MINUTE, minute); set(java.util.Calendar.SECOND, 0) }; return c.timeInMillis / 1000 }
                         val now = System.currentTimeMillis() / 1000
-                        DropdownMenuItem(text = { Text("In einer Stunde") }, onClick = { later = false; send(now + 3600) })
-                        DropdownMenuItem(text = { Text("Heute Abend, 20:00") }, enabled = at(20, 0, 0) > now + 120, onClick = { later = false; send(at(20, 0, 0)) })
-                        DropdownMenuItem(text = { Text("Morgen früh, 9:00") }, onClick = { later = false; send(at(9, 0, 1)) })
-                        DropdownMenuItem(text = { Text("Datum und Uhrzeit wählen …") }, onClick = {
+                        DropdownMenuItem(text = { Text(tr("In einer Stunde")) }, onClick = { later = false; send(now + 3600) })
+                        DropdownMenuItem(text = { Text(tr("Heute Abend, 20:00")) }, enabled = at(20, 0, 0) > now + 120, onClick = { later = false; send(at(20, 0, 0)) })
+                        DropdownMenuItem(text = { Text(tr("Morgen früh, 9:00")) }, onClick = { later = false; send(at(9, 0, 1)) })
+                        DropdownMenuItem(text = { Text(tr("Datum und Uhrzeit wählen …")) }, onClick = {
                             later = false
                             val now0 = java.util.Calendar.getInstance()
                             android.app.DatePickerDialog(ctx, { _, y, mo, d ->
                                 android.app.TimePickerDialog(ctx, { _, h, mi ->
                                     val c = java.util.Calendar.getInstance().apply { set(y, mo, d, h, mi, 0) }
-                                    if (c.timeInMillis / 1000 > System.currentTimeMillis() / 1000 + 30) send(c.timeInMillis / 1000) else say("Der Zeitpunkt muss in der Zukunft liegen")
+                                    if (c.timeInMillis / 1000 > System.currentTimeMillis() / 1000 + 30) send(c.timeInMillis / 1000) else say(tr("Der Zeitpunkt muss in der Zukunft liegen"))
                                 }, 12, 0, true).show()
                             }, now0.get(java.util.Calendar.YEAR), now0.get(java.util.Calendar.MONTH), now0.get(java.util.Calendar.DAY_OF_MONTH)).apply { datePicker.minDate = System.currentTimeMillis() - 1000 }.show()
                         })
@@ -1136,23 +1136,23 @@ private fun PollView(chatId: Long, m: J) {
             }
         }
         Row {
-            if (answered && !closed && !quiz) TextButton({ scope.launch { TdClient.call(req("@type" to "setPollAnswer", "chat_id" to chatId, "message_id" to m.i("id"), "option_ids" to org.json.JSONArray())); val nm = TdClient.call(req("@type" to "getMessage", "chat_id" to chatId, "message_id" to m.i("id"))); nm.d("content")?.d("poll")?.let { poll = it } } }) { Text("Stimme zurückziehen") }
-            if (!closed && m.b("is_outgoing")) TextButton({ scope.launch { TdClient.call(req("@type" to "stopPoll", "chat_id" to chatId, "message_id" to m.i("id"))); val nm = TdClient.call(req("@type" to "getMessage", "chat_id" to chatId, "message_id" to m.i("id"))); nm.d("content")?.d("poll")?.let { poll = it } } }) { Text("Umfrage beenden") }
+            if (answered && !closed && !quiz) TextButton({ scope.launch { TdClient.call(req("@type" to "setPollAnswer", "chat_id" to chatId, "message_id" to m.i("id"), "option_ids" to org.json.JSONArray())); val nm = TdClient.call(req("@type" to "getMessage", "chat_id" to chatId, "message_id" to m.i("id"))); nm.d("content")?.d("poll")?.let { poll = it } } }) { Text(tr("Stimme zurückziehen")) }
+            if (!closed && m.b("is_outgoing")) TextButton({ scope.launch { TdClient.call(req("@type" to "stopPoll", "chat_id" to chatId, "message_id" to m.i("id"))); val nm = TdClient.call(req("@type" to "getMessage", "chat_id" to chatId, "message_id" to m.i("id"))); nm.d("content")?.d("poll")?.let { poll = it } } }) { Text(tr("Umfrage beenden")) }
         }
-        Text("$total ${if (total == 1L) "Stimme" else "Stimmen"}" + if (closed) " · beendet" else if (p.b("is_anonymous")) " · anonym" else "", Modifier.padding(top = 4.dp), style = MaterialTheme.typography.labelSmall, color = cs.onSurfaceVariant)
+        Text((if (total == 1L) tr("1 Stimme") else tr("{0} Stimmen", total)) + if (closed) tr(" · beendet") else if (p.b("is_anonymous")) tr(" · anonym") else "", Modifier.padding(top = 4.dp), style = MaterialTheme.typography.labelSmall, color = cs.onSurfaceVariant)
     }
 }
 
 /** A poll as text: the question, the answers with their share (read only). */
 private fun pollText(poll: J?): String {
-    if (poll == null) return "📊 Umfrage"
+    if (poll == null) return tr("📊 Umfrage")
     val total = poll.i("total_voter_count").coerceAtLeast(0)
     val opts = poll.a("options").joinToString("\n") { o ->
         val pct = if (total > 0) " · ${o.i("vote_percentage")} %" else ""
         (if (o.b("is_chosen")) "✔ " else "○ ") + (o.d("text")?.s("text") ?: o.s("text") ?: "") + pct
     }
     val q = poll.d("question")?.s("text") ?: poll.s("question") ?: ""
-    return "📊 $q\n$opts\n$total ${if (total == 1L) "Stimme" else "Stimmen"}"
+    return "📊 $q\n$opts\n" + (if (total == 1L) tr("1 Stimme") else tr("{0} Stimmen", total))
 }
 
 /** Links, #hashtags and @names in a message: a tap opens the page, searches the hashtag in the chat, or opens the person in Telegram. */
@@ -1171,7 +1171,7 @@ private fun linkedText(body: String, color: Color): androidx.compose.ui.text.Ann
     }
 }
 
-private val filterChips = listOf("all" to "Alle", "photos" to "Bilder", "videos" to "Videos", "docs" to "Dokumente", "audio" to "Audio", "links" to "Links")
+private val filterChips = listOf("all" to tr("Alle"), "photos" to tr("Bilder"), "videos" to tr("Videos"), "docs" to tr("Dokumente"), "audio" to tr("Audio"), "links" to tr("Links"))
 
 @Composable
 private fun FilesPane(chatId: Long, query: String, key: String, onOpenFile: (ChatFile, List<ChatFile>) -> Unit, onShow: (ChatFile) -> Unit) {
@@ -1188,15 +1188,15 @@ private fun FilesPane(chatId: Long, query: String, key: String, onOpenFile: (Cha
     groupSheet?.let { gs ->
         ActionSheet(head = {
             FileTile(gs.first().item, 40); Spacer(Modifier.width(14.dp))
-            Text("${gs.size} Dateien", style = MaterialTheme.typography.titleMedium)
+            Text(tr("{0} Dateien", gs.size), style = MaterialTheme.typography.titleMedium)
         }, groups = listOf(
-            listOf(Act("Alle teilen", Icons.Filled.Share) { scope.launch {
+            listOf(Act(tr("Alle teilen"), Icons.Filled.Share) { scope.launch {
                 val fl = ArrayList<Pair<String, String?>>()
                 for (x in gs) x.item.mainFileId?.let { fid -> Repo.path(fid)?.let { p -> fl.add(p to x.item.mime) } }
-                if (fl.isNotEmpty()) shareItems(ctx, fl, emptyList()) else Repo.error = "Nichts zum Teilen."
+                if (fl.isNotEmpty()) shareItems(ctx, fl, emptyList()) else Repo.error = tr("Nichts zum Teilen.")
             } }),
-            listOf(Act("Alle in Ordner kopieren", Icons.Filled.FileCopy) { pickDialog = gs.map { it.item } },
-                Act("Alle auswählen", Icons.Filled.CheckCircle) { gs.forEach { x -> if (x.item.id !in picked) picked.add(x.item.id) } })
+            listOf(Act(tr("Alle in Ordner kopieren"), Icons.Filled.FileCopy) { pickDialog = gs.map { it.item } },
+                Act(tr("Alle auswählen"), Icons.Filled.CheckCircle) { gs.forEach { x -> if (x.item.id !in picked) picked.add(x.item.id) } })
         ), onDismiss = { groupSheet = null })
     }
 
@@ -1247,9 +1247,9 @@ private fun FilesPane(chatId: Long, query: String, key: String, onOpenFile: (Cha
         if (picked.isNotEmpty()) {
             Spacer(Modifier.height(LocalHeadPad.current))
             Row(Modifier.fillMaxWidth().padding(horizontal = 8.dp, vertical = 4.dp), verticalAlignment = Alignment.CenterVertically) {
-                IconButton({ picked.clear() }) { Icon(Icons.Filled.Close, "Auswahl beenden") }
+                IconButton({ picked.clear() }) { Icon(Icons.Filled.Close, tr("Auswahl beenden")) }
                 Text("${picked.size}", style = MaterialTheme.typography.titleLarge, modifier = Modifier.weight(1f))
-                IconButton({ pickDialog = chosen() }) { Icon(Icons.Filled.FileCopy, "In Ordner kopieren") }
+                IconButton({ pickDialog = chosen() }) { Icon(Icons.Filled.FileCopy, tr("In Ordner kopieren")) }
             }
         }
         ReportFits(listState)
@@ -1287,11 +1287,11 @@ private fun FilesPane(chatId: Long, query: String, key: String, onOpenFile: (Cha
                 }
                         }
             if (loading) item { Box(Modifier.fillMaxWidth().padding(16.dp), contentAlignment = Alignment.Center) { CircularProgressIndicator(Modifier.size(24.dp)) } }
-            else if (files.isEmpty() && next == 0L) item { Text("Keine Dateien gefunden", Modifier.padding(24.dp), color = MaterialTheme.colorScheme.onSurfaceVariant) }
+            else if (files.isEmpty() && next == 0L) item { Text(tr("Keine Dateien gefunden"), Modifier.padding(24.dp), color = MaterialTheme.colorScheme.onSurfaceVariant) }
         }
     }
     pickDialog?.let { list ->
-        PickFolder("Kopieren nach…", Repo.moveTargets(emptySet()), false, { pickDialog = null }, "Hierher kopieren") { id -> if (id != null) { Repo.copyItems(list, id); picked.clear() } }
+        PickFolder(tr("Kopieren nach…"), Repo.moveTargets(emptySet()), false, { pickDialog = null }, tr("Hierher kopieren")) { id -> if (id != null) { Repo.copyItems(list, id); picked.clear() } }
     }
 }
 
@@ -1329,11 +1329,11 @@ private fun FileContextCard(chatId: Long, f: ChatFile, onBefore: (Int) -> Unit, 
                 if (around == null) Box(Modifier.fillMaxWidth().padding(10.dp), contentAlignment = Alignment.Center) { CircularProgressIndicator(Modifier.size(20.dp)) }
             }
             Row(Modifier.fillMaxWidth().padding(start = 4.dp, end = 4.dp, bottom = 2.dp), verticalAlignment = Alignment.CenterVertically) {
-                IconButton(onNewer, enabled = hasNewer) { Icon(Icons.Filled.KeyboardArrowUp, "Neuere Datei") }
-                IconButton(onOlder, enabled = hasOlder) { Icon(Icons.Filled.KeyboardArrowDown, "Ältere Datei") }
+                IconButton(onNewer, enabled = hasNewer) { Icon(Icons.Filled.KeyboardArrowUp, tr("Neuere Datei")) }
+                IconButton(onOlder, enabled = hasOlder) { Icon(Icons.Filled.KeyboardArrowDown, tr("Ältere Datei")) }
                 Spacer(Modifier.weight(1f))
-                TextButton(onOpenInChat) { Icon(Icons.Filled.Forum, null, Modifier.size(18.dp)); Spacer(Modifier.width(6.dp)); Text("Im Chat öffnen") }
-                IconButton(onClose) { Icon(Icons.Filled.Close, "Zuklappen") }
+                TextButton(onOpenInChat) { Icon(Icons.Filled.Forum, null, Modifier.size(18.dp)); Spacer(Modifier.width(6.dp)); Text(tr("Im Chat öffnen")) }
+                IconButton(onClose) { Icon(Icons.Filled.Close, tr("Zuklappen")) }
             }
         }
     }
@@ -1351,7 +1351,7 @@ private fun FileRow(f: ChatFile, chatTitle: String?, picked: Boolean?, onOpen: (
     if (f.item.symbol == "video") LaunchedEffect(f.item.mainFileId) { delay(700); Repo.preloadVideo(f.item) }
     val own = remember(f.item.id) { f.caption.lineSequence().map { it.trim() }.firstOrNull { it.isNotEmpty() }?.takeIf { it != f.item.title } }
     // a photo or video without a name: its own caption, or else the message right next to it (same person), is its name – "Foto" moves to the second line
-    val generic = f.item.title in setOf("Foto", "Video", "Audio", "Datei")
+    val generic = f.item.title in setOf(tr("Foto"), "Video", "Audio", tr("Datei"))
     val nice by produceState(own, f.item.id) { if (generic && value == null) value = ChatData.runCatchingAround(f).takeIf { it.isNotBlank() } }
     val shownTitle = if (generic) nice ?: f.item.title else f.item.title
     val kindWord = if (generic && nice != null) f.item.title else ""
@@ -1374,7 +1374,7 @@ private fun FileRow(f: ChatFile, chatTitle: String?, picked: Boolean?, onOpen: (
                     Text(f.item.title, style = MaterialTheme.typography.titleMedium, maxLines = 2, overflow = TextOverflow.Ellipsis)
                     Text(listOfNotNull(sender.takeIf { it.isNotEmpty() }, f.item.subtitle).joinToString(" · "), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1)
                 }
-                if (onExpand != null) IconButton(onExpand, Modifier.size(40.dp)) { Icon(Icons.Filled.UnfoldLess, "Zuklappen", Modifier.size(22.dp)) }
+                if (onExpand != null) IconButton(onExpand, Modifier.size(40.dp)) { Icon(Icons.Filled.UnfoldLess, tr("Zuklappen"), Modifier.size(22.dp)) }
             }
         }
     } else
@@ -1394,10 +1394,10 @@ private fun FileRow(f: ChatFile, chatTitle: String?, picked: Boolean?, onOpen: (
                 } else Text(listOfNotNull(chatTitle, f.item.subtitle).joinToString(" · "), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1, overflow = TextOverflow.Ellipsis)
                 if (chatTitle != null && f.caption.isNotEmpty() && f.caption != f.item.title) Text(f.caption, style = MaterialTheme.typography.bodySmall, maxLines = 2, overflow = TextOverflow.Ellipsis, modifier = Modifier.padding(top = 2.dp))
             }
-            if (onExpand != null) IconButton(onExpand, Modifier.size(40.dp)) { Icon(Icons.Filled.UnfoldMore, "Im Chat aufklappen", Modifier.size(22.dp)) }
+            if (onExpand != null) IconButton(onExpand, Modifier.size(40.dp)) { Icon(Icons.Filled.UnfoldMore, tr("Im Chat aufklappen"), Modifier.size(22.dp)) }
             // ⋮: every action in the sheet from below (like in Dateien); hidden while several are being picked
             if (picked != true) Box(Modifier.size(40.dp).clip(androidx.compose.foundation.shape.CircleShape).clickable { menu = true }, contentAlignment = Alignment.Center) {
-                Icon(Icons.Filled.MoreVert, "Aktionen", Modifier.size(22.dp), tint = MaterialTheme.colorScheme.onSurfaceVariant)
+                Icon(Icons.Filled.MoreVert, tr("Aktionen"), Modifier.size(22.dp), tint = MaterialTheme.colorScheme.onSurfaceVariant)
             }
             if (menu) {
                 val ctx = LocalContext.current
@@ -1406,11 +1406,11 @@ private fun FileRow(f: ChatFile, chatTitle: String?, picked: Boolean?, onOpen: (
                     FileTile(f.item, 40); Spacer(Modifier.width(14.dp))
                     Text(f.item.title, style = MaterialTheme.typography.titleMedium, maxLines = 2, overflow = TextOverflow.Ellipsis)
                 }, groups = listOf(
-                    listOf(Act("Teilen", Icons.Filled.Share) { scope.launch { shareOne(ctx, f.item) } }),
+                    listOf(Act(tr("Teilen"), Icons.Filled.Share) { scope.launch { shareOne(ctx, f.item) } }),
                     listOfNotNull(
-                        Act("Im Chat zeigen", Icons.Filled.Forum) { onShow() },
-                        onExpand?.let { e -> Act("Hier aufklappen (Nachrichten drumherum)", Icons.Filled.UnfoldMore) { e() } },
-                        onCopy?.let { cp -> Act("In Ordner kopieren", Icons.Filled.FileCopy) { cp() } })
+                        Act(tr("Im Chat zeigen"), Icons.Filled.Forum) { onShow() },
+                        onExpand?.let { e -> Act(tr("Hier aufklappen (Nachrichten drumherum)"), Icons.Filled.UnfoldMore) { e() } },
+                        onCopy?.let { cp -> Act(tr("In Ordner kopieren"), Icons.Filled.FileCopy) { cp() } })
                 ), onDismiss = { menu = false })
             }
         }
@@ -1429,7 +1429,7 @@ private fun LinkRow(f: ChatFile, picked: Boolean?, onOpen: () -> Unit, onLong: (
                 Text(text, style = MaterialTheme.typography.bodyMedium, maxLines = 3, overflow = TextOverflow.Ellipsis)
                 Text(ChatData.shortDay(f.msg.i("date")), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
             }
-            IconButton(onShow) { Icon(Icons.Filled.Forum, "Im Chat zeigen") }
+            IconButton(onShow) { Icon(Icons.Filled.Forum, tr("Im Chat zeigen")) }
         }
     }
 }
@@ -1497,7 +1497,7 @@ private fun MessageSearch(chatId: Long, query: String, onPick: (Long) -> Unit) {
             }
         }
         if (loading) item { Box(Modifier.fillMaxWidth().padding(16.dp), contentAlignment = Alignment.Center) { CircularProgressIndicator(Modifier.size(24.dp)) } }
-        else if (hits.isEmpty()) item { Text("Nichts gefunden", Modifier.padding(24.dp), color = MaterialTheme.colorScheme.onSurfaceVariant) }
+        else if (hits.isEmpty()) item { Text(tr("Nichts gefunden"), Modifier.padding(24.dp), color = MaterialTheme.colorScheme.onSurfaceVariant) }
     }
 }
 
@@ -1659,7 +1659,7 @@ private fun sameRun(a: J, b: J) = senderKey(a) == senderKey(b) && Math.abs(b.i("
 @Composable
 private fun DayChip(sec: Long) {
     val c = java.util.Calendar.getInstance(); val y = c.get(java.util.Calendar.YEAR); c.timeInMillis = sec * 1000
-    val t = java.text.SimpleDateFormat(if (c.get(java.util.Calendar.YEAR) == y) "d. MMMM" else "d. MMMM yyyy", java.util.Locale.getDefault()).format(Date(sec * 1000))
+    val t = java.text.SimpleDateFormat(if (c.get(java.util.Calendar.YEAR) == y) tr("d. MMMM") else tr("d. MMMM yyyy"), I18n.locale).format(Date(sec * 1000))
     Box(Modifier.fillMaxWidth().padding(vertical = 10.dp), contentAlignment = Alignment.Center) {
         Surface(shape = RoundedCornerShape(50), color = MaterialTheme.colorScheme.surfaceContainerHighest.copy(alpha = 0.9f)) {
             Text(t, Modifier.padding(horizontal = 12.dp, vertical = 4.dp), style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
@@ -1685,7 +1685,7 @@ private fun MessageBubble(chatId: Long, m: J, isGroup: Boolean, highlight: Boole
     val text = if (c.type == "messagePoll" || c.type == "messageSticker") "" else if (p.file != null || p.symbol != "text") p.text else (c.d("text")?.s("text") ?: ChatData.preview(c))
     val hasFile = p.file != null
     val file = remember(m.i("id")) { if (hasFile) ChatData.toFile(chatId, m) else null }
-    val time = remember(m.i("id"), more.size) { DateFormat.getTimeInstance(DateFormat.SHORT).format(Date((more.lastOrNull() ?: m).i("date") * 1000)) }
+    val time = remember(m.i("id"), more.size) { DateFormat.getTimeInstance(DateFormat.SHORT, I18n.locale).format(Date((more.lastOrNull() ?: m).i("date") * 1000)) }
     val big = 18.dp; val small = 5.dp
     // the side of the sender is flat where messages are joined; the last one of a block has a small corner (the "tail")
     val topNear = if (joinedAbove) small else big
@@ -1757,53 +1757,53 @@ private fun MessageBubble(chatId: Long, m: J, isGroup: Boolean, highlight: Boole
                 Box(Modifier.align(Alignment.BottomEnd)) { meta() }
             }
         }
-        if (confirmDelete) GlassAlertDialog(onDismissRequest = { confirmDelete = false }, title = { Text("Nachricht löschen?") },
-            text = { Text(if (m.b("can_be_deleted_for_all_users")) "Sie wird für alle im Chat gelöscht und kann nicht zurückgeholt werden." else "Sie wird nur bei dir gelöscht.") },
-            confirmButton = { TextButton({ confirmDelete = false; actScope.launch { TdClient.call(req("@type" to "deleteMessages", "chat_id" to chatId, "message_ids" to listOf(m.i("id")), "revoke" to m.b("can_be_deleted_for_all_users"))) } }) { Text("Löschen", color = MaterialTheme.colorScheme.error) } },
-            dismissButton = { TextButton({ confirmDelete = false }) { Text("Abbrechen") } })
+        if (confirmDelete) GlassAlertDialog(onDismissRequest = { confirmDelete = false }, title = { Text(tr("Nachricht löschen?")) },
+            text = { Text(if (m.b("can_be_deleted_for_all_users")) tr("Sie wird für alle im Chat gelöscht und kann nicht zurückgeholt werden.") else tr("Sie wird nur bei dir gelöscht.")) },
+            confirmButton = { TextButton({ confirmDelete = false; actScope.launch { TdClient.call(req("@type" to "deleteMessages", "chat_id" to chatId, "message_ids" to listOf(m.i("id")), "revoke" to m.b("can_be_deleted_for_all_users"))) } }) { Text(tr("Löschen"), color = MaterialTheme.colorScheme.error) } },
+            dismissButton = { TextButton({ confirmDelete = false }) { Text(tr("Abbrechen")) } })
         // long press: what can be done with the message (like in Telegram)
         GlassDropdownMenu(actions, { actions = false }) {
             val say: (String) -> Unit = { t -> android.widget.Toast.makeText(actCtx, t, android.widget.Toast.LENGTH_SHORT).show() }
-            if (mine && (c.type == "messageText" || c.d("caption") != null || p.file != null)) DropdownMenuItem(text = { Text("Bearbeiten") }, leadingIcon = { Icon(Icons.Filled.Edit, null) }, onClick = { actions = false; ChatUi.editing = m })
-            if (m.b("can_be_deleted_for_all_users") || m.b("can_be_deleted_only_for_self")) DropdownMenuItem(text = { Text("Löschen", color = MaterialTheme.colorScheme.error) }, leadingIcon = { Icon(Icons.Filled.Delete, null, tint = MaterialTheme.colorScheme.error) }, onClick = { actions = false; confirmDelete = true })
-            DropdownMenuItem(text = { Text("Auswählen") }, leadingIcon = { Icon(Icons.Filled.CheckCircle, null) }, onClick = { actions = false; ChatUi.sel.clear(); ChatUi.selChat = chatId; ChatUi.sel.add(m.i("id")) })
-            DropdownMenuItem(text = { Text("Antworten") }, leadingIcon = { Icon(Icons.Filled.Reply, null) }, onClick = { actions = false; ChatUi.replyTo = m })
-            DropdownMenuItem(text = { Text("Weiterleiten") }, leadingIcon = { Icon(Icons.AutoMirrored.Filled.Send, null) }, onClick = { actions = false; ChatUi.forwarding = m })
-            if (text.isNotBlank()) DropdownMenuItem(text = { Text("Text kopieren") }, leadingIcon = { Icon(Icons.Filled.ContentCopy, null) }, onClick = {
+            if (mine && (c.type == "messageText" || c.d("caption") != null || p.file != null)) DropdownMenuItem(text = { Text(tr("Bearbeiten")) }, leadingIcon = { Icon(Icons.Filled.Edit, null) }, onClick = { actions = false; ChatUi.editing = m })
+            if (m.b("can_be_deleted_for_all_users") || m.b("can_be_deleted_only_for_self")) DropdownMenuItem(text = { Text(tr("Löschen"), color = MaterialTheme.colorScheme.error) }, leadingIcon = { Icon(Icons.Filled.Delete, null, tint = MaterialTheme.colorScheme.error) }, onClick = { actions = false; confirmDelete = true })
+            DropdownMenuItem(text = { Text(tr("Auswählen")) }, leadingIcon = { Icon(Icons.Filled.CheckCircle, null) }, onClick = { actions = false; ChatUi.sel.clear(); ChatUi.selChat = chatId; ChatUi.sel.add(m.i("id")) })
+            DropdownMenuItem(text = { Text(tr("Antworten")) }, leadingIcon = { Icon(Icons.Filled.Reply, null) }, onClick = { actions = false; ChatUi.replyTo = m })
+            DropdownMenuItem(text = { Text(tr("Weiterleiten")) }, leadingIcon = { Icon(Icons.AutoMirrored.Filled.Send, null) }, onClick = { actions = false; ChatUi.forwarding = m })
+            if (text.isNotBlank()) DropdownMenuItem(text = { Text(tr("Text kopieren")) }, leadingIcon = { Icon(Icons.Filled.ContentCopy, null) }, onClick = {
                 actions = false
-                (actCtx.getSystemService(android.content.Context.CLIPBOARD_SERVICE) as android.content.ClipboardManager).setPrimaryClip(android.content.ClipData.newPlainText("Nachricht", text)); say("Kopiert") })
-            DropdownMenuItem(text = { Text("In „Meine Dateien“ speichern") }, leadingIcon = { Icon(Icons.Filled.BookmarkBorder, null) }, onClick = {
+                (actCtx.getSystemService(android.content.Context.CLIPBOARD_SERVICE) as android.content.ClipboardManager).setPrimaryClip(android.content.ClipData.newPlainText(tr("Nachricht"), text)); say(tr("Kopiert")) })
+            DropdownMenuItem(text = { Text(tr("In „Meine Dateien“ speichern")) }, leadingIcon = { Icon(Icons.Filled.BookmarkBorder, null) }, onClick = {
                 actions = false
                 actScope.launch {
                     val sc = Repo.savedFolder()?.id
-                    if (sc == null) say("Nicht möglich") else {
+                    if (sc == null) say(tr("Nicht möglich")) else {
                         val r = TdClient.call(req("@type" to "forwardMessages", "chat_id" to sc, "from_chat_id" to chatId, "message_ids" to listOf(m.i("id")), "send_copy" to true, "remove_caption" to false))
-                        say(if (r.type == "error") "Nicht möglich" else "Gespeichert")
+                        say(if (r.type == "error") tr("Nicht möglich") else tr("Gespeichert"))
                     }
                 } })
-            if (m.b("is_pinned")) DropdownMenuItem(text = { Text("Pin lösen") }, leadingIcon = { Icon(Icons.Filled.PushPin, null) }, onClick = {
+            if (m.b("is_pinned")) DropdownMenuItem(text = { Text(tr("Pin lösen")) }, leadingIcon = { Icon(Icons.Filled.PushPin, null) }, onClick = {
                 actions = false
-                actScope.launch { val r = TdClient.call(req("@type" to "unpinChatMessage", "chat_id" to chatId, "message_id" to m.i("id"))); say(if (r.type == "error") "Pin lösen nicht erlaubt" else "Pin gelöst") } })
-            else DropdownMenuItem(text = { Text("Anpinnen") }, leadingIcon = { Icon(Icons.Filled.PushPin, null) }, onClick = {
+                actScope.launch { val r = TdClient.call(req("@type" to "unpinChatMessage", "chat_id" to chatId, "message_id" to m.i("id"))); say(if (r.type == "error") tr("Pin lösen nicht erlaubt") else tr("Pin gelöst")) } })
+            else DropdownMenuItem(text = { Text(tr("Anpinnen")) }, leadingIcon = { Icon(Icons.Filled.PushPin, null) }, onClick = {
                 actions = false
                 actScope.launch {
                     val r = TdClient.call(req("@type" to "pinChatMessage", "chat_id" to chatId, "message_id" to m.i("id"), "disable_notification" to true, "only_for_self" to false))
-                    say(if (r.type == "error") "Anpinnen nicht erlaubt" else "Angepinnt")
+                    say(if (r.type == "error") tr("Anpinnen nicht erlaubt") else tr("Angepinnt"))
                 } })
-            DropdownMenuItem(text = { Text("Link kopieren") }, leadingIcon = { Icon(Icons.Filled.Link, null) }, onClick = {
+            DropdownMenuItem(text = { Text(tr("Link kopieren")) }, leadingIcon = { Icon(Icons.Filled.Link, null) }, onClick = {
                 actions = false
                 actScope.launch {
                     val r = TdClient.call(req("@type" to "getMessageLink", "chat_id" to chatId, "message_id" to m.i("id"), "media_timestamp" to 0, "for_album" to false, "in_message_thread" to false))
                     val link = r.s("link")
-                    if (r.type == "error" || link.isNullOrEmpty()) say("Für diesen Chat gibt es keinen Link")
-                    else { (actCtx.getSystemService(android.content.Context.CLIPBOARD_SERVICE) as android.content.ClipboardManager).setPrimaryClip(android.content.ClipData.newPlainText("Link", link)); say("Link kopiert") }
+                    if (r.type == "error" || link.isNullOrEmpty()) say(tr("Für diesen Chat gibt es keinen Link"))
+                    else { (actCtx.getSystemService(android.content.Context.CLIPBOARD_SERVICE) as android.content.ClipboardManager).setPrimaryClip(android.content.ClipData.newPlainText(tr("Link"), link)); say(tr("Link kopiert")) }
                 } })
-            if (c.type == "messageSticker") DropdownMenuItem(text = { Text("Zu Favoriten") }, leadingIcon = { Icon(Icons.Filled.StarBorder, null) }, onClick = {
+            if (c.type == "messageSticker") DropdownMenuItem(text = { Text(tr("Zu Favoriten")) }, leadingIcon = { Icon(Icons.Filled.StarBorder, null) }, onClick = {
                 actions = false
-                actScope.launch { val r = TdClient.call(req("@type" to "addFavoriteSticker", "sticker" to req("@type" to "inputFileId", "id" to (c.d("sticker")?.d("sticker")?.i("id") ?: 0L)))); say(if (r.type == "error") "Nicht möglich" else "Sticker bei den Favoriten") } })
-            if (c.type == "messageAnimation") DropdownMenuItem(text = { Text("GIF speichern") }, leadingIcon = { Icon(Icons.Filled.StarBorder, null) }, onClick = {
+                actScope.launch { val r = TdClient.call(req("@type" to "addFavoriteSticker", "sticker" to req("@type" to "inputFileId", "id" to (c.d("sticker")?.d("sticker")?.i("id") ?: 0L)))); say(if (r.type == "error") tr("Nicht möglich") else tr("Sticker bei den Favoriten")) } })
+            if (c.type == "messageAnimation") DropdownMenuItem(text = { Text(tr("GIF speichern")) }, leadingIcon = { Icon(Icons.Filled.StarBorder, null) }, onClick = {
                 actions = false
-                actScope.launch { val r = TdClient.call(req("@type" to "addSavedAnimation", "animation" to req("@type" to "inputFileId", "id" to (c.d("animation")?.d("animation")?.i("id") ?: 0L)))); say(if (r.type == "error") "Nicht möglich" else "GIF gespeichert") } })
+                actScope.launch { val r = TdClient.call(req("@type" to "addSavedAnimation", "animation" to req("@type" to "inputFileId", "id" to (c.d("animation")?.d("animation")?.i("id") ?: 0L)))); say(if (r.type == "error") tr("Nicht möglich") else tr("GIF gespeichert")) } })
             val reactionList by produceState(listOf("👍", "❤️", "😂", "🔥", "😮", "🙏"), actions) {
                 if (!actions) return@produceState
                 val r = TdClient.call(req("@type" to "getMessageAvailableReactions", "chat_id" to chatId, "message_id" to m.i("id"), "row_size" to 8))
@@ -1816,7 +1816,7 @@ private fun MessageBubble(chatId: Long, m: J, isGroup: Boolean, highlight: Boole
                         actions = false
                         actScope.launch {
                             val r = TdClient.call(req("@type" to "addMessageReaction", "chat_id" to chatId, "message_id" to m.i("id"), "reaction_type" to req("@type" to "reactionTypeEmoji", "emoji" to e), "is_big" to false, "update_recent_reactions" to true))
-                            if (r.type == "error") say("Reaktion nicht möglich")
+                            if (r.type == "error") say(tr("Reaktion nicht möglich"))
                         } }, contentAlignment = Alignment.Center) { Text(e, fontSize = 22.sp) }
                 }
             }
@@ -1906,7 +1906,7 @@ private fun FileGroupRow(g: FileGroup, files: List<ChatFile>, open: Boolean, pic
     val total = files.sumOf { it.item.size }
     val ext = (files.first().item.fileName ?: "").substringAfterLast('.', "").uppercase()
     val date = java.text.SimpleDateFormat("dd.MM.yyyy", java.util.Locale.GERMANY).format(java.util.Date(files.first().item.dateSec * 1000))
-    val sub = listOf("${files.size} Dateien", ext, android.text.format.Formatter.formatShortFileSize(ctx, total), date).filter { it.isNotEmpty() }.joinToString(" · ")
+    val sub = listOf(tr("{0} Dateien", files.size), ext, android.text.format.Formatter.formatShortFileSize(ctx, total), date).filter { it.isNotEmpty() }.joinToString(" · ")
     CardRow(onToggle, onLong, {
         PickLead(picked) {
             // a small pile: up to three pictures, each a little turned
@@ -1918,7 +1918,7 @@ private fun FileGroupRow(g: FileGroup, files: List<ChatFile>, open: Boolean, pic
             }
         }
     }, g.title, sub, action = {
-        Icon(if (open) Icons.Filled.ExpandLess else Icons.Filled.ExpandMore, if (open) "Zuklappen" else "Aufklappen", Modifier.padding(end = 8.dp), tint = MaterialTheme.colorScheme.onSurfaceVariant)
+        Icon(if (open) Icons.Filled.ExpandLess else Icons.Filled.ExpandMore, if (open) tr("Zuklappen") else tr("Aufklappen"), Modifier.padding(end = 8.dp), tint = MaterialTheme.colorScheme.onSurfaceVariant)
     }, onMore = onMore.takeIf { picked == null })
 }
 

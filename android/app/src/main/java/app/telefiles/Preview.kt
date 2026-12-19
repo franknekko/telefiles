@@ -167,40 +167,40 @@ fun DocPage(item: Item) {
     val paper = Color(0xFFFAF7F0); val ink = Color(0xFF26231E)
     Box(Modifier.fillMaxSize().statusBarsPadding().padding(top = 64.dp), contentAlignment = Alignment.Center) {
         when (val d = doc) {
-            null -> if (!loaded) CircularProgressIndicator(color = Color.White) else Text("Diese Datei lässt sich nicht als Vorschau anzeigen.", color = Color.White.copy(alpha = 0.8f), modifier = Modifier.padding(32.dp))
+            null -> if (!loaded) CircularProgressIndicator(color = Color.White) else Text(tr("Diese Datei lässt sich nicht als Vorschau anzeigen."), color = Color.White.copy(alpha = 0.8f), modifier = Modifier.padding(32.dp))
             is PreviewDoc.Doc.Text -> if (editing) CoEditor(item, d.text, d.mono) { editing = false }
             else Box(Modifier.fillMaxSize()) {
             Surface(Modifier.fillMaxSize().padding(horizontal = 10.dp).padding(bottom = 10.dp).navigationBarsPadding(), shape = RoundedCornerShape(14.dp), color = paper, shadowElevation = 6.dp) {
                 Column(Modifier.verticalScroll(rememberScrollState()).padding(horizontal = 18.dp, vertical = 16.dp)) {
-                    SelectionContainer { Text(d.text.ifBlank { "(leer)" }, color = ink, fontFamily = if (d.mono) FontFamily.Monospace else FontFamily.Default, fontSize = if (d.mono) 13.sp else 16.sp, lineHeight = if (d.mono) 19.sp else 25.sp) }
-                    if (d.truncated) Text("… Anzeige nach 2 MB gekürzt", color = ink.copy(alpha = 0.55f), modifier = Modifier.padding(top = 12.dp), fontSize = 12.sp)
+                    SelectionContainer { Text(d.text.ifBlank { tr("(leer)") }, color = ink, fontFamily = if (d.mono) FontFamily.Monospace else FontFamily.Default, fontSize = if (d.mono) 13.sp else 16.sp, lineHeight = if (d.mono) 19.sp else 25.sp) }
+                    if (d.truncated) Text(tr("… Anzeige nach 2 MB gekürzt"), color = ink.copy(alpha = 0.55f), modifier = Modifier.padding(top = 12.dp), fontSize = 12.sp)
                 }
             }
             // write in it – together with everyone who has it open right now
             if (!d.truncated && PreviewDoc.ext(item) in setOf("txt", "md", "markdown", "csv", "tsv", "json", "xml", "yml", "yaml", "ini", "html", "htm", "css", "js", "ts", "py", "sh", "srt", "vtt", "tex", "log"))
                 androidx.compose.material3.SmallFloatingActionButton({ editing = true }, Modifier.align(Alignment.BottomEnd).padding(end = 22.dp, bottom = 26.dp).navigationBarsPadding()) {
-                    androidx.compose.material3.Icon(androidx.compose.material.icons.Icons.Filled.Edit, "Gemeinsam bearbeiten")
+                    androidx.compose.material3.Icon(androidx.compose.material.icons.Icons.Filled.Edit, tr("Gemeinsam bearbeiten"))
                 }
             }
             is PreviewDoc.Doc.Sheet -> Surface(Modifier.fillMaxSize().padding(horizontal = 10.dp).padding(bottom = 10.dp).navigationBarsPadding(), shape = RoundedCornerShape(14.dp), color = paper, shadowElevation = 6.dp) {
                 val hs = rememberScrollState()
-                if (d.rows.isEmpty()) Text("Die Tabelle ist leer.", color = ink, modifier = Modifier.padding(18.dp))
+                if (d.rows.isEmpty()) Text(tr("Die Tabelle ist leer."), color = ink, modifier = Modifier.padding(18.dp))
                 else LazyColumn(Modifier.horizontalScroll(hs)) {
                     itemsIndexed(d.rows) { i, r ->
                         Row(Modifier.background(if (i == 0) Color(0xFFEDE7D8) else if (i % 2 == 0) Color(0xFFF3EFE4) else Color.Transparent)) {
                             r.forEach { c -> Text(c, color = ink, fontSize = 13.sp, maxLines = 2, modifier = Modifier.width(130.dp).padding(horizontal = 8.dp, vertical = 7.dp)) }
                         }
                     }
-                    if (d.truncated) item { Text("… nur die ersten 500 Zeilen", color = ink.copy(alpha = 0.55f), modifier = Modifier.padding(12.dp), fontSize = 12.sp) }
+                    if (d.truncated) item { Text(tr("… nur die ersten 500 Zeilen"), color = ink.copy(alpha = 0.55f), modifier = Modifier.padding(12.dp), fontSize = 12.sp) }
                 }
             }
             is PreviewDoc.Doc.Slides -> LazyColumn(Modifier.fillMaxSize().padding(horizontal = 10.dp), verticalArrangement = Arrangement.spacedBy(12.dp), contentPadding = PaddingValues(bottom = 24.dp)) {
                 itemsIndexed(d.slides) { i, s ->
                     Surface(Modifier.fillMaxWidth(), shape = RoundedCornerShape(14.dp), color = paper, shadowElevation = 6.dp) {
                         Column(Modifier.padding(18.dp)) {
-                            Text("Folie ${i + 1}", color = ink.copy(alpha = 0.5f), fontSize = 12.sp)
+                            Text(tr("Folie {0}", i + 1), color = ink.copy(alpha = 0.5f), fontSize = 12.sp)
                             Spacer(Modifier.height(6.dp))
-                            SelectionContainer { Text(s.ifBlank { "(keine Texte)" }, color = ink, fontSize = 16.sp, lineHeight = 24.sp) }
+                            SelectionContainer { Text(s.ifBlank { tr("(keine Texte)") }, color = ink, fontSize = 16.sp, lineHeight = 24.sp) }
                         }
                     }
                 }

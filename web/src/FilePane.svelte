@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { tr, loc } from './i18n'
   // The second page on the right in split view: one more folder to look into. Opening works as on the left;
   // dragging goes both ways (the moving itself is done by the left page, so the limits and checks are the same).
   import { untrack } from 'svelte'
@@ -87,8 +88,8 @@
     localStorage.setItem('tf.sort2', JSON.stringify(sort))
   }
   const extOf = (n?: string) => (n && /\.([a-z0-9]{1,6})$/i.exec(n)?.[1]) || ''
-  const kindOf = (it: Item) => it.kind === 'post' ? 'Post' : (extOf(it.fileName) || extOf(it.title)).toUpperCase() || ({ photo: 'Foto', video: 'Video', audio: 'Audio' } as Record<string, string>)[it.icon] || 'Datei'
-  const coll = new Intl.Collator('de', { numeric: true, sensitivity: 'base' })
+  const kindOf = (it: Item) => it.kind === 'post' ? tr('Post') : (extOf(it.fileName) || extOf(it.title)).toUpperCase() || ({ photo: 'Foto', video: tr('Video'), audio: tr('Audio') } as Record<string, string>)[it.icon] || tr('Datei')
+  const coll = new Intl.Collator(loc, { numeric: true, sensitivity: 'base' })
   const sorted = $derived.by(() => {
     const s = sort
     if (!s) return items
@@ -131,22 +132,22 @@
   const sub2 = (it: Item) => [date(it.date), it.kind === 'post' ? '' : T.fmtSize(it.size), kindOf(it)].filter(Boolean).join(' · ')
   const date = (d: Date) => {
     const now = new Date()
-    if (d.toDateString() === now.toDateString()) return 'Heute, ' + d.toLocaleTimeString('de', { hour: '2-digit', minute: '2-digit' })
-    return d.toLocaleDateString('de', d.getFullYear() === now.getFullYear() ? { day: 'numeric', month: 'short' } : { day: 'numeric', month: 'short', year: 'numeric' })
+    if (d.toDateString() === now.toDateString()) return tr('Heute, ') + d.toLocaleTimeString(loc, { hour: '2-digit', minute: '2-digit' })
+    return d.toLocaleDateString(loc, d.getFullYear() === now.getFullYear() ? { day: 'numeric', month: 'short' } : { day: 'numeric', month: 'short', year: 'numeric' })
   }
 </script>
 
 <div class="pane">
   <div class="bar">
-  <nav class="crumbs" aria-label="Pfad">
+  <nav class="crumbs" aria-label={tr('Pfad')}>
     {#each path as p, i (p.id)}
       {#if i}<Icon name="chevron" size={13} color="var(--muted2)" />{/if}
       <button class="crumb" class:cur={p.id === here?.id} class:dropOn={dropOn === p.id} onclick={() => go(p)} ondragover={(e) => dragOver(e, p)} ondragleave={leave} ondrop={(e) => dropTo(e, p)}>{p.title}</button>
     {/each}
   </nav>
-  {#if view === 'gallery'}<label class="galSize" title="Größe der Kacheln"><input type="range" min="90" max="280" step="10" bind:value={gal} aria-label="Größe der Kacheln" /></label>{/if}
-  <div class="views" role="radiogroup" aria-label="Ansicht" use:pill>
-    {#each [['compact', 'rows', 'Kompakte Liste'], ['list', 'list', 'Liste'], ['gallery', 'grid', 'Galerie']] as [v, ic, label] (v)}
+  {#if view === 'gallery'}<label class="galSize" title={tr('Größe der Kacheln')}><input type="range" min="90" max="280" step="10" bind:value={gal} aria-label={tr('Größe der Kacheln')} /></label>{/if}
+  <div class="views" role="radiogroup" aria-label={tr('Ansicht')} use:pill>
+    {#each [['compact', 'rows', tr('Kompakte Liste')], ['list', 'list', tr('Liste')], ['gallery', 'grid', tr('Galerie')]] as [v, ic, label] (v)}
       <button role="radio" aria-checked={view === v} class:sel={view === v} onclick={() => (view = v as View)} aria-label={label} title={label}><Icon name={ic} size={15} /></button>
     {/each}
   </div>
@@ -155,8 +156,8 @@
   <div class="rows" class:list={view === 'list'} class:gallery={view === 'gallery'} bind:clientWidth={paneW} style:--gal="{gal}px" style:--wD="{colsFit.date}px" style:--wS="{colsFit.size}px" style:--wK="{colsFit.kind}px" ondragover={(e) => here && dragOver(e, here)} ondrop={(e) => here && dropTo(e, here)}>
     {#if view !== 'gallery' && (subs.length || items.length)}
       <div class="th">
-        {#each [['name', 'Name', 'n'], ['date', 'Datum', 'd'], ['size', 'Größe', 's'], ['kind', 'Art', 'k']] as [k, label, cls] (k)}
-          <button class={cls} class:on={sort?.key === k} onclick={() => sortBy(k as Key)} aria-label="Nach {label} sortieren" aria-pressed={sort?.key === k}>{label}{#if sort?.key === k}<span class="arrow">{sort.dir === 1 ? '▲' : '▼'}</span>{/if}{#if k !== 'name' && view === 'compact'}<span class="grip" role="presentation" title="Ziehen: Spalte breiter oder schmaler (Doppelklick: zurücksetzen)" onpointerdown={(e) => colDrag(e, k as 'date' | 'size' | 'kind')} onclick={(e) => e.stopPropagation()} ondblclick={(e) => { e.stopPropagation(); colsReset() }}></span>{/if}</button>
+        {#each [['name', tr('Name'), 'n'], ['date', tr('Datum'), 'd'], ['size', tr('Größe'), 's'], ['kind', tr('Art'), 'k']] as [k, label, cls] (k)}
+          <button class={cls} class:on={sort?.key === k} onclick={() => sortBy(k as Key)} aria-label="Nach {label} sortieren" aria-pressed={sort?.key === k}>{label}{#if sort?.key === k}<span class="arrow">{sort.dir === 1 ? '▲' : '▼'}</span>{/if}{#if k !== 'name' && view === 'compact'}<span class="grip" role="presentation" title={tr('Ziehen: Spalte breiter oder schmaler (Doppelklick: zurücksetzen)')} onpointerdown={(e) => colDrag(e, k as 'date' | 'size' | 'kind')} onclick={(e) => e.stopPropagation()} ondblclick={(e) => { e.stopPropagation(); colsReset() }}></span>{/if}</button>
         {/each}
         <span class="dotsSlot"></span>
       </div>
@@ -165,7 +166,7 @@
       <div class="rw">
       <button class="r" data-fid={f.id} class:dropOn={dropOn === f.id} onclick={() => go(f)} draggable={!f.readOnly} ondragstart={(e) => drag(e, [], [f])}
         ondragover={(e) => dragOver(e, f)} ondragleave={leave} ondrop={(e) => dropTo(e, f)}>
-        <span class="ic"><PaperFolder color={f.color} size={view === 'compact' ? 22 : view === 'list' ? 40 : Math.round(gal * 0.6)} last={f.last} seed={f.id} /></span><span class="n">{f.title}{#if view !== 'compact'}<small>{f.last ? date(new Date(f.last * 1000)) + ' · ' : ''}Ordner</small>{/if}</span><span class="d">{f.last ? date(new Date(f.last * 1000)) : ''}</span><span class="s">–</span><span class="k">Ordner</span>
+        <span class="ic"><PaperFolder color={f.color} size={view === 'compact' ? 22 : view === 'list' ? 40 : Math.round(gal * 0.6)} last={f.last} seed={f.id} /></span><span class="n">{f.title}{#if view !== 'compact'}<small>{f.last ? date(new Date(f.last * 1000)) + ' · ' : ''}{tr('Ordner')}</small>{/if}</span><span class="d">{f.last ? date(new Date(f.last * 1000)) : ''}</span><span class="s">–</span><span class="k">{tr('Ordner')}</span>
       </button>
       <span class="dotsSlot"></span>
       </div>
@@ -175,11 +176,11 @@
       <button class="r" onclick={() => onopen(it, sorted)} draggable={!here?.readOnly} ondragstart={(e) => drag(e, [it], [])}>
         <span class="ic" use:thumb={it}><FileIcon name={it.fileName || it.title} kind={it.kind === 'post' ? 'post' : it.icon} size={view === 'compact' ? 22 : view === 'list' ? 40 : Math.round(gal * 0.5)} /></span><span class="n">{it.title}{#if view !== 'compact'}<small>{sub2(it)}</small>{/if}</span><span class="d">{date(it.date)}</span><span class="s">{it.kind === 'post' ? '–' : T.fmtSize(it.size)}</span><span class="k">{kindOf(it)}</span>
       </button>
-      <button class="dots" onclick={(e) => onmenu(e, it)} aria-label="Optionen für {it.title}" title="Optionen"><Icon name="more" size={16} /></button>
+      <button class="dots" onclick={(e) => onmenu(e, it)} aria-label={tr('Optionen für {0}', it.title)} title={tr('Optionen')}><Icon name="more" size={16} /></button>
       </div>
     {/each}
     {#if more}<div class="end" use:end>{#if busy}<div class="spinner small"></div>{/if}</div>{/if}
-    {#if !busy && !more && !items.length && !subs.length}<p class="empty">Dieser Ordner ist leer.</p>{/if}
+    {#if !busy && !more && !items.length && !subs.length}<p class="empty">{tr('Dieser Ordner ist leer.')}</p>{/if}
   </div>
 </div>
 

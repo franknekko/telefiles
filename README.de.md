@@ -86,6 +86,8 @@ Einstellungen, angeheftete und ausgeblendete Ordner und der Suchindex liegen in 
 | [`android/`](android) | Android-App | Kotlin, Jetpack Compose, [TDLib](https://github.com/tdlib/td) | aktiv |
 | [`mac/`](mac) | macOS-App | SwiftUI, TDLib | pausiert |
 
+Web- und Android-App sprechen **Deutsch** und **Englisch**: Sie folgen der Sprache des Geräts, umstellen kannst du im Menü (Web) oder in den Einstellungen (Android). Die pausierte Mac-App ist nur auf Deutsch.
+
 ## Download
 
 - **Web:** einfach öffnen – <https://telefiles.franknekko.workers.dev>

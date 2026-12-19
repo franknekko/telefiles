@@ -103,7 +103,7 @@ class Act(val label: String, val icon: androidx.compose.ui.graphics.vector.Image
 suspend fun shareOne(ctx: android.content.Context, it: Item) {
     val id = it.mainFileId
     val p = id?.let { f -> Repo.path(f) }
-    if (p != null) shareItems(ctx, listOf(p to it.mime), emptyList()) else if (it.text.isNotEmpty()) shareItems(ctx, emptyList(), listOf(it.text)) else Repo.error = "Nichts zum Teilen."
+    if (p != null) shareItems(ctx, listOf(p to it.mime), emptyList()) else if (it.text.isNotEmpty()) shareItems(ctx, emptyList(), listOf(it.text)) else Repo.error = tr("Nichts zum Teilen.")
 }
 
 /** The sheet from below with every action for a file, a folder or the selection, in groups (like Dropbox). */
@@ -186,7 +186,7 @@ fun FilesScreen() {
             viewer = idx
         } else if (!Repo.loading && Repo.items.isNotEmpty()) {
             Repo.pendingOpenMsg = null
-            Repo.error = "Die Datei wurde in diesem Ordner nicht gefunden (vielleicht gelöscht)."
+            Repo.error = tr("Die Datei wurde in diesem Ordner nicht gefunden (vielleicht gelöscht).")
         }
     }
     fun toggleF(f: Folder) { val k = "f${f.id}"; if (k in picked) picked.remove(k) else picked.add(k); if (picked.isEmpty()) selMode = false }
@@ -267,15 +267,15 @@ fun FilesScreen() {
                 val onlyItems = chosenF.isEmpty()
                 val onlyFolders = chosen.isEmpty()
                 Row(Modifier.fillMaxWidth().padding(horizontal = 8.dp, vertical = 8.dp), verticalAlignment = Alignment.CenterVertically) {
-                    IconButton({ selMode = false; picked.clear() }) { Icon(Icons.Filled.Close, "Auswahl beenden") }
+                    IconButton({ selMode = false; picked.clear() }) { Icon(Icons.Filled.Close, tr("Auswahl beenden")) }
                     // how many of how many, and how big they are together
                     val bytes = chosen.sumOf { Repo.itemBytes(it) } + chosenF.sumOf { Repo.folderTotalBytes(it.id) ?: 0L }
                     Column(Modifier.weight(1f).padding(start = 4.dp)) {
-                        Text("${chosen.size + chosenF.size} von ${entries.size + subfolders.size} ausgewählt", style = MaterialTheme.typography.titleMedium, maxLines = 1)
+                        Text(tr("{0} von {1} ausgewählt", chosen.size + chosenF.size, entries.size + subfolders.size), style = MaterialTheme.typography.titleMedium, maxLines = 1)
                         if (bytes > 0) Text(Repo.formatSize(bytes), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1)
                     }
                     // all actions are in one sheet from below (like the ⋮ on every row), not a row of small buttons
-                    IconButton({ sheet = ActSheet(chosen, chosenF, true) }) { Icon(Icons.Filled.MoreVert, "Aktionen") }
+                    IconButton({ sheet = ActSheet(chosen, chosenF, true) }) { Icon(Icons.Filled.MoreVert, tr("Aktionen")) }
                 }
             }
             // the search / path bar is the first row of the list: it scrolls away with the page instead of jumping out
@@ -286,17 +286,17 @@ fun FilesScreen() {
                 Surface(shape = RoundedCornerShape(28.dp), color = MaterialTheme.colorScheme.surfaceContainerHigh, modifier = Modifier.weight(1f).height(52.dp)) {
                     Row(Modifier.padding(horizontal = 16.dp), verticalAlignment = Alignment.CenterVertically) {
                         if (mainLevel) {
-                            Icon(Icons.Filled.Menu, "Menü", Modifier.clickable { drawer = true }, tint = MaterialTheme.colorScheme.onSurfaceVariant)
+                            Icon(Icons.Filled.Menu, tr("Menü"), Modifier.clickable { drawer = true }, tint = MaterialTheme.colorScheme.onSurfaceVariant)
                             Spacer(Modifier.width(12.dp))
                         }
                         Box(Modifier.weight(1f)) {
-                            if (Repo.searchText.isEmpty()) Text(if (sel == null || sel.isSaved) "In Telefiles suchen" else "In „${sel.title}“ suchen", color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                            if (Repo.searchText.isEmpty()) Text(if (sel == null || sel.isSaved) tr("In Telefiles suchen") else tr("In „{0}“ suchen", sel.title), color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1, overflow = TextOverflow.Ellipsis)
                             androidx.compose.foundation.text.BasicTextField(Repo.searchText, { Repo.searchText = it }, singleLine = true,
                                 textStyle = MaterialTheme.typography.bodyLarge.copy(color = MaterialTheme.colorScheme.onSurface),
                                 cursorBrush = androidx.compose.ui.graphics.SolidColor(MaterialTheme.colorScheme.primary), modifier = Modifier.fillMaxWidth())
                         }
-                        if (Repo.searchText.isNotEmpty()) IconButton({ Repo.searchText = "" }) { Icon(Icons.Filled.Close, "Löschen") }
-                        else IconButton({ if (sel != null) Repo.reload() else scope.launch { Repo.scanFolders() } }) { Icon(Icons.Filled.Refresh, "Aktualisieren") }
+                        if (Repo.searchText.isNotEmpty()) IconButton({ Repo.searchText = "" }) { Icon(Icons.Filled.Close, tr("Löschen")) }
+                        else IconButton({ if (sel != null) Repo.reload() else scope.launch { Repo.scanFolders() } }) { Icon(Icons.Filled.Refresh, tr("Aktualisieren")) }
                     }
                 }
             }
@@ -304,8 +304,8 @@ fun FilesScreen() {
                 val focus = remember { androidx.compose.ui.focus.FocusRequester() }
                 LaunchedEffect(searching) { if (searching) runCatching { focus.requestFocus() } }
                 Row(Modifier.fillMaxWidth().padding(horizontal = 2.dp, vertical = 0.dp).height(52.dp), verticalAlignment = Alignment.CenterVertically) {
-                    if (mainLevel && !searching && Repo.searchText.isEmpty()) IconButton({ drawer = true }) { Icon(Icons.Filled.Menu, "Menü") }
-                    else IconButton({ if (searching) { searching = false; Repo.searchText = "" } else Repo.up() }) { Icon(Icons.AutoMirrored.Filled.ArrowBack, "Zurück") }
+                    if (mainLevel && !searching && Repo.searchText.isEmpty()) IconButton({ drawer = true }) { Icon(Icons.Filled.Menu, tr("Menü")) }
+                    else IconButton({ if (searching) { searching = false; Repo.searchText = "" } else Repo.up() }) { Icon(Icons.AutoMirrored.Filled.ArrowBack, tr("Zurück")) }
                     if (searching || Repo.searchText.isNotEmpty()) {
                         // where it searches: a chip with the folder's name; its ✕ makes it search everywhere
                         val root = Repo.searchRoot()
@@ -315,20 +315,20 @@ fun FilesScreen() {
                             Spacer(Modifier.width(4.dp))
                             Text(root.title, Modifier.weight(1f, fill = false), style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSecondaryContainer, maxLines = 1, overflow = TextOverflow.Ellipsis)
                             Box(Modifier.size(36.dp).clip(CircleShape).clickable { Repo.searchEverywhere = true }, contentAlignment = Alignment.Center) {
-                                Icon(Icons.Filled.Close, "Überall suchen", Modifier.size(14.dp), tint = MaterialTheme.colorScheme.onSecondaryContainer)
+                                Icon(Icons.Filled.Close, tr("Überall suchen"), Modifier.size(14.dp), tint = MaterialTheme.colorScheme.onSecondaryContainer)
                             }
                         }
                         Box(Modifier.weight(1f)) {
-                            if (Repo.searchText.isEmpty()) Text(if (root != null) "In diesem Ordner suchen" else "Überall suchen", color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1)
+                            if (Repo.searchText.isEmpty()) Text(if (root != null) tr("In diesem Ordner suchen") else tr("Überall suchen"), color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1)
                             androidx.compose.foundation.text.BasicTextField(Repo.searchText, { Repo.searchText = it }, singleLine = true,
                                 textStyle = MaterialTheme.typography.titleMedium.copy(color = MaterialTheme.colorScheme.onSurface),
                                 cursorBrush = androidx.compose.ui.graphics.SolidColor(MaterialTheme.colorScheme.primary), modifier = Modifier.fillMaxWidth().focusRequester(focus))
                         }
-                        IconButton({ searching = false; Repo.searchText = ""; Repo.searchEverywhere = false }) { Icon(Icons.Filled.Close, "Suche beenden") }
+                        IconButton({ searching = false; Repo.searchText = ""; Repo.searchEverywhere = false }) { Icon(Icons.Filled.Close, tr("Suche beenden")) }
                     } else {
                         if (mainLevel) {
-                            Text("Meine Dateien", Modifier.weight(1f).padding(start = 6.dp), style = MaterialTheme.typography.titleLarge, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                            IconButton({ if (sel != null) Repo.reload() else scope.launch { Repo.scanFolders() } }) { Icon(Icons.Filled.Refresh, "Aktualisieren") }
+                            Text(tr("Meine Dateien"), Modifier.weight(1f).padding(start = 6.dp), style = MaterialTheme.typography.titleLarge, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                            IconButton({ if (sel != null) Repo.reload() else scope.launch { Repo.scanFolders() } }) { Icon(Icons.Filled.Refresh, tr("Aktualisieren")) }
                         } else {
                         val crumbs = Repo.pathFolders(sel!!)
                         val crumbScroll = rememberScrollState()
@@ -343,9 +343,9 @@ fun FilesScreen() {
                                     color = if (last) MaterialTheme.colorScheme.onSurface else MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1)
                             }
                         }
-                        if (Repo.trashChatId() != null && sel.id == Repo.trashChatId()) IconButton({ dialog = Dialog2.EmptyTrash }) { Icon(Icons.Filled.DeleteForever, "Papierkorb leeren") }
+                        if (Repo.trashChatId() != null && sel.id == Repo.trashChatId()) IconButton({ dialog = Dialog2.EmptyTrash }) { Icon(Icons.Filled.DeleteForever, tr("Papierkorb leeren")) }
                         }
-                        IconButton({ searching = true }) { Icon(Icons.Filled.Search, "Suchen") }
+                        IconButton({ searching = true }) { Icon(Icons.Filled.Search, tr("Suchen")) }
                     }
                 }
             } } }
@@ -366,65 +366,65 @@ fun FilesScreen() {
                 val mediaCount = one?.messages?.count { it.d("content")?.type != "messageText" } ?: 0
                 val canSplit = one != null && one.isPost && mediaCount >= 1
                 val share = buildList {
-                    if (onlyItems && !inTrashView) add(Act("Teilen", Icons.Filled.Share) {
+                    if (onlyItems && !inTrashView) add(Act(tr("Teilen"), Icons.Filled.Share) {
                         scope.launch {
                             val fl = ArrayList<Pair<String, String?>>(); val tx = ArrayList<String>()
                             for (it in chosen) { val id = it.mainFileId; if (id != null) Repo.path(id)?.let { p -> fl.add(p to it.mime) } else if (it.text.isNotEmpty()) tx.add(it.text) }
-                            if (fl.isNotEmpty() || tx.isNotEmpty()) shareItems(shareCtx, fl, tx) else Repo.error = "Nichts zum Teilen."
+                            if (fl.isNotEmpty() || tx.isNotEmpty()) shareItems(shareCtx, fl, tx) else Repo.error = tr("Nichts zum Teilen.")
                         }
                         endSel()
                     })
-                    if (fEdit && fOne != null) add(Act("Teilen & Zugriff verwalten", Icons.Filled.PersonAdd) { dialog = Dialog2.ShareFolder(fOne) })
-                    if (fEdit && chosenF.size >= 2) add(Act("Teilen & Zugriff verwalten", Icons.Filled.PersonAdd) { dialog = Dialog2.ShareFolders(chosenF) { endSel() } })
-                    if (one != null) add(Act("Informationen", Icons.Filled.Info) { dialog = Dialog2.Info(one) })
+                    if (fEdit && fOne != null) add(Act(tr("Teilen & Zugriff verwalten"), Icons.Filled.PersonAdd) { dialog = Dialog2.ShareFolder(fOne) })
+                    if (fEdit && chosenF.size >= 2) add(Act(tr("Teilen & Zugriff verwalten"), Icons.Filled.PersonAdd) { dialog = Dialog2.ShareFolders(chosenF) { endSel() } })
+                    if (one != null) add(Act(tr("Informationen"), Icons.Filled.Info) { dialog = Dialog2.Info(one) })
                 }
                 val edit = buildList {
-                    if (keys.isNotEmpty() && !inTrashView && fNormal) add(Act(if (allPinned) "Nicht mehr anpinnen" else "Oben anpinnen", Icons.Filled.PushPin) { Repo.setPinned(keys, !allPinned); endSel() })
-                    if (one != null && !inTrashView) add(Act("Umbenennen", Icons.Filled.Edit) { dialog = Dialog2.RenameItem(one) })
-                    if (fEdit && fOne != null) add(Act("Umbenennen", Icons.Filled.Edit) { dialog = Dialog2.RenameFolder(fOne) })
-                    if (fEdit && fOne != null) add(Act("Farbe ändern", Icons.Filled.Palette) { dialog = Dialog2.FolderColor(fOne) })
-                    if (fEdit && chosenF.size >= 2) add(Act("Farbe ändern", Icons.Filled.Palette) { dialog = Dialog2.FolderColors(chosenF) { endSel() } })
-                    if (onlyItems && chosen.any { Repo.tidyName(it.title) != it.title }) add(Act("Namen aufräumen", Icons.Filled.AutoFixHigh) { Repo.tidyNames(chosen); endSel() })
-                    if (onlyItems && chosen.size >= 2 && !inTrashView) add(Act("Zu einem Post zusammenfügen", Icons.Filled.CallMerge) { Repo.startCompose(chosen); endSel() })
-                    if (canEdit && !inTrashView) add(Act("Als Dokument bearbeiten", Icons.Filled.EditNote) { Repo.startCompose(listOf(one!!)); endSel() })
-                    if (canSplit && !inTrashView) add(Act(if (mediaCount >= 2) "In einzelne Dateien ausbauen" else "Datei aus Post herauslösen", Icons.Filled.CallSplit) { Repo.splitItem(one!!); endSel() })
-                    if (onlyItems && !inTrashView) add(Act("Verschieben", Icons.Filled.DriveFileMove) { dialog = if (chosen.size == 1) Dialog2.MoveItem(chosen[0]) else Dialog2.MoveItems(chosen) })
-                    if (fEdit && fOne != null) add(Act("Verschieben", Icons.Filled.DriveFileMove) { dialog = Dialog2.MoveFolder(fOne) })
-                    if (fEdit && chosenF.size >= 2) add(Act("Verschieben", Icons.Filled.DriveFileMove) { dialog = Dialog2.MoveFolders(chosenF) { endSel() } })
-                    if (fEdit) add(Act("Ausblenden", Icons.Filled.VisibilityOff) { chosenF.forEach { Repo.setHidden(it.id, true) }; endSel() })
+                    if (keys.isNotEmpty() && !inTrashView && fNormal) add(Act(if (allPinned) tr("Nicht mehr anpinnen") else tr("Oben anpinnen"), Icons.Filled.PushPin) { Repo.setPinned(keys, !allPinned); endSel() })
+                    if (one != null && !inTrashView) add(Act(tr("Umbenennen"), Icons.Filled.Edit) { dialog = Dialog2.RenameItem(one) })
+                    if (fEdit && fOne != null) add(Act(tr("Umbenennen"), Icons.Filled.Edit) { dialog = Dialog2.RenameFolder(fOne) })
+                    if (fEdit && fOne != null) add(Act(tr("Farbe ändern"), Icons.Filled.Palette) { dialog = Dialog2.FolderColor(fOne) })
+                    if (fEdit && chosenF.size >= 2) add(Act(tr("Farbe ändern"), Icons.Filled.Palette) { dialog = Dialog2.FolderColors(chosenF) { endSel() } })
+                    if (onlyItems && chosen.any { Repo.tidyName(it.title) != it.title }) add(Act(tr("Namen aufräumen"), Icons.Filled.AutoFixHigh) { Repo.tidyNames(chosen); endSel() })
+                    if (onlyItems && chosen.size >= 2 && !inTrashView) add(Act(tr("Zu einem Post zusammenfügen"), Icons.Filled.CallMerge) { Repo.startCompose(chosen); endSel() })
+                    if (canEdit && !inTrashView) add(Act(tr("Als Dokument bearbeiten"), Icons.Filled.EditNote) { Repo.startCompose(listOf(one!!)); endSel() })
+                    if (canSplit && !inTrashView) add(Act(if (mediaCount >= 2) tr("In einzelne Dateien ausbauen") else tr("Datei aus Post herauslösen"), Icons.Filled.CallSplit) { Repo.splitItem(one!!); endSel() })
+                    if (onlyItems && !inTrashView) add(Act(tr("Verschieben"), Icons.Filled.DriveFileMove) { dialog = if (chosen.size == 1) Dialog2.MoveItem(chosen[0]) else Dialog2.MoveItems(chosen) })
+                    if (fEdit && fOne != null) add(Act(tr("Verschieben"), Icons.Filled.DriveFileMove) { dialog = Dialog2.MoveFolder(fOne) })
+                    if (fEdit && chosenF.size >= 2) add(Act(tr("Verschieben"), Icons.Filled.DriveFileMove) { dialog = Dialog2.MoveFolders(chosenF) { endSel() } })
+                    if (fEdit) add(Act(tr("Ausblenden"), Icons.Filled.VisibilityOff) { chosenF.forEach { Repo.setHidden(it.id, true) }; endSel() })
                     // podcasts: what you have heard goes into the Papierkorb after 5 days (only in folders where this is on)
-                    if (fEdit && fOne != null) add(Act(if (Repo.autoTrashOn(fOne.id)) "Gehörtes nicht mehr automatisch löschen" else "Gehörtes nach 5 Tagen löschen", Icons.Filled.AutoDelete) { Repo.setAutoTrash(fOne.id, !Repo.autoTrashOn(fOne.id)); endSel() })
-                    if (!sh.fromSel) add(Act("Auswählen", Icons.Filled.CheckCircle) { selMode = true; keys.forEach { if (it !in picked) picked.add(it) } })
+                    if (fEdit && fOne != null) add(Act(if (Repo.autoTrashOn(fOne.id)) tr("Gehörtes nicht mehr automatisch löschen") else tr("Gehörtes nach 5 Tagen löschen"), Icons.Filled.AutoDelete) { Repo.setAutoTrash(fOne.id, !Repo.autoTrashOn(fOne.id)); endSel() })
+                    if (!sh.fromSel) add(Act(tr("Auswählen"), Icons.Filled.CheckCircle) { selMode = true; keys.forEach { if (it !in picked) picked.add(it) } })
                 }
                 // offline (like Dropbox): kept on the phone for good, opens without a connection
                 val offlineActs = buildList {
                     if (onlyItems && chosen.isNotEmpty() && !inTrashView && chosen.none { Offline.folderOn(it.chatId) }) {
                         val allOn = chosen.all { Offline.itemDirect(it) }
-                        add(Act(if (allOn) "Nicht mehr offline verfügbar" else "Offline verfügbar machen", if (allOn) Icons.Filled.CloudOff else Icons.Filled.OfflinePin) { Offline.set(chosen.map { it.id }, !allOn); endSel() })
+                        add(Act(if (allOn) tr("Nicht mehr offline verfügbar") else tr("Offline verfügbar machen"), if (allOn) Icons.Filled.CloudOff else Icons.Filled.OfflinePin) { Offline.set(chosen.map { it.id }, !allOn); endSel() })
                     }
                     if (onlyFolders && chosenF.isNotEmpty() && fNormal && chosenF.none { it.isSaved || Repo.trashChatId() == it.id } && chosenF.none { f -> Repo.parent(f.id)?.let { Offline.folderOn(it) } == true }) {
                         val allOn = chosenF.all { Offline.folderDirect(it.id) }
-                        add(Act(if (allOn) "Nicht mehr offline verfügbar" else "Offline verfügbar machen", if (allOn) Icons.Filled.CloudOff else Icons.Filled.OfflinePin) { Offline.set(chosenF.map { "f${it.id}" }, !allOn); endSel() })
+                        add(Act(if (allOn) tr("Nicht mehr offline verfügbar") else tr("Offline verfügbar machen"), if (allOn) Icons.Filled.CloudOff else Icons.Filled.OfflinePin) { Offline.set(chosenF.map { "f${it.id}" }, !allOn); endSel() })
                     }
                 }
                 // the folder open in the other tab: copy or move there in one step (or open a folder in the other tab)
                 val other = Tabs.otherFolder()?.takeIf { o -> o.id != sel?.id && o.id != Repo.trashChatId() }
                 val tabActs = buildList {
-                    if (fOne != null && fNormal && !fOne.isSaved && Repo.trashChatId() != fOne.id) add(Act(if (Tabs.list.size < 2) "In zweitem Tab öffnen" else "Im anderen Tab öffnen", Icons.Filled.Tab) { Tabs.openInOther(fOne); endSel() })
+                    if (fOne != null && fNormal && !fOne.isSaved && Repo.trashChatId() != fOne.id) add(Act(if (Tabs.list.size < 2) tr("In zweitem Tab öffnen") else tr("Im anderen Tab öffnen"), Icons.Filled.Tab) { Tabs.openInOther(fOne); endSel() })
                     if (other != null && !inTrashView) {
-                        val on = if (other.isSaved) "Meine Dateien" else other.title
+                        val on = if (other.isSaved) tr("Meine Dateien") else other.title
                         if (onlyItems) {
-                            add(Act("Nach „$on“ kopieren", Icons.Filled.FileCopy) { Repo.copyItems(chosen, other.id); endSel() })
-                            add(Act("Nach „$on“ verschieben", Icons.Filled.DriveFileMove) { Repo.moveItems(chosen, other.id); endSel() })
+                            add(Act(tr("Nach „{0}“ kopieren", on), Icons.Filled.FileCopy) { Repo.copyItems(chosen, other.id); endSel() })
+                            add(Act(tr("Nach „{0}“ verschieben", on), Icons.Filled.DriveFileMove) { Repo.moveItems(chosen, other.id); endSel() })
                         } else if (fEdit && chosenF.none { f -> generateSequence(other.id) { Repo.parent(it) }.take(40).any { it == f.id } }) {
-                            add(Act("Nach „$on“ verschieben", Icons.Filled.DriveFileMove) { chosenF.forEach { Repo.moveFolder(it.id, if (other.isSaved) null else other.id) }; endSel() })
+                            add(Act(tr("Nach „{0}“ verschieben", on), Icons.Filled.DriveFileMove) { chosenF.forEach { Repo.moveFolder(it.id, if (other.isSaved) null else other.id) }; endSel() })
                         }
                     }
                 }
                 val remove = buildList {
-                    if (onlyItems && inTrashView) add(Act("Wiederherstellen", Icons.Filled.Restore) { Repo.restoreFromTrash(chosen); endSel() })
-                    if (onlyFolders && fTrash) add(Act("Wiederherstellen", Icons.Filled.Restore) { chosenF.forEach { Repo.restoreFolder(it) }; endSel() })
-                    if (chosenF.none { it.isSaved || Repo.trashChatId() == it.id }) add(Act(if (inTrashView || fTrash) "Endgültig löschen" else "Löschen", Icons.Filled.Delete, danger = true) {
+                    if (onlyItems && inTrashView) add(Act(tr("Wiederherstellen"), Icons.Filled.Restore) { Repo.restoreFromTrash(chosen); endSel() })
+                    if (onlyFolders && fTrash) add(Act(tr("Wiederherstellen"), Icons.Filled.Restore) { chosenF.forEach { Repo.restoreFolder(it) }; endSel() })
+                    if (chosenF.none { it.isSaved || Repo.trashChatId() == it.id }) add(Act(if (inTrashView || fTrash) tr("Endgültig löschen") else tr("Löschen"), Icons.Filled.Delete, danger = true) {
                         if (fTrash && onlyFolders) { chosenF.firstOrNull()?.let { dialog = Dialog2.DeleteFolder(it) } }
                         else {
                             val fl = chosenF.filter { it.id !in Repo.trashedFolders }
@@ -440,27 +440,27 @@ fun FilesScreen() {
                     when {
                         one != null -> { FileTile(one, 40); Spacer(Modifier.width(14.dp)); Text(one.title, style = MaterialTheme.typography.titleMedium, maxLines = 2, overflow = TextOverflow.Ellipsis) }
                         fOne != null -> { FolderIcon(fOne, 40); Spacer(Modifier.width(14.dp)); Text(fOne.title, style = MaterialTheme.typography.titleMedium, maxLines = 2, overflow = TextOverflow.Ellipsis) }
-                        else -> Text(keys.size.let { n -> if (n == 1) "1 Eintrag ausgewählt" else "$n Einträge ausgewählt" }, style = MaterialTheme.typography.titleMedium)
+                        else -> Text(keys.size.let { n -> if (n == 1) tr("1 Eintrag ausgewählt") else tr("{0} Einträge ausgewählt", n) }, style = MaterialTheme.typography.titleMedium)
                     }
                 }, groups = listOf(share, tabActs, offlineActs, edit, remove), onDismiss = { sheet = null })
             }
             if (showHidden) GlassAlertDialog(onDismissRequest = { showHidden = false }, shape = RoundedCornerShape(28.dp),
-                confirmButton = { TextButton({ showHidden = false }) { Text("Fertig") } },
-                dismissButton = { if (Repo.hidden.size > 1) TextButton({ Repo.hidden.toList().forEach { Repo.setHidden(it, false) }; showHidden = false }) { Text("Alle einblenden") } },
+                confirmButton = { TextButton({ showHidden = false }) { Text(tr("Fertig")) } },
+                dismissButton = { if (Repo.hidden.size > 1) TextButton({ Repo.hidden.toList().forEach { Repo.setHidden(it, false) }; showHidden = false }) { Text(tr("Alle einblenden")) } },
                 icon = { Icon(Icons.Filled.VisibilityOff, null) },
-                title = { Text("Ausgeblendete Ordner") },
+                title = { Text(tr("Ausgeblendete Ordner")) },
                 text = {
                     val hf = Repo.folders.filter { it.id in Repo.hidden }
-                    if (hf.isEmpty()) Text("Keine Ordner ausgeblendet.", color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    if (hf.isEmpty()) Text(tr("Keine Ordner ausgeblendet."), color = MaterialTheme.colorScheme.onSurfaceVariant)
                     else Column(Modifier.heightIn(max = 380.dp).verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                        Text("Diese Ordner erscheinen nicht in der Liste.", style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(bottom = 6.dp))
+                        Text(tr("Diese Ordner erscheinen nicht in der Liste."), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(bottom = 6.dp))
                         hf.forEach { f ->
                             Surface(shape = RoundedCornerShape(16.dp), color = MaterialTheme.colorScheme.surfaceContainerHigh) {
                                 Row(Modifier.fillMaxWidth().padding(start = 10.dp, end = 6.dp, top = 4.dp, bottom = 4.dp), verticalAlignment = Alignment.CenterVertically) {
                                     FolderIcon(f, 36)
                                     Spacer(Modifier.width(10.dp))
                                     Text(f.title, Modifier.weight(1f), maxLines = 1, overflow = TextOverflow.Ellipsis, style = MaterialTheme.typography.bodyLarge)
-                                    FilledTonalButton({ Repo.setHidden(f.id, false); if (Repo.hidden.isEmpty()) showHidden = false }, contentPadding = PaddingValues(horizontal = 14.dp)) { Text("Einblenden") }
+                                    FilledTonalButton({ Repo.setHidden(f.id, false); if (Repo.hidden.isEmpty()) showHidden = false }, contentPadding = PaddingValues(horizontal = 14.dp)) { Text(tr("Einblenden")) }
                                 }
                             }
                         }
@@ -480,7 +480,7 @@ fun FilesScreen() {
                     val (key, asc) = if (sel != null) Repo.sortOf(sel.id) else ("name" to true)
                     Box {
                         Row(Modifier.clip(RoundedCornerShape(16.dp)).clickable(enabled = sel != null) { sortMenu = true }.padding(horizontal = 8.dp, vertical = 6.dp), verticalAlignment = Alignment.CenterVertically) {
-                            Text(when (key) { "name" -> "Name"; "size" -> "Größe"; "type" -> "Dateityp"; "listen" -> "Hörstand"; else -> "Datum" }, style = MaterialTheme.typography.titleSmall)
+                            Text(when (key) { "name" -> tr("Name"); "size" -> tr("Größe"); "type" -> tr("Dateityp"); "listen" -> tr("Hörstand"); else -> tr("Datum") }, style = MaterialTheme.typography.titleSmall)
                             Spacer(Modifier.width(8.dp))
                             if (key != "listen") Surface(shape = CircleShape, color = MaterialTheme.colorScheme.surfaceContainerHighest) {
                                 Icon(if (asc) Icons.Filled.ArrowUpward else Icons.Filled.ArrowDownward, null, Modifier.padding(6.dp).size(18.dp))
@@ -488,27 +488,27 @@ fun FilesScreen() {
                         }
                         GlassDropdownMenu(sortMenu, { sortMenu = false }) {
                             sel?.let { f ->
-                                listOf("name" to "Name", "date" to "Datum", "size" to "Größe", "type" to "Dateityp").forEach { (k, label) ->
+                                listOf("name" to tr("Name"), "date" to tr("Datum"), "size" to tr("Größe"), "type" to tr("Dateityp")).forEach { (k, label) ->
                                     DropdownMenuItem(text = { Text(label) }, onClick = { Repo.setSort(f.id, k, if (k == key) !asc else (k == "name")); sortMenu = false },
                                         trailingIcon = { if (k == key) Icon(if (asc) Icons.Filled.ArrowUpward else Icons.Filled.ArrowDownward, null) })
                                 }
                                 // podcasts: what you are listening to first, then the new ones, the heard ones at the end
                                 if (entries.any { Repo.audioKey(it) != null }) {
-                                    DropdownMenuItem(text = { Text("Hörstand") }, leadingIcon = { Icon(Icons.Filled.Headphones, null) }, onClick = { Repo.setSort(f.id, "listen", false); sortMenu = false },
+                                    DropdownMenuItem(text = { Text(tr("Hörstand")) }, leadingIcon = { Icon(Icons.Filled.Headphones, null) }, onClick = { Repo.setSort(f.id, "listen", false); sortMenu = false },
                                         trailingIcon = { if (key == "listen") Icon(Icons.Filled.Check, null) })
                                 }
                                 if (entries.any { Repo.audioKey(it) != null || it.symbol == "video" }) {
-                                    DropdownMenuItem(text = { Text("Gehörtes / Angesehenes nach 5 Tagen löschen") },
+                                    DropdownMenuItem(text = { Text(tr("Gehörtes / Angesehenes nach 5 Tagen löschen")) },
                                         leadingIcon = { Checkbox(Repo.autoTrashOn(f.id), null) }, onClick = { Repo.setAutoTrash(f.id, !Repo.autoTrashOn(f.id)) })
                                 }
                             }
                         }
                     }
                     var filterMenu by remember { mutableStateOf(false) }
-                    val filterNames = listOf("all" to "Alle Typen", "image" to "Bilder", "video" to "Videos", "audio" to "Audio", "doc" to "Dokumente", "archive" to "Archive", "post" to "Posts & Notizen")
+                    val filterNames = listOf("all" to tr("Alle Typen"), "image" to tr("Bilder"), "video" to tr("Videos"), "audio" to tr("Audio"), "doc" to tr("Dokumente"), "archive" to tr("Archive"), "post" to tr("Posts & Notizen"))
                     Box {
                         Row(Modifier.clip(RoundedCornerShape(16.dp)).clickable { filterMenu = true }.padding(horizontal = 8.dp, vertical = 6.dp), verticalAlignment = Alignment.CenterVertically) {
-                            Icon(Icons.Filled.FilterList, "Nach Dateityp filtern", tint = if (Repo.typeFilter == "all") MaterialTheme.colorScheme.onSurfaceVariant else MaterialTheme.colorScheme.primary)
+                            Icon(Icons.Filled.FilterList, tr("Nach Dateityp filtern"), tint = if (Repo.typeFilter == "all") MaterialTheme.colorScheme.onSurfaceVariant else MaterialTheme.colorScheme.primary)
                             if (Repo.typeFilter != "all") { Spacer(Modifier.width(4.dp)); Text(filterNames.first { it.first == Repo.typeFilter }.second, style = MaterialTheme.typography.titleSmall, color = MaterialTheme.colorScheme.primary) }
                         }
                         GlassDropdownMenu(filterMenu, { filterMenu = false }) {
@@ -576,8 +576,8 @@ fun FilesScreen() {
                                     Icon(Icons.AutoMirrored.Filled.ArrowBack, null, Modifier.size(22.dp))
                                     Spacer(Modifier.width(12.dp))
                                     Column {
-                                        Text("Zurück", style = MaterialTheme.typography.titleMedium)
-                                        Text("hierher ziehen: ${if (up.isSaved) "Meine Dateien" else up.title}", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                                        Text(tr("Zurück"), style = MaterialTheme.typography.titleMedium)
+                                        Text(tr("hierher ziehen: {0}", if (up.isSaved) tr("Meine Dateien") else up.title), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1, overflow = TextOverflow.Ellipsis)
                                     }
                                 }
                             }
@@ -606,7 +606,7 @@ fun FilesScreen() {
                             items(incomingUploads, key = { "up${it.id}" }) { u ->
                                 val f = if (u.size > 0) (u.uploaded.toFloat() / u.size).coerceIn(0f, 1f) else 0f
                                 // it is on the phone already: a tap opens it while it is still being sent
-                                Box(Modifier.animateItem().padding(vertical = 1.dp)) { PendingRow(u.name, symbolOfName(u.name), f.takeIf { it > 0f }, "Wird hochgeladen · ${(f * 100).toInt()} %",
+                                Box(Modifier.animateItem().padding(vertical = 1.dp)) { PendingRow(u.name, symbolOfName(u.name), f.takeIf { it > 0f }, tr("Wird hochgeladen · {0} %", (f * 100).toInt()),
                                     onOpen = u.path?.takeIf { java.io.File(it).isFile }?.let { p -> { openFile(ctx, p, android.webkit.MimeTypeMap.getSingleton().getMimeTypeFromExtension(u.name.substringAfterLast('.', "").lowercase())) } }) { Repo.cancelUpload(u) } }
                             }
                             // runs of files that differ only in a number (slide_1 … slide_6) are one row, opened with a tap
@@ -656,7 +656,7 @@ fun FilesScreen() {
                     Box(Modifier.align(Alignment.TopCenter).padding(top = dockPad).fillMaxWidth().onGloballyPositioned { barH = it.size.height }.graphicsLayer { translationY = barShift; alpha = (1f + barShift / (barH.coerceAtLeast(1) * 1.2f)).coerceIn(0f, 1f) }
                         .padding(start = 10.dp, end = 10.dp)) { Box(Modifier.fillMaxWidth().glass(local, 26.dp)) { topBar() } }
                 }
-                if (!Repo.loading && !Repo.scanning && subfolders.isEmpty() && entries.isEmpty() && sel != null) Text("Keine Einträge", Modifier.align(Alignment.Center), color = MaterialTheme.colorScheme.onSurfaceVariant)
+                if (!Repo.loading && !Repo.scanning && subfolders.isEmpty() && entries.isEmpty() && sel != null) Text(tr("Keine Einträge"), Modifier.align(Alignment.Center), color = MaterialTheme.colorScheme.onSurfaceVariant)
             }
         }
         if (drawer) {
@@ -665,20 +665,20 @@ fun FilesScreen() {
             Surface(Modifier.fillMaxHeight().width(300.dp), color = MaterialTheme.colorScheme.surface, shape = RoundedCornerShape(topEnd = 24.dp, bottomEnd = 24.dp)) {
                 Column(Modifier.padding(12.dp)) {
                     Spacer(Modifier.height(16.dp))
-                    NavigationDrawerItem(label = { Text("Meine Dateien") }, icon = { Icon(Icons.Filled.Folder, null) },
+                    NavigationDrawerItem(label = { Text(tr("Meine Dateien")) }, icon = { Icon(Icons.Filled.Folder, null) },
                         badge = { Repo.allBytes()?.let { Text(Repo.formatSize(it), style = MaterialTheme.typography.labelMedium) } }, selected = sel?.isSaved == true, onClick = { drawer = false; Repo.trashReturn = null; Repo.savedFolder()?.let { Repo.select(it) } })
-                    if (Repo.trashChatId() != null) NavigationDrawerItem(label = { Text("Papierkorb") }, icon = { Icon(Icons.Filled.Delete, null) },
+                    if (Repo.trashChatId() != null) NavigationDrawerItem(label = { Text(tr("Papierkorb")) }, icon = { Icon(Icons.Filled.Delete, null) },
                         badge = { Repo.trashBytes()?.let { Text(Repo.formatSize(it), style = MaterialTheme.typography.labelMedium) } }, selected = sel?.id == Repo.trashChatId(), onClick = { drawer = false; Repo.openTrash() })
-                    NavigationDrawerItem(label = { Text("Ausgeblendete Ordner" + if (Repo.hidden.isNotEmpty()) " (${Repo.hidden.size})" else "") }, icon = { Icon(Icons.Filled.VisibilityOff, null) }, selected = false, onClick = { drawer = false; showHidden = true })
+                    NavigationDrawerItem(label = { Text(tr("Ausgeblendete Ordner") + if (Repo.hidden.isNotEmpty()) " (${Repo.hidden.size})" else "") }, icon = { Icon(Icons.Filled.VisibilityOff, null) }, selected = false, onClick = { drawer = false; showHidden = true })
                     HorizontalDivider(Modifier.padding(vertical = 8.dp))
                     val logCtx = LocalContext.current
-                    NavigationDrawerItem(label = { Text("Protokoll als Datei teilen") }, icon = { Icon(Icons.Filled.Share, null) }, selected = false, onClick = { drawer = false; Repo.logFileForSharing()?.let { shareItems(logCtx, listOf(it to "text/plain"), emptyList()) } })
-                    NavigationDrawerItem(label = { Text("Handy-Ordner synchronisieren") }, icon = {
+                    NavigationDrawerItem(label = { Text(tr("Protokoll als Datei teilen")) }, icon = { Icon(Icons.Filled.Share, null) }, selected = false, onClick = { drawer = false; Repo.logFileForSharing()?.let { shareItems(logCtx, listOf(it to "text/plain"), emptyList()) } })
+                    NavigationDrawerItem(label = { Text(tr("Handy-Ordner synchronisieren")) }, icon = {
                         // a folder with the sync arrows on it
                         Box { Icon(Icons.Filled.Folder, null); Icon(Icons.Filled.Sync, null, Modifier.size(13.dp).align(Alignment.BottomEnd).offset(x = 3.dp, y = 3.dp).background(MaterialTheme.colorScheme.surface, androidx.compose.foundation.shape.CircleShape)) }
                     }, selected = false, onClick = { drawer = false; showPhoneSync = true })
-                    NavigationDrawerItem(label = { Text("Tutorial") }, icon = { Icon(Icons.Filled.School, null) }, selected = false, onClick = { drawer = false; Repo.tutorialOpen = true })
-                    NavigationDrawerItem(label = { Text("Einstellungen") }, icon = { Icon(Icons.Filled.Settings, null) }, selected = false, onClick = { drawer = false; settingsPage = "settings" })
+                    NavigationDrawerItem(label = { Text(tr("Tutorial")) }, icon = { Icon(Icons.Filled.School, null) }, selected = false, onClick = { drawer = false; Repo.tutorialOpen = true })
+                    NavigationDrawerItem(label = { Text(tr("Einstellungen")) }, icon = { Icon(Icons.Filled.Settings, null) }, selected = false, onClick = { drawer = false; settingsPage = "settings" })
                 }
             }
         }
@@ -692,9 +692,9 @@ fun FilesScreen() {
         val zd = Repo.zipDl?.takeIf { !it.finished }
         val busyLabel: String? = when {
             zd != null -> zd.phase
-            ZipOpt.working != null -> ZipOpt.status ?: "Optimiere ZIP …"
-            dl.isNotEmpty() && !shownInList -> "Lädt Datei · ${(dl.values.sum() / dl.size * 100).toInt()} %"
-            Repo.loading || Repo.scanning -> "Lädt …"
+            ZipOpt.working != null -> ZipOpt.status ?: tr("Optimiere ZIP …")
+            dl.isNotEmpty() && !shownInList -> tr("Lädt Datei · {0} %", (dl.values.sum() / dl.size * 100).toInt())
+            Repo.loading || Repo.scanning -> tr("Lädt …")
             else -> null
         }
         val busyFraction: Float? = when {
@@ -735,13 +735,13 @@ fun FilesScreen() {
                     // a group with a single choice does it at once
                     val webLink = { (ctx.getSystemService(android.content.Context.CLIPBOARD_SERVICE) as? android.content.ClipboardManager)?.primaryClip?.getItemAt(0)?.text?.toString() }
                     val groups = listOf(
-                        Triple(Icons.Filled.CloudUpload, "Hochladen", listOfNotNull(
-                            if (sel != null) Triple(Icons.Filled.Description, "Dateien") { picker.launch(arrayOf("*/*")) } else null,   // files only inside a folder (as before)
-                            Triple(Icons.Filled.Folder, "Ordner") { treePicker.launch(null) },
+                        Triple(Icons.Filled.CloudUpload, tr("Hochladen"), listOfNotNull(
+                            if (sel != null) Triple(Icons.Filled.Description, tr("Dateien")) { picker.launch(arrayOf("*/*")) } else null,   // files only inside a folder (as before)
+                            Triple(Icons.Filled.Folder, tr("Ordner")) { treePicker.launch(null) },
                             Triple(Icons.Filled.Language, "Web") { WebImport.open(webLink()) })),
-                        Triple(Icons.Filled.AddCircleOutline, "Erstellen", listOfNotNull(
-                            if (sel != null) Triple(Icons.Filled.EditNote, "Dokument") { Repo.newDocument() } else null,
-                            Triple(Icons.Filled.CreateNewFolder, "Ordner") { dialog = Dialog2.NewFolder(sel?.id) })))
+                        Triple(Icons.Filled.AddCircleOutline, tr("Erstellen"), listOfNotNull(
+                            if (sel != null) Triple(Icons.Filled.EditNote, tr("Dokument")) { Repo.newDocument() } else null,
+                            Triple(Icons.Filled.CreateNewFolder, tr("Ordner")) { dialog = Dialog2.NewFolder(sel?.id) })))
                     var openGroup by remember { mutableStateOf<String?>(null) }
                     Column(Modifier.padding(bottom = 12.dp).width(236.dp).glass(local, 24.dp, shadow = 12.dp).padding(vertical = 6.dp)) {
                         groups.forEach { (icon, label, choices) ->
@@ -774,7 +774,7 @@ fun FilesScreen() {
                 // a round glass button, like the tabs and the bars
                 val turn by androidx.compose.animation.core.animateFloatAsState(if (plusMenu) 45f else 0f, tween(160), label = "plus")
                 Box(Modifier.size(60.dp).glass(local, 30.dp).clickable { plusMenu = !plusMenu }, contentAlignment = Alignment.Center) {
-                    Icon(Icons.Filled.Add, if (plusMenu) "Schließen" else "Neu", Modifier.size(28.dp).rotate(turn), tint = MaterialTheme.colorScheme.primary)
+                    Icon(Icons.Filled.Add, if (plusMenu) tr("Schließen") else tr("Neu"), Modifier.size(28.dp).rotate(turn), tint = MaterialTheme.colorScheme.primary)
                 }
             }
         }
@@ -788,7 +788,7 @@ fun FilesScreen() {
             Surface(Modifier.align(Alignment.BottomCenter).padding(bottom = 104.dp, start = 16.dp, end = 16.dp), shape = RoundedCornerShape(18.dp), color = MaterialTheme.colorScheme.inverseSurface, shadowElevation = 6.dp) {
                 Row(Modifier.padding(start = 16.dp, end = 4.dp, top = 4.dp, bottom = 4.dp), verticalAlignment = Alignment.CenterVertically) {
                     Text(n.text, color = MaterialTheme.colorScheme.inverseOnSurface, style = MaterialTheme.typography.bodyMedium, modifier = Modifier.weight(1f, fill = false).padding(vertical = 8.dp))
-                    TextButton({ Repo.restoredNote = null; Repo.trashReturn = null; Repo.select(n.target) }) { Text("Öffnen", color = MaterialTheme.colorScheme.inversePrimary) }
+                    TextButton({ Repo.restoredNote = null; Repo.trashReturn = null; Repo.select(n.target) }) { Text(tr("Öffnen"), color = MaterialTheme.colorScheme.inversePrimary) }
                 }
             }
         }
@@ -807,7 +807,7 @@ fun FilesScreen() {
                 Row(Modifier.padding(horizontal = 12.dp, vertical = 6.dp), verticalAlignment = Alignment.CenterVertically) {
                     if (ZipOpt.scanning && zipTodo == 0) CircularProgressIndicator(Modifier.size(14.dp), strokeWidth = 2.dp) else Icon(Icons.Filled.FolderZip, null, Modifier.size(16.dp), tint = MaterialTheme.colorScheme.onSurfaceVariant)
                     Spacer(Modifier.width(8.dp))
-                    Text(if (zipTodo == 0) "Prüfe ZIP-Dateien …" else "$zipTodo nicht optimierte ZIP-${if (zipTodo == 1) "Datei" else "Dateien"}", style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1)
+                    Text(if (zipTodo == 0) tr("Prüfe ZIP-Dateien …") else tr("{0} nicht optimierte ZIP-{1}", zipTodo, if (zipTodo == 1) tr("Datei") else tr("Dateien")), style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1)
                 }
             }
         }
@@ -815,44 +815,44 @@ fun FilesScreen() {
             fun gb(x: Long) = Repo.formatSize(x)
             val mins = (a.download / (5L * 1024 * 1024) / 60).coerceAtLeast(1)
             GlassAlertDialog(onDismissRequest = { a.result.complete(false) },
-                title = { Text(if (a.blocked) "Nicht genug Speicherplatz" else if (a.repack) "ZIP neu verpacken?" else "Große Datei laden?") },
+                title = { Text(if (a.blocked) tr("Nicht genug Speicherplatz") else if (a.repack) tr("ZIP neu verpacken?") else tr("Große Datei laden?")) },
                 text = {
                     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                         if (a.blocked) {
-                            Text("Dafür müssen ${gb(a.download)} geladen und ${gb(a.write)} gespeichert werden. Auf dem Gerät sind aber nur ${gb(a.free)} frei.")
-                            Text("Bitte schaffe Platz (zum Beispiel Cache leeren in den Einstellungen) und versuche es noch einmal.")
+                            Text(tr("Dafür müssen {0} geladen und {1} gespeichert werden. Auf dem Gerät sind aber nur {2} frei.", gb(a.download), gb(a.write), gb(a.free)))
+                            Text(tr("Bitte schaffe Platz (zum Beispiel Cache leeren in den Einstellungen) und versuche es noch einmal."))
                         } else if (a.repack) {
                             val secs = a.download / (5L * 1024 * 1024) + a.download / (20L * 1024 * 1024) + a.download / (3L * 1024 * 1024)
                             val t = if (secs < 3600) "${(secs / 60).coerceAtLeast(1)} Min." else "${secs / 3600} Std. ${(secs % 3600) / 60} Min."
-                            Text("Diese ZIP wird neu verpackt: ${gb(a.download)} laden, entpacken, neu packen und wieder hochladen. Das dauert länger, grob $t (bei durchschnittlicher Verbindung).")
-                            Text("Die alten Dateien kommen erst in den Papierkorb, wenn alles neu hochgeladen ist (30 Tage wiederherstellbar). Alle Zwischendateien (bis zu ${gb(a.download + a.write)}) werden danach automatisch gelöscht, der Platz wird wieder frei. Frei auf dem Gerät: ${gb(a.free)}.")
-                            Text("Bitte lass die App geöffnet. Der Bildschirm bleibt dabei an (er darf dunkler werden). Schließt du die App, wird abgebrochen und alles bleibt wie vorher.", fontWeight = androidx.compose.ui.text.font.FontWeight.Medium)
+                            Text(tr("Diese ZIP wird neu verpackt: {0} laden, entpacken, neu packen und wieder hochladen. Das dauert länger, grob {1} (bei durchschnittlicher Verbindung).", gb(a.download), t))
+                            Text(tr("Die alten Dateien kommen erst in den Papierkorb, wenn alles neu hochgeladen ist (30 Tage wiederherstellbar). Alle Zwischendateien (bis zu {0}) werden danach automatisch gelöscht, der Platz wird wieder frei. Frei auf dem Gerät: {1}.", gb(a.download + a.write), gb(a.free)))
+                            Text(tr("Bitte lass die App geöffnet. Der Bildschirm bleibt dabei an (er darf dunkler werden). Schließt du die App, wird abgebrochen und alles bleibt wie vorher."), fontWeight = androidx.compose.ui.text.font.FontWeight.Medium)
                         } else {
-                            Text("Es werden ${gb(a.download)} aus Telegram geladen. Bei etwa 5 MB/s dauert das grob $mins Min.; bei langsamer Verbindung länger.")
-                            Text("Frei auf dem Gerät: ${gb(a.free)}. Das Cache-Limit (${CacheSettings.sizeOptions.firstOrNull { it.second == CacheSettings.maxSize }?.first ?: "—"}) gilt dafür nicht: Die geladenen Teile liegen nur für diese Aktion auf dem Gerät und werden danach automatisch gelöscht, der Platz wird wieder frei. Es bleiben nur die entpackten Dateien in „Downloads“.")
-                            Text("Bitte lass die App geöffnet und schließe sie nicht, bis es fertig ist.", fontWeight = androidx.compose.ui.text.font.FontWeight.Medium)
+                            Text(tr("Es werden {0} aus Telegram geladen. Bei etwa 5 MB/s dauert das grob {1} Min.; bei langsamer Verbindung länger.", gb(a.download), mins))
+                            Text(tr("Frei auf dem Gerät: {0}. Das Cache-Limit ({1}) gilt dafür nicht: Die geladenen Teile liegen nur für diese Aktion auf dem Gerät und werden danach automatisch gelöscht, der Platz wird wieder frei. Es bleiben nur die entpackten Dateien in „Downloads“.", gb(a.free), CacheSettings.sizeOptions.firstOrNull { it.second == CacheSettings.maxSize }?.first ?: "—"))
+                            Text(tr("Bitte lass die App geöffnet und schließe sie nicht, bis es fertig ist."), fontWeight = androidx.compose.ui.text.font.FontWeight.Medium)
                         }
                     }
                 },
-                confirmButton = { if (!a.blocked) TextButton({ a.result.complete(true) }) { Text(if (a.repack) "Starten" else "Laden") } else TextButton({ a.result.complete(false) }) { Text("OK") } },
-                dismissButton = { if (!a.blocked) TextButton({ a.result.complete(false) }) { Text("Abbrechen") } })
+                confirmButton = { if (!a.blocked) TextButton({ a.result.complete(true) }) { Text(if (a.repack) tr("Starten") else tr("Laden")) } else TextButton({ a.result.complete(false) }) { Text("OK") } },
+                dismissButton = { if (!a.blocked) TextButton({ a.result.complete(false) }) { Text(tr("Abbrechen")) } })
         }
         Repo.treeStatus?.let { Surface(Modifier.align(Alignment.BottomCenter).padding(bottom = 96.dp + Chrome.bottomNow, start = 16.dp, end = 16.dp), shape = RoundedCornerShape(50), color = MaterialTheme.colorScheme.inverseSurface) { Text(it, color = MaterialTheme.colorScheme.inverseOnSurface, modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp), style = MaterialTheme.typography.labelLarge) } }
         Repo.pendingTree?.let { p ->
             val eta = (p.channels - 1).coerceAtLeast(0) * Repo.CHANNEL_SPACING_S
             GlassAlertDialog(onDismissRequest = { Repo.cancelTree() },
-                title = { Text("Ordner „${p.root.name}“ hochladen?") },
-                text = { Text("${p.files} Dateien in ${p.channels} Ordnern (jeder Ordner wird ein eigener Telegram-Kanal). Heute können noch ${Repo.channelsLeftToday()} Kanäle sicher angelegt werden. Zwischen zwei Kanälen wartet die App ${Repo.CHANNEL_SPACING_S} s" + (if (eta > 0) " – ca. ${eta / 60} min nur dafür." else ".") + " Die App muss dabei geöffnet bleiben.") },
-                confirmButton = { TextButton({ Repo.runFolderUpload() }) { Text("Hochladen") } },
-                dismissButton = { TextButton({ Repo.cancelTree() }) { Text("Abbrechen") } })
+                title = { Text(tr("Ordner „{0}“ hochladen?", p.root.name)) },
+                text = { Text(tr("{0} Dateien in {1} Ordnern (jeder Ordner wird ein eigener Telegram-Kanal). Heute können noch {2} Kanäle sicher angelegt werden. Zwischen zwei Kanälen wartet die App {3} s", p.files, p.channels, Repo.channelsLeftToday(), Repo.CHANNEL_SPACING_S) + (if (eta > 0) tr(" – ca. {0} min nur dafür.", eta / 60) else ".") + tr(" Die App muss dabei geöffnet bleiben.")) },
+                confirmButton = { TextButton({ Repo.runFolderUpload() }) { Text(tr("Hochladen")) } },
+                dismissButton = { TextButton({ Repo.cancelTree() }) { Text(tr("Abbrechen")) } })
         }
         Repo.error?.let { Snackbar(Modifier.align(Alignment.BottomCenter).padding(start = 16.dp, end = 16.dp, bottom = 16.dp + Chrome.bottomNow), action = { TextButton({ Repo.error = null }) { Text("OK") } }) { Text(it) } }
     }
 
     dialog?.let { d -> Dialogs(d) { dialog = null } }
     Repo.pendingShare?.let { sh ->
-        PickFolder(if (sh.uris.isNotEmpty()) "${sh.uris.size} ${if (sh.uris.size == 1) "Datei" else "Dateien"} speichern in…" else "Text speichern in…",
-            Repo.moveTargets(setOfNotNull(Repo.trashChatId())), false, { Repo.pendingShare = null }, "Hier speichern") { id ->
+        PickFolder(if (sh.uris.isNotEmpty()) tr("{0} {1} speichern in…", sh.uris.size, if (sh.uris.size == 1) tr("Datei") else tr("Dateien")) else tr("Text speichern in…"),
+            Repo.moveTargets(setOfNotNull(Repo.trashChatId())), false, { Repo.pendingShare = null }, tr("Hier speichern")) { id ->
             if (id != null) { if (sh.uris.isNotEmpty()) Repo.upload(sh.uris, id) else sh.text?.let { Repo.sendText(id, it) } }
         }
     }
@@ -923,13 +923,13 @@ fun CardRow(onClick: () -> Unit, onLongClick: (() -> Unit)? = null, leading: @Co
                 Text(title, style = MaterialTheme.typography.titleMedium.copy(brush = inkTitle), maxLines = 1, overflow = TextOverflow.Ellipsis)
                 if (sub.isNotEmpty()) Text(sub, style = MaterialTheme.typography.bodySmall.copy(brush = inkSub), maxLines = 1, overflow = TextOverflow.Ellipsis)
             }
-            if (pinned) Icon(Icons.Filled.PushPin, "Angepinnt", Modifier.padding(start = 6.dp).size(16.dp).rotate(35f), tint = MaterialTheme.colorScheme.primary)
+            if (pinned) Icon(Icons.Filled.PushPin, tr("Angepinnt"), Modifier.padding(start = 6.dp).size(16.dp).rotate(35f), tint = MaterialTheme.colorScheme.primary)
             action?.invoke()
             if (trailing != null) Text(trailing, color = Color(0xFFD93025), style = MaterialTheme.typography.labelLarge, maxLines = 1, modifier = Modifier.padding(start = 8.dp))
             if (onMore != null) Box(Modifier.size(40.dp).clip(CircleShape).clickable(onClick = onMore), contentAlignment = Alignment.Center) {
-                Icon(Icons.Filled.MoreVert, "Aktionen", Modifier.size(22.dp), tint = MaterialTheme.colorScheme.onSurfaceVariant)
+                Icon(Icons.Filled.MoreVert, tr("Aktionen"), Modifier.size(22.dp), tint = MaterialTheme.colorScheme.onSurfaceVariant)
             } else if (menu != null) Box {
-                IconButton({ open = true }) { Icon(Icons.Filled.MoreVert, "Mehr") }
+                IconButton({ open = true }) { Icon(Icons.Filled.MoreVert, tr("Mehr")) }
                 GlassDropdownMenu(open, { open = false }) { menu { open = false } }
             } else Spacer(Modifier.width(12.dp))
         }
@@ -943,7 +943,7 @@ fun FolderIcon(f: Folder, size: Int = 44) {
         Box(Modifier.size(size.dp)) {
             PaperFolder(folderColor(f.id), size.dp, age = ageOf(Repo.folderLast[f.id]), seed = f.id)
             if (size >= 32 && Offline.folderOn(f.id)) OfflineBadge(2, Modifier.align(Alignment.BottomEnd).offset(x = 3.dp, y = 3.dp))
-            if (shared) Icon(Icons.Filled.Person, "Geteilt", Modifier.align(Alignment.BottomEnd).padding(end = (size * 0.07f).dp, bottom = (size * 0.14f).dp).size((size * 0.4f).dp), tint = Color.White.copy(alpha = 0.92f))
+            if (shared) Icon(Icons.Filled.Person, tr("Geteilt"), Modifier.align(Alignment.BottomEnd).padding(end = (size * 0.07f).dp, bottom = (size * 0.14f).dp).size((size * 0.4f).dp), tint = Color.White.copy(alpha = 0.92f))
         }
         return
     }
@@ -958,7 +958,7 @@ private fun FolderCard(f: Folder, onOpen: () -> Unit, onDialog: (Dialog2) -> Uni
         moveIcon = if (f.id in Repo.trashedFolders) Icons.Filled.Restore else Icons.Filled.DriveFileMove) {
         val faded = Repo.offlineNow && !f.isSaved && !Offline.hasAny(f.id)
         Box(Modifier.graphicsLayer { alpha = if (faded) 0.42f else 1f }.clip(LocalRowShape.current).background(rowBg())) {
-        CardRow(onOpen, onSelect, { PickLead(picked) { FolderIcon(f) } }, f.title, if (f.id in Repo.trashedFolders) "Gelöscht am " + deletedDate(Repo.trashedFolders[f.id] ?: 0L) + (Repo.folderTotalBytes(f.id)?.let { " · " + Repo.formatSize(it) } ?: "") else if (Repo.searchText.isNotBlank()) Repo.parent(f.id)?.let { pid -> Repo.folders.firstOrNull { it.id == pid }?.let { Repo.pathName(it) } } ?: "" else folderSub(f),
+        CardRow(onOpen, onSelect, { PickLead(picked) { FolderIcon(f) } }, f.title, if (f.id in Repo.trashedFolders) tr("Gelöscht am ") + deletedDate(Repo.trashedFolders[f.id] ?: 0L) + (Repo.folderTotalBytes(f.id)?.let { " · " + Repo.formatSize(it) } ?: "") else if (Repo.searchText.isNotBlank()) Repo.parent(f.id)?.let { pid -> Repo.folders.firstOrNull { it.id == pid }?.let { Repo.pathName(it) } } ?: "" else folderSub(f),
             trailing = if (Repo.selected?.id == Repo.trashChatId() && Repo.trashChatId() != null && f.id in Repo.trashedFolders) {
                 daysLeftText(Math.ceil(((Repo.trashedFolders[f.id] ?: 0L) + 30L * 86400 - System.currentTimeMillis() / 1000) / 86400.0).toInt())
             } else null, pinned = Repo.isPinned("f${f.id}"), onMore = onMore.takeIf { picked == null })
@@ -1015,7 +1015,7 @@ fun OfflineBadge(state: Int, modifier: Modifier = Modifier, size: Int = 16) {
     if (state == 0) return
     val ready = state == 2
     Box(modifier.size(size.dp).shadow(1.dp, CircleShape).clip(CircleShape).background(if (ready) Color(0xFF34A853) else Color(0xFF8A8A8A)), contentAlignment = Alignment.Center) {
-        Icon(if (ready) Icons.Filled.Check else Icons.Filled.ArrowDownward, if (ready) "Offline verfügbar" else "Wird offline verfügbar", Modifier.size((size * 0.68f).dp), tint = Color.White)
+        Icon(if (ready) Icons.Filled.Check else Icons.Filled.ArrowDownward, if (ready) tr("Offline verfügbar") else tr("Wird offline verfügbar"), Modifier.size((size * 0.68f).dp), tint = Color.White)
     }
 }
 
@@ -1025,45 +1025,45 @@ private fun shortDate(sec: Long): String {
     cal.timeInMillis = sec * 1000
     val d = java.util.Date(sec * 1000)
     if (cal.get(java.util.Calendar.YEAR) == thisYear && cal.get(java.util.Calendar.DAY_OF_YEAR) == today)
-        return "Heute, " + java.text.SimpleDateFormat("HH:mm", java.util.Locale.getDefault()).format(d)
-    return java.text.SimpleDateFormat(if (cal.get(java.util.Calendar.YEAR) == thisYear) "d. MMM" else "d. MMM yyyy", java.util.Locale.getDefault()).format(d)
+        return tr("Heute, ") + java.text.SimpleDateFormat("HH:mm", I18n.locale).format(d)
+    return java.text.SimpleDateFormat(if (cal.get(java.util.Calendar.YEAR) == thisYear) tr("d. MMM") else tr("d. MMM yyyy"), I18n.locale).format(d)
 }
 
 /** Quiet second line of a folder: when something last changed in it, and how many subfolders it has. */
 private fun folderSub(f: Folder): String {
-    if (Repo.trashChatId() == f.id) return Repo.trashBytes()?.let { "Belegt " + Repo.formatSize(it) } ?: ""
+    if (Repo.trashChatId() == f.id) return Repo.trashBytes()?.let { tr("Belegt ") + Repo.formatSize(it) } ?: ""
     val parts = ArrayList<String>()
-    if (Repo.isReadOnly(f.id)) parts.add("Nur ansehen")
+    if (Repo.isReadOnly(f.id)) parts.add(tr("Nur ansehen"))
     // how much is in it (with its subfolders); while that is not counted yet: when it last changed
     val bytes = Repo.folderTotalBytes(f.id)
-    if (bytes != null) parts.add(if (bytes == 0L) "Leer" else Repo.formatSize(bytes))
-    else Repo.folderLast[f.id]?.let { parts.add("Geändert " + shortDate(it)) }
+    if (bytes != null) parts.add(if (bytes == 0L) tr("Leer") else Repo.formatSize(bytes))
+    else Repo.folderLast[f.id]?.let { parts.add(tr("Geändert ") + shortDate(it)) }
     val n = Repo.children(f.id).size
     // a folder full of videos (a course): how much is watched, how long is left
     val course = Repo.courseProgress(f.id)
     if (course != null && (course.watchedMs > 0 || course.seen > 0)) {
-        parts.add(if (course.fraction >= 0.995f) "Alles angesehen" else "${(course.fraction * 100).toInt()} % gesehen" + (if (course.totalMs > 0) " · noch ${Repo.hoursText(course.leftMs)}" else ""))
-    } else if (n > 0) parts.add(if (n == 1) "1 Unterordner" else "$n Unterordner")
+        parts.add(if (course.fraction >= 0.995f) tr("Alles angesehen") else "${(course.fraction * 100).toInt()} % gesehen" + (if (course.totalMs > 0) tr(" · noch {0}", Repo.hoursText(course.leftMs)) else ""))
+    } else if (n > 0) parts.add(if (n == 1) tr("1 Unterordner") else tr("{0} Unterordner", n))
     return parts.joinToString(" · ")
 }
 
 /** "9. Nov., 13:03" (with the year when it is not this year). */
 private fun deletedDate(sec: Long): String {
     val c = java.util.Calendar.getInstance(); val y = c.get(java.util.Calendar.YEAR); c.timeInMillis = sec * 1000
-    return java.text.SimpleDateFormat(if (c.get(java.util.Calendar.YEAR) == y) "d. MMM, HH:mm" else "d. MMM yyyy, HH:mm", java.util.Locale.getDefault()).format(java.util.Date(sec * 1000))
+    return java.text.SimpleDateFormat(if (c.get(java.util.Calendar.YEAR) == y) tr("d. MMM, HH:mm") else tr("d. MMM yyyy, HH:mm"), I18n.locale).format(java.util.Date(sec * 1000))
 }
-private fun daysLeftText(left: Int) = if (left <= 0) "noch heute" else if (left == 1) "noch 1 Tag" else "noch $left Tage"
+private fun daysLeftText(left: Int) = if (left <= 0) tr("noch heute") else if (left == 1) tr("noch 1 Tag") else tr("noch {0} Tage", left)
 
 private fun itemSub(i: Item, deleted: Boolean = false): String {
-    val date = if (deleted) "Gelöscht am " + deletedDate(i.dateSec) else shortDate(i.dateSec)
+    val date = if (deleted) tr("Gelöscht am ") + deletedDate(i.dateSec) else shortDate(i.dateSec)
     fun len(sec: Int) = if (sec >= 3600) "%d:%02d:%02d".format(sec / 3600, sec / 60 % 60, sec % 60) else "%d:%02d".format(sec / 60, sec % 60)
     val media = i.messages.filter { it.d("content")?.type != "messageText" }
     if (i.isPost) {
         val kinds = media.map { parseContent(it.d("content") ?: J()).symbol }
         val what = when {
-            media.isEmpty() -> { val w = i.text.trim().split(Regex("\\s+")).count { it.isNotEmpty() }; if (w > 0) "Notiz · $w ${if (w == 1) "Wort" else "Wörter"}" else "Notiz" }
-            kinds.all { it == "photo" } -> "Post · ${media.size} ${if (media.size == 1) "Foto" else "Fotos"}"
-            else -> "Post · ${media.size} ${if (media.size == 1) "Datei" else "Dateien"}"
+            media.isEmpty() -> { val w = i.text.trim().split(Regex("\\s+")).count { it.isNotEmpty() }; if (w > 0) tr("Notiz · {0} {1}", w, if (w == 1) tr("Wort") else tr("Wörter")) else tr("Notiz") }
+            kinds.all { it == "photo" } -> tr("Post · {0} {1}", media.size, if (media.size == 1) tr("Foto") else tr("Fotos"))
+            else -> tr("Post · {0} {1}", media.size, if (media.size == 1) tr("Datei") else tr("Dateien"))
         }
         return "$date · $what"
     }
@@ -1082,7 +1082,7 @@ private fun itemSub(i: Item, deleted: Boolean = false): String {
     return parts.joinToString(" · ")
 }
 
-private fun dateText(sec: Long) = DateFormat.getDateInstance(DateFormat.MEDIUM).format(Date(sec * 1000))
+private fun dateText(sec: Long) = DateFormat.getDateInstance(DateFormat.MEDIUM, I18n.locale).format(Date(sec * 1000))
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -1101,13 +1101,13 @@ private fun ItemCard(item: Item, onOpen: () -> Unit, onDialog: (Dialog2) -> Unit
     val heard = (listen?.done ?: 0L) > 0L
     val isVid = item.symbol == "video"
     val sub1 = when {
-        heard -> (if (isVid) "Angesehen · " else "Gehört · ") + (Repo.heardDaysLeft(item)?.let { d -> if (d <= 0) "wird heute gelöscht · " else if (d == 1) "wird morgen gelöscht · " else "wird in $d Tagen gelöscht · " } ?: "") + sub0
+        heard -> (if (isVid) tr("Angesehen · ") else tr("Gehört · ")) + (Repo.heardDaysLeft(item)?.let { d -> if (d <= 0) tr("wird heute gelöscht · ") else if (d == 1) tr("wird morgen gelöscht · ") else tr("wird in {0} Tagen gelöscht · ", d) } ?: "") + sub0
         leftFrac != null -> { val leftMs = Repo.mediaLength(item).coerceAtLeast(listen!!.len) - listen.pos
             val left = if (leftMs >= 60_000L) "${leftMs / 60_000L} min" else "${(leftMs / 1000L).coerceAtLeast(1)} s"
-            "Noch ${(leftFrac * 100).toInt().coerceAtLeast(1)} % · $left · " + sub0 }
+            tr("Noch {0} % · {1} · ", (leftFrac * 100).toInt().coerceAtLeast(1), left) + sub0 }
         else -> sub0
     }
-    val sub = if (dlF != null) "Lädt Datei · ${(dlF * 100).toInt()} %" else sub1
+    val sub = if (dlF != null) tr("Lädt Datei · {0} %", (dlF * 100).toInt()) else sub1
     // without a connection: what is not on the phone looks faded (it cannot open now)
     val offState = remember(item.id, Offline.rev, Offline.marked) { Offline.stateOf(item) }
     val faded = Repo.offlineNow && offState != 2 && !item.isPost
@@ -1119,7 +1119,7 @@ private fun ItemCard(item: Item, onOpen: () -> Unit, onDialog: (Dialog2) -> Unit
                 val left = Math.ceil((item.dateSec + 30L * 86400 - System.currentTimeMillis() / 1000) / 86400.0).toInt()
                 daysLeftText(left)
             } else null, pinned = Repo.isPinned(item.id), action = if (heard) { {
-                Icon(Icons.Filled.CheckCircle, "Gehört", Modifier.padding(start = 6.dp).size(22.dp), tint = Color(0xFF34A853))
+                Icon(Icons.Filled.CheckCircle, tr("Gehört"), Modifier.padding(start = 6.dp).size(22.dp), tint = Color(0xFF34A853))
             } } else if (leftFrac != null) { {
                 // a small ring: how much you have heard
                 Box(Modifier.padding(start = 6.dp).size(22.dp), contentAlignment = Alignment.Center) {
@@ -1143,7 +1143,7 @@ fun DownloadRing(fileId: Int) {
             drawArc(Color.White.copy(alpha = 0.25f), 0f, 360f, false, style = androidx.compose.ui.graphics.drawscope.Stroke(width = 2.5.dp.toPx()))
             drawArc(Color.White, spin - 90f, sweep, false, style = androidx.compose.ui.graphics.drawscope.Stroke(width = 2.5.dp.toPx(), cap = androidx.compose.ui.graphics.StrokeCap.Round))
         }
-        Icon(Icons.Filled.Close, "Download abbrechen", Modifier.size(16.dp), tint = Color.White)
+        Icon(Icons.Filled.Close, tr("Download abbrechen"), Modifier.size(16.dp), tint = Color.White)
     }
 }
 
@@ -1209,9 +1209,9 @@ private fun FileTileFill(item: Item) {
 @Composable
 fun Dialogs(d: Dialog2, close: () -> Unit) {
     when (d) {
-        is Dialog2.FolderColors -> GlassAlertDialog(onDismissRequest = close, confirmButton = { TextButton({ d.done(); close() }) { Text("Fertig") } },
-            dismissButton = { TextButton({ d.folders.forEach { Repo.setFolderColor(it.id, null) }; d.done(); close() }) { Text("Zurücksetzen") } },
-            title = { Text("Farbe für ${d.folders.size} Ordner") },
+        is Dialog2.FolderColors -> GlassAlertDialog(onDismissRequest = close, confirmButton = { TextButton({ d.done(); close() }) { Text(tr("Fertig")) } },
+            dismissButton = { TextButton({ d.folders.forEach { Repo.setFolderColor(it.id, null) }; d.done(); close() }) { Text(tr("Zurücksetzen")) } },
+            title = { Text(tr("Farbe für {0} Ordner", d.folders.size)) },
             text = {
                 Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
                     folderColors.chunked(5).forEachIndexed { r, row ->
@@ -1226,9 +1226,9 @@ fun Dialogs(d: Dialog2, close: () -> Unit) {
                     }
                 }
             })
-        is Dialog2.FolderColor -> GlassAlertDialog(onDismissRequest = close, confirmButton = { TextButton(close) { Text("Fertig") } },
-            dismissButton = { TextButton({ Repo.setFolderColor(d.folder.id, null); close() }) { Text("Zurücksetzen") } },
-            title = { Text("Farbe für „${d.folder.title}“") },
+        is Dialog2.FolderColor -> GlassAlertDialog(onDismissRequest = close, confirmButton = { TextButton(close) { Text(tr("Fertig")) } },
+            dismissButton = { TextButton({ Repo.setFolderColor(d.folder.id, null); close() }) { Text(tr("Zurücksetzen")) } },
+            title = { Text(tr("Farbe für „{0}“", d.folder.title)) },
             text = {
                 Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
                     folderColors.chunked(5).forEachIndexed { r, row ->
@@ -1246,53 +1246,53 @@ fun Dialogs(d: Dialog2, close: () -> Unit) {
         is Dialog2.Info -> {
             val i = d.item
             val rows = buildList {
-                add("Art" to if (i.isPost) "Telegram-Post" else (i.mime ?: i.symbol))
-                if (!i.isPost && i.size > 0) add("Größe" to Repo.formatSize(i.size))
+                add(tr("Art") to if (i.isPost) tr("Telegram-Post") else (i.mime ?: i.symbol))
+                if (!i.isPost && i.size > 0) add(tr("Größe") to Repo.formatSize(i.size))
                 val media = i.messages.count { it.d("content")?.type != "messageText" }
-                if (media > 1) add("Dateien" to "$media")
-                add("Datum" to java.text.DateFormat.getDateTimeInstance(java.text.DateFormat.LONG, java.text.DateFormat.SHORT).format(java.util.Date(i.dateSec * 1000)))
-                Repo.folders.firstOrNull { it.id == i.chatId }?.let { add("Ort" to Repo.pathName(it)) }
-                i.fileName?.takeIf { !i.isPost && it != i.title }?.let { add("Dateiname" to it) }
-                if (i.isPost && i.subtitle.isNotEmpty()) add("Quelle" to i.subtitle)
-                add("Nachrichten-ID" to "${i.messageIds.firstOrNull() ?: 0}")
+                if (media > 1) add(tr("Dateien") to "$media")
+                add(tr("Datum") to java.text.DateFormat.getDateTimeInstance(java.text.DateFormat.LONG, java.text.DateFormat.SHORT, I18n.locale).format(java.util.Date(i.dateSec * 1000)))
+                Repo.folders.firstOrNull { it.id == i.chatId }?.let { add(tr("Ort") to Repo.pathName(it)) }
+                i.fileName?.takeIf { !i.isPost && it != i.title }?.let { add(tr("Dateiname") to it) }
+                if (i.isPost && i.subtitle.isNotEmpty()) add(tr("Quelle") to i.subtitle)
+                add(tr("Nachrichten-ID") to "${i.messageIds.firstOrNull() ?: 0}")
             }
-            GlassAlertDialog(onDismissRequest = close, confirmButton = { TextButton(close) { Text("Fertig") } },
+            GlassAlertDialog(onDismissRequest = close, confirmButton = { TextButton(close) { Text(tr("Fertig")) } },
                 title = { Text(i.title, maxLines = 2, overflow = TextOverflow.Ellipsis) },
                 text = { Column { rows.forEach { (k, v) -> Row(Modifier.padding(vertical = 4.dp)) { Text(k, Modifier.width(120.dp), color = MaterialTheme.colorScheme.onSurfaceVariant); Text(v, Modifier.weight(1f)) } } } })
         }
         is Dialog2.ShareFolder -> ShareFolderDialog(listOf(d.folder), close)
         is Dialog2.ShareFolders -> ShareFolderDialog(d.folders) { d.done(); close() }
-        is Dialog2.RenameItem -> TextDialog("Umbenennen", d.item.title, "Name", close) { Repo.renameItem(d.item, it) }
-        is Dialog2.RenameFolder -> TextDialog("Ordner umbenennen", d.folder.title, "Name", close) { Repo.renameFolder(d.folder.id, it) }
-        is Dialog2.NewFolder -> TextDialog(if (d.parent == null) "Neuer Ordner" else "Neuer Unterordner", "", "Name", close) { Repo.createFolder(it, d.parent) }
-        is Dialog2.MoveItem -> PickFolder("Verschieben nach…", remember(d) { Repo.moveTargets(setOf(d.item.chatId)) }, false, close) { Repo.moveItems(listOf(d.item), it!!) }
-        is Dialog2.MoveItems -> PickFolder("Verschieben nach…", remember(d) { Repo.moveTargets(d.items.map { it.chatId }.toSet()) }, false, close) { Repo.moveItems(d.items, it!!) }
+        is Dialog2.RenameItem -> TextDialog(tr("Umbenennen"), d.item.title, tr("Name"), close) { Repo.renameItem(d.item, it) }
+        is Dialog2.RenameFolder -> TextDialog(tr("Ordner umbenennen"), d.folder.title, tr("Name"), close) { Repo.renameFolder(d.folder.id, it) }
+        is Dialog2.NewFolder -> TextDialog(if (d.parent == null) tr("Neuer Ordner") else tr("Neuer Unterordner"), "", tr("Name"), close) { Repo.createFolder(it, d.parent) }
+        is Dialog2.MoveItem -> PickFolder(tr("Verschieben nach…"), remember(d) { Repo.moveTargets(setOf(d.item.chatId)) }, false, close) { Repo.moveItems(listOf(d.item), it!!) }
+        is Dialog2.MoveItems -> PickFolder(tr("Verschieben nach…"), remember(d) { Repo.moveTargets(d.items.map { it.chatId }.toSet()) }, false, close) { Repo.moveItems(d.items, it!!) }
         is Dialog2.DeleteItems -> if (d.items.none { it.chatId == Repo.trashChatId() }) {
             // Goes to the Papierkorb anyway, so no question.
             LaunchedEffect(d) { d.items.forEach { Repo.delete(it) }; close() }
-        } else ConfirmDelete(if (d.items.size == 1) "„${d.items[0].title}“ löschen?" else "${d.items.size} Einträge löschen?", if (d.items.all { it.chatId == Repo.trashChatId() }) "Werden für immer aus Telegram gelöscht." else "Kommen in den Ordner „Papierkorb“ und werden dort nach 30 Tagen gelöscht.", close) { d.items.forEach { Repo.delete(it) } }
+        } else ConfirmDelete(if (d.items.size == 1) tr("„{0}“ löschen?", d.items[0].title) else tr("{0} Einträge löschen?", d.items.size), if (d.items.all { it.chatId == Repo.trashChatId() }) tr("Werden für immer aus Telegram gelöscht.") else tr("Kommen in den Ordner „Papierkorb“ und werden dort nach 30 Tagen gelöscht."), close) { d.items.forEach { Repo.delete(it) } }
         is Dialog2.MoveFolder -> {
             val bad = HashSet<Long>().apply { add(d.folder.id); Repo.folders.forEach { f -> if (Repo.isDescendantOf(f.id, d.folder.id)) add(f.id) }; Repo.parent(d.folder.id)?.let { add(it) } }
-            PickFolder("Ordner verschieben nach…", Repo.moveTargets(bad), true, close) { Repo.moveFolder(d.folder.id, it) }
+            PickFolder(tr("Ordner verschieben nach…"), Repo.moveTargets(bad), true, close) { Repo.moveFolder(d.folder.id, it) }
         }
         is Dialog2.TrashFolders -> {
             val nf = d.folders.size; val ni = d.items.size
-            val what = (if (nf == 1) "den Ordner „${d.folders[0].title}“" else "$nf Ordner") + (if (ni > 0) " und $ni ${if (ni == 1) "Datei" else "Dateien"}" else "")
-            ConfirmDelete("Wirklich $what und alle Unterordner löschen?",
-                "Alles darin (Unterordner, Dateien und Posts) kommt in den Papierkorb und wird dort nach 30 Tagen endgültig gelöscht. Bis dahin kannst du es wiederherstellen.", close) {
+            val what = (if (nf == 1) tr("den Ordner „{0}“", d.folders[0].title) else tr("{0} Ordner", nf)) + (if (ni > 0) tr(" und {0} {1}", ni, if (ni == 1) tr("Datei") else tr("Dateien")) else "")
+            ConfirmDelete(tr("Wirklich {0} und alle Unterordner löschen?", what),
+                tr("Alles darin (Unterordner, Dateien und Posts) kommt in den Papierkorb und wird dort nach 30 Tagen endgültig gelöscht. Bis dahin kannst du es wiederherstellen."), close) {
                 d.folders.forEach { Repo.trashFolder(it) }; d.items.forEach { Repo.delete(it) }; d.onDone()
             }
         }
         is Dialog2.MoveFolders -> {
             // not into one of the selected folders or anything below them
             val bad = HashSet<Long>().apply { d.folders.forEach { sf -> add(sf.id); Repo.folders.forEach { f -> if (Repo.isDescendantOf(f.id, sf.id)) add(f.id) } } }
-            PickFolder("${d.folders.size} Ordner verschieben nach…", Repo.moveTargets(bad), true, close) { to -> d.folders.forEach { Repo.moveFolder(it.id, to) }; d.onDone() }
+            PickFolder(tr("{0} Ordner verschieben nach…", d.folders.size), Repo.moveTargets(bad), true, close) { to -> d.folders.forEach { Repo.moveFolder(it.id, to) }; d.onDone() }
         }
         is Dialog2.DeleteItem -> if (d.item.chatId != Repo.trashChatId()) {
             LaunchedEffect(d) { Repo.delete(d.item); close() }
-        } else ConfirmDelete("„${d.item.title}“ löschen?", if (d.item.chatId == Repo.trashChatId()) "Wird für immer aus Telegram gelöscht." else "Kommt in den Ordner „Papierkorb“ und wird dort nach 30 Tagen gelöscht.", close) { Repo.delete(d.item) }
-        is Dialog2.DeleteFolder -> ConfirmDelete("Ordner „${d.folder.title}“ endgültig löschen?", "Der Telegram-Kanal mit allen Unterordnern, Dateien und Posts darin wird für immer gelöscht, auch auf deinem Handy. Das lässt sich nicht rückgängig machen.", close) { Repo.deleteFolder(d.folder) }
-        Dialog2.EmptyTrash -> ConfirmDelete("Papierkorb leeren?", "Alle Einträge und Ordner im Papierkorb" + (Repo.trashBytes()?.let { " (" + Repo.formatSize(it) + ")" } ?: "") + " werden für immer aus Telegram gelöscht. Das lässt sich nicht rückgängig machen.", close) { Repo.emptyTrash() }
+        } else ConfirmDelete(tr("„{0}“ löschen?", d.item.title), if (d.item.chatId == Repo.trashChatId()) tr("Wird für immer aus Telegram gelöscht.") else tr("Kommt in den Ordner „Papierkorb“ und wird dort nach 30 Tagen gelöscht."), close) { Repo.delete(d.item) }
+        is Dialog2.DeleteFolder -> ConfirmDelete(tr("Ordner „{0}“ endgültig löschen?", d.folder.title), tr("Der Telegram-Kanal mit allen Unterordnern, Dateien und Posts darin wird für immer gelöscht, auch auf deinem Handy. Das lässt sich nicht rückgängig machen."), close) { Repo.deleteFolder(d.folder) }
+        Dialog2.EmptyTrash -> ConfirmDelete(tr("Papierkorb leeren?"), tr("Alle Einträge und Ordner im Papierkorb") + (Repo.trashBytes()?.let { " (" + Repo.formatSize(it) + ")" } ?: "") + tr(" werden für immer aus Telegram gelöscht. Das lässt sich nicht rückgängig machen."), close) { Repo.emptyTrash() }
         Dialog2.NewDoc -> { LaunchedEffect(Unit) { Repo.newDocument(); close() } }
     }
 }
@@ -1302,19 +1302,19 @@ private fun TextDialog(title: String, initial: String, label: String, close: () 
     var v by remember { mutableStateOf(initial) }
     GlassAlertDialog(onDismissRequest = close, title = { Text(title) },
         text = { OutlinedTextField(v, { v = it }, label = { Text(label) }, singleLine = true) },
-        dismissButton = { TextButton(close) { Text("Abbrechen") } },
+        dismissButton = { TextButton(close) { Text(tr("Abbrechen")) } },
         confirmButton = { TextButton({ onOk(v); close() }, enabled = v.isNotBlank()) { Text("OK") } })
 }
 
 @Composable
 private fun ConfirmDelete(title: String, msg: String, close: () -> Unit, onYes: () -> Unit) {
     GlassAlertDialog(onDismissRequest = close, title = { Text(title) }, text = { Text(msg) },
-        dismissButton = { TextButton(close) { Text("Nein") } },
-        confirmButton = { TextButton({ onYes(); close() }) { Text("Ja, löschen", color = MaterialTheme.colorScheme.error) } })
+        dismissButton = { TextButton(close) { Text(tr("Nein")) } },
+        confirmButton = { TextButton({ onYes(); close() }) { Text(tr("Ja, löschen"), color = MaterialTheme.colorScheme.error) } })
 }
 
 @Composable
-fun PickFolder(title: String, targets: List<Folder>, allowRoot: Boolean, close: () -> Unit, confirmLabel: String = "Hierher verschieben", startAt: Long? = null, onPick: (Long?) -> Unit) {
+fun PickFolder(title: String, targets: List<Folder>, allowRoot: Boolean, close: () -> Unit, confirmLabel: String = tr("Hierher verschieben"), startAt: Long? = null, onPick: (Long?) -> Unit) {
     // a whole page like the normal file view (not a small window): you go into the folder you want and put it there
     val saved = Repo.savedFolder()
     val trash = Repo.trashChatId()
@@ -1334,17 +1334,17 @@ fun PickFolder(title: String, targets: List<Folder>, allowRoot: Boolean, close: 
                 // what is happening, and where you are
                 Text(title, Modifier.padding(start = 20.dp, top = 12.dp), style = MaterialTheme.typography.labelLarge, color = cs.primary)
                 Row(Modifier.padding(horizontal = 10.dp, vertical = 6.dp).fillMaxWidth().glass(null, 26.dp).height(52.dp), verticalAlignment = Alignment.CenterVertically) {
-                    IconButton({ if (c.isSaved) close() else up() }) { Icon(if (c.isSaved) Icons.Filled.Close else Icons.AutoMirrored.Filled.ArrowBack, if (c.isSaved) "Abbrechen" else "Zurück") }
-                    Text(if (c.isSaved) "Meine Dateien" else c.title, Modifier.weight(1f).padding(end = 12.dp), style = MaterialTheme.typography.titleLarge, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                    IconButton({ if (c.isSaved) close() else up() }) { Icon(if (c.isSaved) Icons.Filled.Close else Icons.AutoMirrored.Filled.ArrowBack, if (c.isSaved) tr("Abbrechen") else tr("Zurück")) }
+                    Text(if (c.isSaved) tr("Meine Dateien") else c.title, Modifier.weight(1f).padding(end = 12.dp), style = MaterialTheme.typography.titleLarge, maxLines = 1, overflow = TextOverflow.Ellipsis)
                 }
                 LazyColumn(Modifier.weight(1f).fillMaxWidth(), contentPadding = PaddingValues(start = 12.dp, end = 12.dp, top = 6.dp, bottom = 16.dp), verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                    if (rows.isEmpty() && files.isEmpty()) item { Text("Leer", Modifier.padding(24.dp), color = cs.onSurfaceVariant) }
+                    if (rows.isEmpty() && files.isEmpty()) item { Text(tr("Leer"), Modifier.padding(24.dp), color = cs.onSurfaceVariant) }
                     itemsIndexed(rows, key = { _, f -> "f${f.id}" }) { i, f ->
                         val enabled = f.id in ok || Repo.visibleChildren(f.id).isNotEmpty()
                         CompositionLocalProvider(LocalRowShape provides rowShape(i, rows.size + files.size)) {
                             Box(Modifier.alpha(if (enabled) 1f else 0.4f)) {
                                 CardRow({ if (enabled) cur = f }, null, { FolderIcon(f) }, f.title,
-                                    Repo.folderTotalBytes(f.id)?.let { b -> if (b == 0L) "Leer" else Repo.formatSize(b) } ?: "",
+                                    Repo.folderTotalBytes(f.id)?.let { b -> if (b == 0L) tr("Leer") else Repo.formatSize(b) } ?: "",
                                     pinned = Repo.isPinned("f${f.id}"), action = { Icon(Icons.Filled.ChevronRight, null, Modifier.padding(end = 4.dp), tint = cs.onSurfaceVariant) })
                             }
                         }
@@ -1358,7 +1358,7 @@ fun PickFolder(title: String, targets: List<Folder>, allowRoot: Boolean, close: 
                 }
                 // put it here
                 Row(Modifier.padding(horizontal = 12.dp, vertical = 10.dp).fillMaxWidth().glass(null, 28.dp).padding(8.dp), verticalAlignment = Alignment.CenterVertically) {
-                    TextButton(close) { Text("Abbrechen") }
+                    TextButton(close) { Text(tr("Abbrechen")) }
                     Spacer(Modifier.weight(1f))
                     Button({ onPick(if (c.isSaved && allowRoot) null else c.id); close() }, enabled = canHere) {
                         Text(if (c.isSaved && allowRoot) "$confirmLabel (oberste Ebene)" else confirmLabel, maxLines = 1, overflow = TextOverflow.Ellipsis)
@@ -1411,14 +1411,14 @@ fun UploadsBar(shown: List<Repo.Upl> = Repo.uploads, src: GlassSource? = null) {
                     Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                         Icon(Icons.Filled.CloudUpload, null, tint = MaterialTheme.colorScheme.primary)
                         Column(Modifier.weight(1f)) {
-                            if (filesAll > 1) Text("Datei ${minOf(filesAll, Repo.uploadDoneCount + 1)} von $filesAll", style = MaterialTheme.typography.labelLarge)
+                            if (filesAll > 1) Text(tr("Datei {0} von {1}", minOf(filesAll, Repo.uploadDoneCount + 1), filesAll), style = MaterialTheme.typography.labelLarge)
                             Text(active.firstOrNull()?.name ?: waiting.firstOrNull()?.name ?: "", maxLines = 1, overflow = TextOverflow.Ellipsis, style = MaterialTheme.typography.bodySmall)
                         }
                         Text("${(p * 100).toInt()} %", style = MaterialTheme.typography.titleSmall)
                     }
                     LinearProgressIndicator(progress = { p }, modifier = Modifier.fillMaxWidth())
                     // one line that fits the small card: done / total · speed · time left
-                    Text(listOf("${sz(sent)} von ${sz(total)}", if (speed > 0) "${sz(speed.toLong())}/s" else null, if (waiting.isNotEmpty()) "${waiting.size} warten" else null, if (left >= 0) "noch ${clock(left)}" else null).filterNotNull().joinToString(" · "),
+                    Text(listOf(tr("{0} von {1}", sz(sent), sz(total)), if (speed > 0) "${sz(speed.toLong())}/s" else null, if (waiting.isNotEmpty()) tr("{0} warten", waiting.size) else null, if (left >= 0) tr("noch {0}", clock(left)) else null).filterNotNull().joinToString(" · "),
                         style = MaterialTheme.typography.bodySmall.copy(fontFeatureSettings = "tnum"), color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1, overflow = TextOverflow.Ellipsis)
                 }
                 failed.take(3).forEach { u ->
@@ -1539,10 +1539,10 @@ fun EnterFade(content: @Composable () -> Unit) {
 
 /** The three kinds of access a folder can be shared with. */
 private val shareRoles = listOf(
-    Triple("view", "Nur ansehen", "Sieht und öffnet die Dateien, kann aber nichts hinzufügen, ändern oder löschen."),
-    Triple("add", "Hinzufügen", "Kann neue Dateien hinzufügen, aber nichts ändern oder löschen."),
-    Triple("full", "Alles", "Kann Dateien hinzufügen, umbenennen, verschieben und löschen."))
-private fun roleName(r: String) = when (r) { "owner" -> "Eigentümer"; "view" -> "Nur ansehen"; "add" -> "Hinzufügen"; else -> "Alles" }
+    Triple("view", tr("Nur ansehen"), tr("Sieht und öffnet die Dateien, kann aber nichts hinzufügen, ändern oder löschen.")),
+    Triple("add", tr("Hinzufügen"), tr("Kann neue Dateien hinzufügen, aber nichts ändern oder löschen.")),
+    Triple("full", tr("Alles"), tr("Kann Dateien hinzufügen, umbenennen, verschieben und löschen.")))
+private fun roleName(r: String) = when (r) { "owner" -> tr("Eigentümer"); "view" -> tr("Nur ansehen"); "add" -> tr("Hinzufügen"); else -> tr("Alles") }
 private fun roleIcon(r: String) = when (r) { "owner" -> Icons.Filled.Star; "view" -> Icons.Filled.Visibility; "add" -> Icons.Filled.AddCircleOutline; else -> Icons.Filled.Edit }
 
 /** A round picture with the first letter of the name, in a colour of its own. */
@@ -1579,10 +1579,10 @@ private fun ShareFolderDialog(folders: List<Folder>, close: () -> Unit) {
                     if (one != null) FolderIcon(one, 40) else Icon(Icons.Filled.FolderShared, null, Modifier.size(36.dp), tint = cs.primary)
                     Spacer(Modifier.width(14.dp))
                     Column(Modifier.weight(1f)) {
-                        Text(if (one != null) one.title else "${folders.size} Ordner", style = MaterialTheme.typography.titleLarge, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                        Text("Teilen", style = MaterialTheme.typography.bodySmall, color = cs.onSurfaceVariant)
+                        Text(if (one != null) one.title else tr("{0} Ordner", folders.size), style = MaterialTheme.typography.titleLarge, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                        Text(tr("Teilen"), style = MaterialTheme.typography.bodySmall, color = cs.onSurfaceVariant)
                     }
-                    IconButton({ if (!busy) close() }) { Icon(Icons.Filled.Close, "Schließen") }
+                    IconButton({ if (!busy) close() }) { Icon(Icons.Filled.Close, tr("Schließen")) }
                 }
                 Spacer(Modifier.height(8.dp))
                 Column(Modifier.weight(1f, fill = false).verticalScroll(rememberScrollState()).padding(horizontal = 20.dp)) {
@@ -1597,20 +1597,20 @@ private fun ShareFolderDialog(folders: List<Folder>, close: () -> Unit) {
                         Column(Modifier.fillMaxWidth().padding(vertical = 8.dp).clip(RoundedCornerShape(16.dp)).background(cs.errorContainer).padding(14.dp)) {
                             Text(msg, color = cs.onErrorContainer, style = MaterialTheme.typography.bodyMedium)
                             if (link != null) {
-                                Text("Schick ihr stattdessen diesen Einladungslink. Nach dem Beitritt kannst du hier ihre Rechte einstellen.", style = MaterialTheme.typography.bodySmall, color = cs.onErrorContainer, modifier = Modifier.padding(top = 6.dp))
-                                TextButton({ (ctx.getSystemService(android.content.Context.CLIPBOARD_SERVICE) as android.content.ClipboardManager).setPrimaryClip(android.content.ClipData.newPlainText("Link", link)) }) { Text("Link kopieren") }
+                                Text(tr("Schick ihr stattdessen diesen Einladungslink. Nach dem Beitritt kannst du hier ihre Rechte einstellen."), style = MaterialTheme.typography.bodySmall, color = cs.onErrorContainer, modifier = Modifier.padding(top = 6.dp))
+                                TextButton({ (ctx.getSystemService(android.content.Context.CLIPBOARD_SERVICE) as android.content.ClipboardManager).setPrimaryClip(android.content.ClipData.newPlainText(tr("Link"), link)) }) { Text(tr("Link kopieren")) }
                             }
                         }
                     }
                     // ---- who has access, each with their rights (changeable)
                     if (one != null) {
-                        Text("Hat Zugriff", style = MaterialTheme.typography.titleSmall, color = cs.primary, modifier = Modifier.padding(top = 8.dp, bottom = 6.dp))
+                        Text(tr("Hat Zugriff"), style = MaterialTheme.typography.titleSmall, color = cs.primary, modifier = Modifier.padding(top = 8.dp, bottom = 6.dp))
                         val ms = members
                         Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(18.dp)).background(cs.surfaceContainerLowest)) {
                             Row(Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 10.dp), verticalAlignment = Alignment.CenterVertically) {
                                 Initials("Du", Repo.myUserId); Spacer(Modifier.width(12.dp))
                                 Text("Du", Modifier.weight(1f), style = MaterialTheme.typography.bodyLarge)
-                                Text("Eigentümer", style = MaterialTheme.typography.labelLarge, color = cs.onSurfaceVariant)
+                                Text(tr("Eigentümer"), style = MaterialTheme.typography.labelLarge, color = cs.onSurfaceVariant)
                             }
                             when {
                                 ms == null -> Box(Modifier.fillMaxWidth().padding(12.dp), contentAlignment = Alignment.Center) { CircularProgressIndicator(Modifier.size(20.dp)) }
@@ -1620,7 +1620,7 @@ private fun ShareFolderDialog(folders: List<Folder>, close: () -> Unit) {
                                     Row(Modifier.fillMaxWidth().padding(start = 12.dp, end = 4.dp, top = 6.dp, bottom = 6.dp), verticalAlignment = Alignment.CenterVertically) {
                                         Initials(m.name, m.id); Spacer(Modifier.width(12.dp))
                                         Text(m.name, Modifier.weight(1f), style = MaterialTheme.typography.bodyLarge, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                                        if (m.role == "owner") Text("Eigentümer", Modifier.padding(end = 10.dp), style = MaterialTheme.typography.labelLarge, color = cs.onSurfaceVariant)
+                                        if (m.role == "owner") Text(tr("Eigentümer"), Modifier.padding(end = 10.dp), style = MaterialTheme.typography.labelLarge, color = cs.onSurfaceVariant)
                                         else Box {
                                             Row(Modifier.clip(RoundedCornerShape(12.dp)).background(cs.secondaryContainer).clickable { menu = true }.padding(start = 10.dp, end = 6.dp, top = 6.dp, bottom = 6.dp), verticalAlignment = Alignment.CenterVertically) {
                                                 Icon(roleIcon(m.role), null, Modifier.size(16.dp), tint = cs.onSecondaryContainer)
@@ -1638,8 +1638,8 @@ private fun ShareFolderDialog(folders: List<Folder>, close: () -> Unit) {
                                                         } })
                                                 }
                                                 HorizontalDivider()
-                                                DropdownMenuItem(text = { Text("Zugriff entfernen", color = cs.error) }, leadingIcon = { Icon(Icons.Filled.PersonRemove, null, tint = cs.error) },
-                                                    onClick = { menu = false; scope.launch { if (Repo.unshareFolder(one.id, m.id)) members = members?.filter { it.id != m.id } else Repo.error = "Entfernen nicht möglich." } })
+                                                DropdownMenuItem(text = { Text(tr("Zugriff entfernen"), color = cs.error) }, leadingIcon = { Icon(Icons.Filled.PersonRemove, null, tint = cs.error) },
+                                                    onClick = { menu = false; scope.launch { if (Repo.unshareFolder(one.id, m.id)) members = members?.filter { it.id != m.id } else Repo.error = tr("Entfernen nicht möglich.") } })
                                             }
                                         }
                                     }
@@ -1648,15 +1648,15 @@ private fun ShareFolderDialog(folders: List<Folder>, close: () -> Unit) {
                         }
                     }
                     // ---- add someone
-                    Text("Person hinzufügen", style = MaterialTheme.typography.titleSmall, color = cs.primary, modifier = Modifier.padding(top = 16.dp, bottom = 6.dp))
-                    OutlinedTextField(query, { query = it }, singleLine = true, placeholder = { Text("Kontakt suchen") }, leadingIcon = { Icon(Icons.Filled.Search, null) },
+                    Text(tr("Person hinzufügen"), style = MaterialTheme.typography.titleSmall, color = cs.primary, modifier = Modifier.padding(top = 16.dp, bottom = 6.dp))
+                    OutlinedTextField(query, { query = it }, singleLine = true, placeholder = { Text(tr("Kontakt suchen")) }, leadingIcon = { Icon(Icons.Filled.Search, null) },
                         shape = RoundedCornerShape(16.dp), modifier = Modifier.fillMaxWidth())
                     val list = contacts
                     val have = members.orEmpty().map { it.id }.toSet()
                     if (list == null) Box(Modifier.fillMaxWidth().padding(20.dp), contentAlignment = Alignment.Center) { CircularProgressIndicator(Modifier.size(24.dp)) }
                     else {
                         val shown = list.filter { it.id !in have && (query.isBlank() || it.name.contains(query, ignoreCase = true)) }.take(if (query.isBlank()) 30 else 100)
-                        if (shown.isEmpty()) Text("Keine Kontakte gefunden.", Modifier.padding(vertical = 14.dp), color = cs.onSurfaceVariant)
+                        if (shown.isEmpty()) Text(tr("Keine Kontakte gefunden."), Modifier.padding(vertical = 14.dp), color = cs.onSurfaceVariant)
                         Column(Modifier.padding(top = 6.dp)) {
                             shown.forEach { c ->
                                 val on = pick?.id == c.id
@@ -1673,7 +1673,7 @@ private fun ShareFolderDialog(folders: List<Folder>, close: () -> Unit) {
                 // ---- rights for the chosen person, and the button
                 androidx.compose.animation.AnimatedVisibility(pick != null) {
                     Column(Modifier.padding(horizontal = 20.dp).padding(top = 10.dp)) {
-                        Text("Rechte für ${pick?.name?.substringBefore("  ·") ?: ""}", style = MaterialTheme.typography.titleSmall, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                        Text(tr("Rechte für {0}", pick?.name?.substringBefore("  ·") ?: ""), style = MaterialTheme.typography.titleSmall, maxLines = 1, overflow = TextOverflow.Ellipsis)
                         SingleChoiceSegmentedButtonRow(Modifier.fillMaxWidth().padding(top = 8.dp)) {
                             shareRoles.forEachIndexed { i, (k, label, _) ->
                                 SegmentedButton(role == k, { role = k }, SegmentedButtonDefaults.itemShape(i, shareRoles.size), icon = {}) { Text(label, maxLines = 1, style = MaterialTheme.typography.labelMedium) }
@@ -1683,7 +1683,7 @@ private fun ShareFolderDialog(folders: List<Folder>, close: () -> Unit) {
                     }
                 }
                 Row(Modifier.fillMaxWidth().padding(horizontal = 16.dp).padding(top = 10.dp), horizontalArrangement = Arrangement.End) {
-                    TextButton({ close() }, enabled = !busy) { Text(if (done != null) "Fertig" else "Abbrechen") }
+                    TextButton({ close() }, enabled = !busy) { Text(if (done != null) tr("Fertig") else tr("Abbrechen")) }
                     Spacer(Modifier.width(8.dp))
                     Button({
                         val p = pick ?: return@Button; busy = true; fail = null
@@ -1692,12 +1692,12 @@ private fun ShareFolderDialog(folders: List<Folder>, close: () -> Unit) {
                             for (f in folders) { val r = Repo.shareFolder(f.id, p.id, role); if (r != null && first == null) first = if (folders.size > 1) ("„${f.title}“: " + r.first) to null else r }
                             busy = false
                             if (first == null) {
-                                done = "${p.name.substringBefore("  ·")} hat jetzt Zugriff: ${roleName(role)}."
+                                done = tr("{0} hat jetzt Zugriff: {1}.", p.name.substringBefore("  ·"), roleName(role))
                                 pick = null
                                 if (one != null) members = runCatching { Repo.folderMembers(one.id) }.getOrDefault(members ?: emptyList())
                             } else fail = first
                         }
-                    }, enabled = pick != null && !busy) { Text(if (busy) "Teile …" else "Teilen") }
+                    }, enabled = pick != null && !busy) { Text(if (busy) tr("Teile …") else tr("Teilen")) }
                 }
             }
         }
@@ -1732,7 +1732,7 @@ private fun PendingRow(name: String, symbol: String, frac: Float?, sub: String, 
                     }
                 }
             }
-        }, name, sub, action = { IconButton(onCancel) { Icon(Icons.Filled.Close, "Abbrechen", Modifier.size(20.dp)) } })
+        }, name, sub, action = { IconButton(onCancel) { Icon(Icons.Filled.Close, tr("Abbrechen"), Modifier.size(20.dp)) } })
     }
 }
 
@@ -1742,7 +1742,7 @@ private fun ItemGroupRow(g: FileGroup, items: List<Item>, open: Boolean, picked:
                          onMove: (() -> Unit)? = null, onDelete: (() -> Unit)? = null) {
     val ctx = LocalContext.current
     val ext = (items.first().fileName ?: "").substringAfterLast('.', "").uppercase()
-    val sub = listOf("${items.size} Dateien", ext, android.text.format.Formatter.formatShortFileSize(ctx, items.sumOf { it.size }), shortDate(items.maxOf { it.dateSec })).filter { it.isNotEmpty() }.joinToString(" · ")
+    val sub = listOf(tr("{0} Dateien", items.size), ext, android.text.format.Formatter.formatShortFileSize(ctx, items.sumOf { it.size }), shortDate(items.maxOf { it.dateSec })).filter { it.isNotEmpty() }.joinToString(" · ")
     // a swipe moves (right) or deletes (left) the whole pile, like a single file
     BounceSwipe(enabled = picked == null && onMove != null, onMove = { onMove?.invoke() }, onDelete = { onDelete?.invoke() }) {
     Box(Modifier.clip(LocalRowShape.current).background(rowBg())) {
@@ -1756,7 +1756,7 @@ private fun ItemGroupRow(g: FileGroup, items: List<Item>, open: Boolean, picked:
                 }
             }
         }, g.title, sub, action = {
-            Icon(if (open) Icons.Filled.ExpandLess else Icons.Filled.ExpandMore, if (open) "Zuklappen" else "Aufklappen", Modifier.padding(end = 8.dp), tint = MaterialTheme.colorScheme.onSurfaceVariant)
+            Icon(if (open) Icons.Filled.ExpandLess else Icons.Filled.ExpandMore, if (open) tr("Zuklappen") else tr("Aufklappen"), Modifier.padding(end = 8.dp), tint = MaterialTheme.colorScheme.onSurfaceVariant)
         }, onMore = onMore.takeIf { picked == null })
     }
     }
@@ -1785,11 +1785,11 @@ fun DownloadsSheet(onDismiss: () -> Unit) {
                         Spacer(Modifier.height(6.dp))
                         LinearProgressIndicator(progress = { frac }, Modifier.fillMaxWidth())
                         Spacer(Modifier.height(4.dp))
-                        val left = if (st.speed > 1024) " · ${fmt(st.speed.toLong())}/s · noch ${Repo.hoursText(((st.size - st.have) / st.speed * 1000).toLong())}" else if (st.size > 1) " · warte auf Telegram …" else ""
-                        Text(if (st.size > 1) "${fmt(st.have)} von ${fmt(st.size)} · ${(frac * 100).toInt()} %$left" else "Startet …",
+                        val left = if (st.speed > 1024) tr(" · {0}/s · noch {1}", fmt(st.speed.toLong()), Repo.hoursText(((st.size - st.have) / st.speed * 1000).toLong())) else if (st.size > 1) tr(" · warte auf Telegram …") else ""
+                        Text(if (st.size > 1) tr("{0} von {1} · {2} %{3}", fmt(st.have), fmt(st.size), (frac * 100).toInt(), left) else tr("Startet …"),
                             style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                     }
-                    IconButton({ Repo.cancelDownload(id) }) { Icon(Icons.Filled.Close, "Download abbrechen") }
+                    IconButton({ Repo.cancelDownload(id) }) { Icon(Icons.Filled.Close, tr("Download abbrechen")) }
                 }
             }
         }

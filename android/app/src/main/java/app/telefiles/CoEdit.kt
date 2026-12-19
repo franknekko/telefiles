@@ -124,7 +124,7 @@ object CoEdit {
             "co-ins", "co-del", "co-state" -> { d.remote(o); rev++ }
             "co-join" -> Direct.presence(d.chat, JSONObject().put("t", "co-state").put("key", d.key).put("chat", d.chat).put("els", d.state()))
             "co-here" -> { val uid = o.optLong("uid"); if (uid != Repo.myUserId) editors = editors + (uid to (o.optString("name") to System.currentTimeMillis() + 10_000)) }
-            "co-saved" -> note = "${o.optString("name")} hat eine neue Version gespeichert"
+            "co-saved" -> note = tr("{0} hat eine neue Version gespeichert", o.optString("name"))
         }
     }
     fun send(o: JSONObject) { doc?.let { Direct.presence(it.chat, o) } }
@@ -174,18 +174,18 @@ fun CoEditor(item: Item, base: String, mono: Boolean, onClose: () -> Unit) {
                     }
                 }
             }
-            Text(CoEdit.note ?: when (ed.size) { 0 -> "Bearbeiten · wer die Datei jetzt öffnet, schreibt mit"; 1 -> "${ed[0]} schreibt mit"; else -> "${ed[0]} und ${ed.size - 1} weitere schreiben mit" },
+            Text(CoEdit.note ?: when (ed.size) { 0 -> tr("Bearbeiten · wer die Datei jetzt öffnet, schreibt mit"); 1 -> tr("{0} schreibt mit", ed[0]); else -> tr("{0} und {1} weitere schreiben mit", ed[0], ed.size - 1) },
                 Modifier.weight(1f).padding(start = 8.dp), color = Color.White, style = MaterialTheme.typography.labelLarge, maxLines = 1)
-            TextButton({ onClose() }) { Text("Fertig", color = Color.White) }
+            TextButton({ onClose() }) { Text(tr("Fertig"), color = Color.White) }
             Button({
                 saving = true
                 scope.launch {
                     val ok = saveVersion(item, doc.text())
                     saving = false
-                    if (ok) { dirty = false; CoEdit.note = "Als neue Version gespeichert"; CoEdit.send(JSONObject().put("t", "co-saved").put("key", k).put("chat", item.chatId).put("name", myName)) }
-                    else CoEdit.note = "Speichern nicht möglich (darfst du in diesem Ordner etwas hinzufügen?)"
+                    if (ok) { dirty = false; CoEdit.note = tr("Als neue Version gespeichert"); CoEdit.send(JSONObject().put("t", "co-saved").put("key", k).put("chat", item.chatId).put("name", myName)) }
+                    else CoEdit.note = tr("Speichern nicht möglich (darfst du in diesem Ordner etwas hinzufügen?)")
                 }
-            }, enabled = dirty && !saving) { Text(if (saving) "Speichert …" else "Speichern") }
+            }, enabled = dirty && !saving) { Text(if (saving) tr("Speichert …") else tr("Speichern")) }
         }
         Surface(Modifier.fillMaxSize(), shape = RoundedCornerShape(14.dp), color = paper, shadowElevation = 6.dp) {
             BasicTextField(value, { nv ->

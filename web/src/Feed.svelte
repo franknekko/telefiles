@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { tr, loc } from './i18n'
   // Kanäle: the channels you follow as one feed, newest post first (like the Android and Mac apps). What you see is marked read.
   import * as T from './tg'
   import Icon from './Icon.svelte'
@@ -76,7 +77,7 @@
     srcs = [...srcs]
   }
   function hide(it: T.FeedPost) {
-    if (!confirm(`„${it.channel}“ nicht mehr im Feed zeigen? Der Kanal bleibt in Telegram; zurückholen kannst du ihn unten im Feed.`)) return
+    if (!confirm(tr('„{0}“ nicht mehr im Feed zeigen? Der Kanal bleibt in Telegram; zurückholen kannst du ihn unten im Feed.', it.channel))) return
     T.hideFeedChannel(it.chatId); hiddenN++
     posts = posts.filter((p) => p.chatId !== it.chatId); srcs = srcs.filter((s) => s.id !== it.chatId)
   }
@@ -97,9 +98,9 @@
   const visual = (m: T.Item['msgs'][number]) => m.media?.type === 'photo' || m.media?.type === 'video' || (m.media as any)?.type === 'animation'
   const when = (d: Date) => {
     const now = new Date()
-    const time = d.toLocaleTimeString('de', { hour: '2-digit', minute: '2-digit' })
+    const time = d.toLocaleTimeString(loc, { hour: '2-digit', minute: '2-digit' })
     if (d.toDateString() === now.toDateString()) return time
-    return d.toLocaleDateString('de', { day: 'numeric', month: 'short', ...(d.getFullYear() !== now.getFullYear() ? { year: 'numeric' } : {}) }) + ', ' + time
+    return d.toLocaleDateString(loc, { day: 'numeric', month: 'short', ...(d.getFullYear() !== now.getFullYear() ? { year: 'numeric' } : {}) }) + ', ' + time
   }
   const hue = (id: number) => (Math.abs(id) * 47) % 360
   let open = $state(new Set<string>())
@@ -107,13 +108,13 @@
 
 <div class="feed">
   <div class="fhead">
-    <p class="count">{loading ? 'Lädt …' : unreadOnly ? (unreadTotal ? `${unreadTotal} neue Posts in ${unreadChans} ${unreadChans === 1 ? 'Kanal' : 'Kanälen'}` : 'Alles gelesen') : `Die neuesten Posts aus ${srcs.length} Kanälen`}</p>
-    <div class="tabs" role="radiogroup" aria-label="Welche Posts" use:pill>
-      <button role="radio" aria-checked={unreadOnly} class:sel={unreadOnly} onclick={() => { unreadOnly = true; load() }}>Neue</button>
-      <button role="radio" aria-checked={!unreadOnly} class:sel={!unreadOnly} onclick={() => { unreadOnly = false; load() }}>Alle</button>
+    <p class="count">{loading ? tr('Lädt …') : unreadOnly ? (unreadTotal ? (unreadChans === 1 ? tr('{0} neue Posts in 1 Kanal', unreadTotal) : tr('{0} neue Posts in {1} Kanälen', unreadTotal, unreadChans)) : tr('Alles gelesen')) : tr('Die neuesten Posts aus {0} Kanälen', srcs.length)}</p>
+    <div class="tabs" role="radiogroup" aria-label={tr('Welche Posts')} use:pill>
+      <button role="radio" aria-checked={unreadOnly} class:sel={unreadOnly} onclick={() => { unreadOnly = true; load() }}>{tr('Neue')}</button>
+      <button role="radio" aria-checked={!unreadOnly} class:sel={!unreadOnly} onclick={() => { unreadOnly = false; load() }}>{tr('Alle')}</button>
     </div>
-    <button class="btn" onclick={load} disabled={loading}><Icon name="refresh" size={16} />Neu laden</button>
-    {#if unreadOnly && unreadTotal}<button class="btn" onclick={allRead}>Alle als gelesen</button>{/if}
+    <button class="btn" onclick={load} disabled={loading}><Icon name="refresh" size={16} />{tr('Neu laden')}</button>
+    {#if unreadOnly && unreadTotal}<button class="btn" onclick={allRead}>{tr('Alle als gelesen')}</button>{/if}
   </div>
   {#if err}<p class="err">{err}</p>{/if}
   {#if loading}<div class="spinner"></div>{/if}
@@ -126,20 +127,20 @@
       <header>
         <span class="av" style="background: hsl({hue(it.chatId)} 55% 62%)">{it.channel.trim().charAt(0).toUpperCase()}</span>
         <span class="who"><strong>{it.channel}</strong><span>{when(it.date)}</span></span>
-        {#if it.username}<a class="icon" href="https://t.me/{it.username}/{it.ids[0]}" target="_blank" rel="noopener" title="In Telegram öffnen" aria-label="In Telegram öffnen"><Icon name="share" size={16} /></a>{/if}
-        <button class="icon" onclick={() => oncopy(it)} title="In einen Ordner kopieren" aria-label="In einen Ordner kopieren"><Icon name="copy" size={16} /></button>
-        {#if it.msgs.some((m) => m.media && m.media.type !== 'webpage')}<button class="icon" onclick={() => onsave(it)} title="Herunterladen" aria-label="Herunterladen"><Icon name="download" size={16} /></button>{/if}
-        <button class="icon" onclick={() => hide(it)} title="Kanal im Feed ausblenden" aria-label="Kanal im Feed ausblenden"><Icon name="eyeOff" size={16} /></button>
-        <button class="icon" onclick={(e) => onmenu(e, it)} title="Optionen" aria-label="Optionen für diesen Post"><Icon name="more" size={16} /></button>
+        {#if it.username}<a class="icon" href="https://t.me/{it.username}/{it.ids[0]}" target="_blank" rel="noopener" title={tr('In Telegram öffnen')} aria-label={tr('In Telegram öffnen')}><Icon name="share" size={16} /></a>{/if}
+        <button class="icon" onclick={() => oncopy(it)} title={tr('In einen Ordner kopieren')} aria-label={tr('In einen Ordner kopieren')}><Icon name="copy" size={16} /></button>
+        {#if it.msgs.some((m) => m.media && m.media.type !== 'webpage')}<button class="icon" onclick={() => onsave(it)} title={tr('Herunterladen')} aria-label={tr('Herunterladen')}><Icon name="download" size={16} /></button>{/if}
+        <button class="icon" onclick={() => hide(it)} title={tr('Kanal im Feed ausblenden')} aria-label={tr('Kanal im Feed ausblenden')}><Icon name="eyeOff" size={16} /></button>
+        <button class="icon" onclick={(e) => onmenu(e, it)} title={tr('Optionen')} aria-label={tr('Optionen für diesen Post')}><Icon name="more" size={16} /></button>
       </header>
       {#if text}
         <p class="text" class:clamp={!open.has(it.key) && text.length > 700}>{text}</p>
-        {#if !open.has(it.key) && text.length > 700}<button class="more" onclick={() => { open.add(it.key); open = new Set(open) }}>Mehr anzeigen</button>{/if}
+        {#if !open.has(it.key) && text.length > 700}<button class="more" onclick={() => { open.add(it.key); open = new Set(open) }}>{tr('Mehr anzeigen')}</button>{/if}
       {/if}
       {#if vis.length}
         <div class="media n{Math.min(vis.length, 4)}">
           {#each vis.slice(0, 4) as m, i (m.id)}
-            <button class="pic" use:thumb={m} onclick={() => onopen(it, posts)} aria-label="Öffnen">
+            <button class="pic" use:thumb={m} onclick={() => onopen(it, posts)} aria-label={tr('Öffnen')}>
               {#if m.media?.type === 'video'}<span class="play"><Icon name="play" size={22} fill color="#fff" /></span>{/if}
               {#if i === 3 && vis.length > 4}<span class="plus">+{vis.length - 4}</span>{/if}
             </button>
@@ -150,16 +151,16 @@
         {@const md = m.media as any}
         <button class="file" onclick={() => onopen(it, posts)}>
           <FileIcon name={md.fileName ?? (md.type === 'audio' ? 'audio.mp3' : md.type === 'voice' ? 'voice.ogg' : 'datei')} kind={md.type === 'audio' || md.type === 'voice' ? 'audio' : 'doc'} size={36} />
-          <span class="fn"><strong>{md.title ? [md.performer, md.title].filter(Boolean).join(' – ') : md.fileName ?? (md.type === 'voice' ? 'Sprachnachricht' : 'Datei')}</strong><span>{T.fmtSize(md.fileSize ?? 0)}{md.duration ? ` · ${Math.floor(md.duration / 60)}:${String(Math.round(md.duration % 60)).padStart(2, '0')}` : ''}</span></span>
+          <span class="fn"><strong>{md.title ? [md.performer, md.title].filter(Boolean).join(' – ') : md.fileName ?? (md.type === 'voice' ? 'Sprachnachricht' : tr('Datei'))}</strong><span>{T.fmtSize(md.fileSize ?? 0)}{md.duration ? ` · ${Math.floor(md.duration / 60)}:${String(Math.round(md.duration % 60)).padStart(2, '0')}` : ''}</span></span>
         </button>
       {/each}
     </article>
   {/each}
   {#if !loading && hasMore && !unreadOnly}<div class="spinner" use:end></div>{/if}
   {#if !loading && !posts.length && !err}
-    <p class="empty">{unreadOnly ? 'Keine neuen Posts. Unter „Alle“ siehst du die letzten Posts deiner Kanäle.' : 'Du folgst noch keinen Kanälen.'}</p>
+    <p class="empty">{unreadOnly ? tr('Keine neuen Posts. Unter „Alle“ siehst du die letzten Posts deiner Kanäle.') : tr('Du folgst noch keinen Kanälen.')}</p>
   {/if}
-  {#if hiddenN}<p class="hidden">{hiddenN} {hiddenN === 1 ? 'Kanal ist' : 'Kanäle sind'} im Feed ausgeblendet. <button class="link" onclick={() => { T.unhideFeedChannels(); hiddenN = 0; load() }}>Wieder zeigen</button></p>{/if}
+  {#if hiddenN}<p class="hidden">{hiddenN === 1 ? tr('1 Kanal ist im Feed ausgeblendet.') : tr('{0} Kanäle sind im Feed ausgeblendet.', hiddenN)} <button class="link" onclick={() => { T.unhideFeedChannels(); hiddenN = 0; load() }}>{tr('Wieder zeigen')}</button></p>{/if}
 </div>
 
 <style>

@@ -3,6 +3,7 @@
 import { TelegramClient, SearchFilters, InputMedia, networkMiddlewares, Message as Msg, PeersIndex } from '@mtcute/web'
 import type { Message, Chat } from '@mtcute/web'
 import { report } from './stats'
+import { tr, loc } from './i18n'
 
 export const tg = new TelegramClient({
   apiId: Number(import.meta.env.VITE_API_ID),
@@ -183,13 +184,13 @@ export async function scanFolders(): Promise<Folder[]> {
   const color = (id: number) => PALETTE[colors.get(id) ?? Math.abs(id) % 7] ?? PALETTE[0]
   defaultColor = (id) => PALETTE[colors.get(id) ?? Math.abs(id) % 7] ?? PALETTE[0]
   const isHidden = (id: number): boolean => { for (let c: number | undefined = id, n = 0; c != null && n < 50; c = parent.get(c), n++) if (hidden.has(c)) return true; return false }
-  const out: Folder[] = [{ id: savedId, title: 'Meine Dateien', parent: null, saved: true, color: '#2aabee', pos: -1, last: lastOf.get(savedId) }]
+  const out: Folder[] = [{ id: savedId, title: tr('Meine Dateien'), parent: null, saved: true, color: '#2aabee', pos: -1, last: lastOf.get(savedId) }]
   // hidden by you (1) somewhere above: never shown, never written to
   const userHidden = (id: number): boolean => { for (let c: number | undefined = id, n = 0; c != null && n < 50; c = parent.get(c), n++) if (state.get(c) === 1) return true; return false }
   trashed = []
   hiddenChats = new Set()
   for (const [id, c] of chats) {
-    const title = c.title.replace(/\s*\[TD\]/g, '').trim() || 'Ordner'
+    const title = c.title.replace(/\s*\[TD\]/g, '').trim() || tr('Ordner')
     if (isHidden(id)) {
       hiddenChats.add(id)
       // in the Papierkorb (only the folder itself, its subfolders go with it): shown there, with "Wiederherstellen"
@@ -201,16 +202,16 @@ export async function scanFolders(): Promise<Folder[]> {
     out.push({ id, title, parent: p ?? null, color: color(id), pos: pos.get(id) ?? 1e6, last: lastOf.get(id), owner: c.isCreator })
   }
   // every own folder with its path, for "Ordner ein-/ausblenden" (only names: nothing is read from or written into a hidden folder)
-  const pathOf = (id: number) => { const p: string[] = []; for (let c: number | undefined = id, n = 0; c != null && c !== savedId && n < 50; c = parent.get(c), n++) p.unshift((chats.get(c)?.title ?? '').replace(/\s*\[TD\]/g, '').trim() || 'Ordner'); return p.join(' › ') }
+  const pathOf = (id: number) => { const p: string[] = []; for (let c: number | undefined = id, n = 0; c != null && c !== savedId && n < 50; c = parent.get(c), n++) p.unshift((chats.get(c)?.title ?? '').replace(/\s*\[TD\]/g, '').trim() || tr('Ordner')); return p.join(' › ') }
   const binned = (id: number): boolean => { for (let c: number | undefined = id, n = 0; c != null && n < 50; c = parent.get(c), n++) if ((state.get(c) ?? 0) > 1) return true; return false }
   folderRows = [...chats.keys()].filter((id) => !binned(id)).map((id) => ({ id, path: pathOf(id), hidden: state.get(id) === 1, under: !hidden.has(id) && isHidden(id) }))
-    .sort((a, b) => a.path.localeCompare(b.path, 'de', { sensitivity: 'base', numeric: true }))
+    .sort((a, b) => a.path.localeCompare(b.path, loc, { sensitivity: 'base', numeric: true }))
   hiddenKnown = true; hiddenReady()
   for (const c of await sharedFolders(others)) {
     if (hidden.has(c.id)) continue
     out.push({ id: c.id, title: c.title, parent: null, color: color(c.id), pos: 2e6, readOnly: true, last: lastOf.get(c.id) })
   }
-  out.sort((a, b) => (a.saved ? -1 : b.saved ? 1 : a.pos - b.pos || a.title.localeCompare(b.title, 'de', { sensitivity: 'base' })))
+  out.sort((a, b) => (a.saved ? -1 : b.saved ? 1 : a.pos - b.pos || a.title.localeCompare(b.title, loc, { sensitivity: 'base' })))
   localStorage.setItem('tf.folders', JSON.stringify(out))
   return out
 }
@@ -242,7 +243,7 @@ export async function renameFolder(id: number, name: string) {
   if (p != null && hierMsg.has(p)) await rewriteLinkPost(p)
 }
 
-export const cachedFolders = (): Folder[] => JSON.parse(localStorage.getItem('tf.folders') ?? '[]')
+export const cachedFolders = (): Folder[] => (JSON.parse(localStorage.getItem('tf.folders') ?? '[]') as Folder[]).map((f) => (f.saved ? { ...f, title: tr('Meine Dateien') } : f)) // the cache may be from the other language
 
 /** Hidden or deleted folders and folder colors, from the settings message the apps keep in "Telefiles Einstellungen". */
 let settingsMsg = 0
@@ -274,7 +275,7 @@ async function settingsEntries(): Promise<Record<string, number[]>> {
 }
 /** Changes one folder's entry in the shared settings (like the apps: [0 shown / 1 hidden / time put in the Papierkorb, colour or -1, when]). */
 async function setFolderSetting(id: number | number[], change: { state?: number; color?: number }) {
-  if (!settingsId) throw new Error('Es gibt noch keinen Kanal „Telefiles Einstellungen“. Öffne einmal die Mac- oder Android-App.')
+  if (!settingsId) throw new Error(tr('Es gibt noch keinen Kanal „Telefiles Einstellungen“. Öffne einmal die Mac- oder Android-App.'))
   const f = await settingsEntries() // the newest first, so nothing another device wrote gets lost
   for (const one of Array.isArray(id) ? id : [id]) {
     const old = f[String(one)] ?? [0, -1, 0]
@@ -282,7 +283,7 @@ async function setFolderSetting(id: number | number[], change: { state?: number;
   }
   const sorted = Object.fromEntries(Object.keys(f).sort().map((k) => [k, f[k]]))
   const text = SETTINGS_MARKER + '\n' + JSON.stringify({ f: sorted })
-  if (text.length > 4000) throw new Error('Die Einstellungen sind zu groß für die Synchronisierung.')
+  if (text.length > 4000) throw new Error(tr('Die Einstellungen sind zu groß für die Synchronisierung.'))
   if (settingsMsg) await tg.editMessage({ chatId: settingsId, message: settingsMsg, text, disableWebPreview: true })
   else await tg.sendText(settingsId, text, { disableWebPreview: true })
 }
@@ -297,7 +298,7 @@ export const trashFolder = (id: number | number[]) => setFolderSetting(id, { sta
 export const restoreFolder = (id: number) => setFolderSetting(id, { state: 0 })
 /** The channel and everything in it, for good (only your own; the apps do the same after 30 days in the Papierkorb). */
 export async function deleteFolderForever(id: number) {
-  if (budget('delete') < 1) throw new Error(`Heute wurden schon ${DAY_LIMIT} Kanäle gelöscht. Telegram bremst, wenn man zu viele auf einmal löscht – bitte morgen weiter, damit dein Konto nicht gesperrt wird.`)
+  if (budget('delete') < 1) throw new Error(tr('Heute wurden schon {0} Kanäle gelöscht. Telegram bremst, wenn man zu viele auf einmal löscht – bitte morgen weiter, damit dein Konto nicht gesperrt wird.', DAY_LIMIT))
   await tg.deleteChannel(id)
   spend('delete'); joined--
   const p = [...kidsOf].find(([, k]) => k.includes(id))?.[0]
@@ -305,7 +306,7 @@ export async function deleteFolderForever(id: number) {
   await setFolderSetting(id, { state: 0 }).catch(() => {})
 }
 export const paletteColor = (i: number) => PALETTE[i]
-export const PALETTE_NAMES = ['Blau', 'Lila', 'Grün', 'Rot', 'Gelb', 'Grau', 'Türkis', 'Orange', 'Rosa', 'Braun']
+export const PALETTE_NAMES = ['Blau', 'Lila', 'Grün', 'Rot', 'Gelb', 'Grau', 'Türkis', 'Orange', 'Rosa', 'Braun'] // German keys, shown through tr()
 
 // ---------- files ----------
 
@@ -325,7 +326,7 @@ function kindOf(m: Message): Pick<Item, 'icon' | 'size' | 'mime' | 'fileName'> |
     case 'video': return { icon: 'video', size: md.fileSize ?? 0, mime: md.mimeType, fileName: md.fileName ?? 'Video.mp4' }
     case 'audio': case 'voice': return { icon: 'audio', size: md.fileSize ?? 0, mime: md.mimeType, fileName: (md.type === 'audio' && md.fileName) || 'Audio.ogg' }
     case 'document': {
-      const n = md.fileName ?? 'Datei'
+      const n = md.fileName ?? tr('Datei')
       const t = md.mimeType
       const icon = /\.zip(\.\d+)?$|\.z\d\d$/i.test(n) ? 'zip' : /\.pdf$/i.test(n) ? 'pdf' : t.startsWith('image/') ? 'photo' : t.startsWith('video/') ? 'video' : t.startsWith('audio/') ? 'audio' : 'doc'
       return { icon, size: md.fileSize ?? 0, mime: md.mimeType, fileName: n }
@@ -342,12 +343,12 @@ export function makeItem(chatId: number, msgs: Message[]): Item {
   // a short one-line caption on a single file is its name (that is how the apps rename files)
   const capName = msgs.length === 1 && !m.forward && k && text && !text.includes('\n') && text.length <= 200 ? text : null
   const post = !k || msgs.length > 1 || (!!text && !capName)
-  const title = post ? (text.split('\n').find(Boolean)?.slice(0, 80) || 'Post') : capName ?? k!.fileName
+  const title = post ? (text.split('\n').find(Boolean)?.slice(0, 80) || tr('Post')) : capName ?? k!.fileName
   const size = msgs.reduce((s, x) => s + (kindOf(x)?.size ?? 0), 0)
   return {
     key: `${chatId}-${m.id}`, chatId, ids: msgs.map((x) => x.id), msgs, title, date: m.date,
     kind: post ? 'post' : 'file', icon: k?.icon ?? 'text', size, mime: k?.mime ?? '', fileName: k?.fileName ?? '',
-    sub: post ? (msgs.length > 1 ? `${msgs.length} Medien` : 'Post') : fmtSize(size),
+    sub: post ? (msgs.length > 1 ? tr('{0} Medien', msgs.length) : tr('Post')) : fmtSize(size),
   }
 }
 
@@ -429,12 +430,12 @@ export async function editPost(it: Item, text: string) {
 /** Several entries of one folder become one post with all files and texts; the single ones are deleted only once it is there. */
 export async function mergeItems(list: Item[]) {
   const chat = list[0]?.chatId
-  if (list.length < 2 || list.some((i) => i.chatId !== chat)) throw new Error('Zusammenfügen geht nur mit mindestens zwei Einträgen aus demselben Ordner.')
+  if (list.length < 2 || list.some((i) => i.chatId !== chat)) throw new Error(tr('Zusammenfügen geht nur mit mindestens zwei Einträgen aus demselben Ordner.'))
   const sorted = [...list].sort((a, b) => +a.date - +b.date)
   const all = sorted.flatMap(mediaMsgs)
-  if (all.some((m) => !albumKind(m))) throw new Error('Sprachnachrichten, Sticker und Ähnliches lassen sich nicht in einen Post fügen.')
-  if (new Set(all.map(albumKind)).size > 1) throw new Error('Telegram erlaubt in einem Post nur Fotos und Videos zusammen – oder nur Dateien, oder nur Audios. Diese Auswahl mischt beides.')
-  if (all.length > 10) throw new Error(`Ein Post fasst höchstens 10 Dateien – ausgewählt sind ${all.length}.`)
+  if (all.some((m) => !albumKind(m))) throw new Error(tr('Sprachnachrichten, Sticker und Ähnliches lassen sich nicht in einen Post fügen.'))
+  if (new Set(all.map(albumKind)).size > 1) throw new Error(tr('Telegram erlaubt in einem Post nur Fotos und Videos zusammen – oder nur Dateien, oder nur Audios. Diese Auswahl mischt beides.'))
+  if (all.length > 10) throw new Error(tr('Ein Post fasst höchstens 10 Dateien – ausgewählt sind {0}.', all.length))
   // like the apps: the texts of posts (a file's caption is its name and stays out)
   const texts = sorted.filter((it) => it.kind === 'post' || it.msgs.length > 1).map(textOfMsgs).filter((t): t is Txt => !!t)
   let text: Txt | undefined
@@ -444,17 +445,17 @@ export async function mergeItems(list: Item[]) {
     text = { text: text.text + '\n\n' + t.text, entities: [...text.entities!, ...(t.entities ?? []).map((e: any) => ({ ...e, offset: e.offset + off }))] }
   }
   const p = peer(chat)
-  if (!all.length) { if (!text) throw new Error('Es gibt nichts zusammenzufügen.'); await tg.sendText(p, text, { disableWebPreview: true }) }
+  if (!all.length) { if (!text) throw new Error(tr('Es gibt nichts zusammenzufügen.')); await tg.sendText(p, text, { disableWebPreview: true }) }
   else {
     const parts = all.map((m, i) => ({ type: 'auto' as const, file: (m.media as any).inputMedia, caption: i === 0 ? text : undefined }))
     try { if (parts.length === 1) await tg.sendMedia(p, parts[0]); else await tg.sendMediaGroup(p, parts) }
-    catch (e: any) { if (/CAPTION_TOO_LONG/.test(e?.message ?? '')) throw new Error('Der Text ist zu lang für einen Post mit Dateien (Telegram erlaubt 1024 Zeichen).'); throw e }
+    catch (e: any) { if (/CAPTION_TOO_LONG/.test(e?.message ?? '')) throw new Error(tr('Der Text ist zu lang für einen Post mit Dateien (Telegram erlaubt 1024 Zeichen).')); throw e }
   }
   await tg.deleteMessagesById(p, sorted.flatMap((it) => it.ids))
 }
 /** A post becomes single entries again: every file on its own, the text as a post; the old post goes once they are there. */
 export async function splitItem(it: Item) {
-  if (!canSplit(it)) throw new Error('Dieser Eintrag lässt sich nicht aufteilen.')
+  if (!canSplit(it)) throw new Error(tr('Dieser Eintrag lässt sich nicht aufteilen.'))
   const p = peer(it.chatId)
   for (const m of mediaMsgs(it)) await tg.sendMedia(p, { type: 'auto', file: (m.media as any).inputMedia })
   const t = textOfMsgs(it)
@@ -464,7 +465,7 @@ export async function splitItem(it: Item) {
 
 /** Like the apps: a copy goes into the Papierkorb (kept 30 days), then the original goes. */
 export async function remove(it: Item) {
-  if (!trashId) throw new Error('Es gibt noch keinen Papierkorb. Lösche einmal etwas in der Mac- oder Android-App, dann geht es auch hier.')
+  if (!trashId) throw new Error(tr('Es gibt noch keinen Papierkorb. Lösche einmal etwas in der Mac- oder Android-App, dann geht es auch hier.'))
   const ids = await transfer(it, trashId)
   await updateTrashMap((m) => { for (const i of ids) m[String(i)] = String(it.chatId) }).catch(() => {}) // only restoring needs it
 }
@@ -509,7 +510,7 @@ export function fmtSize(n: number) {
   if (!n) return ''
   const u = ['B', 'KB', 'MB', 'GB']; let i = 0
   while (n >= 1000 && i < 3) { n /= 1000; i++ }
-  return `${n.toLocaleString('de', { maximumFractionDigits: i > 1 ? 1 : 0 })} ${u[i]}`
+  return `${n.toLocaleString(loc, { maximumFractionDigits: i > 1 ? 1 : 0 })} ${u[i]}`
 }
 
 // ---------- folders: create, move (the link posts, written like the Mac app does) ----------
@@ -542,7 +543,7 @@ async function folderLink(id: number): Promise<string | null> {
 /** Writes the "📁 Name" post listing the subfolders of [folder] (kept pinned at the top). */
 // shortcut: a link to a channel you left also counts as unreadable; such a folder stays locked until its post is fixed in the Mac app
 function checkComplete(...ids: (number | null)[]) {
-  if (ids.some((i) => i != null && incomplete.has(i))) throw new Error('Die Unterordner dieses Ordners sind nicht vollständig geladen. Bitte „Ordner neu laden“ und noch einmal versuchen.')
+  if (ids.some((i) => i != null && incomplete.has(i))) throw new Error(tr('Die Unterordner dieses Ordners sind nicht vollständig geladen. Bitte „Ordner neu laden“ und noch einmal versuchen.'))
 }
 async function rewriteLinkPost(folder: number) {
   checkComplete(folder)
@@ -589,8 +590,8 @@ export const joinRoom = () => Math.max(0, Math.floor((premium ? 1000 : 500) * 0.
 /** A new folder = a new channel (archived, like the apps do), listed in the link post of [parent]. */
 export async function createFolder(name: string, parent: number, onWait?: (sec: number) => void): Promise<number> {
   checkComplete(parent) // before the channel exists: no half-made folder
-  if (budget('create') < 1) throw new Error(`Heute wurden schon ${DAY_LIMIT} Ordner angelegt. Telegram sperrt Konten, die zu viele Kanäle auf einmal anlegen – bitte morgen weiter.`)
-  if (joinRoom() < 1) throw new Error('Du bist schon in fast so vielen Kanälen und Gruppen, wie Telegram erlaubt. Lösche oder verlasse erst ein paar.')
+  if (budget('create') < 1) throw new Error(tr('Heute wurden schon {0} Ordner angelegt. Telegram sperrt Konten, die zu viele Kanäle auf einmal anlegen – bitte morgen weiter.', DAY_LIMIT))
+  if (joinRoom() < 1) throw new Error(tr('Du bist schon in fast so vielen Kanälen und Gruppen, wie Telegram erlaubt. Lösche oder verlasse erst ein paar.'))
   const wait = (stamps('create').at(-1) ?? 0) + SPACING_S * 1000 - Date.now()
   if (wait > 0) { onWait?.(Math.ceil(wait / 1000)); await new Promise((r) => setTimeout(r, wait)) }
   const c = await tg.createChannel({ title: name, description: MARKER })
@@ -618,7 +619,7 @@ async function transfer(it: Item, to: number): Promise<number[]> {
   const forwarded = !!it.msgs[0]?.forward
   const r = await tg.forwardMessagesById({ fromChatId: peer(it.chatId), messages: it.ids, toChatId: peer(to), noAuthor: !forwarded })
   const ids = r.filter(Boolean).map((m) => m!.id)
-  if (ids.length < it.ids.length) throw new Error(`Telegram hat nur ${ids.length} von ${it.ids.length} kopiert – das Original bleibt.`)
+  if (ids.length < it.ids.length) throw new Error(tr('Telegram hat nur {0} von {1} kopiert – das Original bleibt.', ids.length, it.ids.length))
   await tg.deleteMessagesById(peer(it.chatId), it.ids)
   return ids
 }
@@ -651,14 +652,14 @@ export async function copyContents(from: number, to: number, step: (n: number) =
 /** Sends [it] into a chat: from a chat or the feed as a normal forward (who wrote it stays visible), from own folders without the folder's name. */
 export async function sendToChat(it: Item, to: number, keepAuthor: boolean) {
   const r = await tg.forwardMessagesById({ fromChatId: peer(it.chatId), messages: it.ids, toChatId: peer(to), noAuthor: !keepAuthor && !it.msgs[0]?.forward })
-  if (r.filter(Boolean).length < it.ids.length) throw new Error('Telegram hat nicht alles gesendet.')
+  if (r.filter(Boolean).length < it.ids.length) throw new Error(tr('Telegram hat nicht alles gesendet.'))
 }
 
 /** A copy in [to]; the original stays. */
 export async function copyItem(it: Item, to: number) {
   const forwarded = !!it.msgs[0]?.forward
   const r = await tg.forwardMessagesById({ fromChatId: peer(it.chatId), messages: it.ids, toChatId: peer(to), noAuthor: !forwarded })
-  if (r.filter(Boolean).length < it.ids.length) throw new Error('Telegram hat nicht alles kopiert.')
+  if (r.filter(Boolean).length < it.ids.length) throw new Error(tr('Telegram hat nicht alles kopiert.'))
 }
 
 // where each Papierkorb entry came from: the same "TELEFILES-TRASHMAP v1" file the apps keep in the settings channel
@@ -690,7 +691,7 @@ export async function restore(items: Item[]): Promise<string> {
     done.push(...it.ids)
   }
   await updateTrashMap((m) => { for (const i of done) delete m[String(i)] }).catch(() => {})
-  return unknown ? `${unknown} Eintrag/Einträge: Ursprungsordner unbekannt, in „Meine Dateien“ wiederhergestellt.` : ''
+  return unknown ? tr('{0} Eintrag/Einträge: Ursprungsordner unbekannt, in „Meine Dateien“ wiederhergestellt.', unknown) : ''
 }
 
 /** Really deleted (only from the Papierkorb). */
@@ -870,7 +871,7 @@ async function pushWaves() {
   if ((!pending.size && !pinsChange && !viewsDirty && !hiddenDirty) || !settingsId) return
   const doc = await loadWaves(true) // the newest first, so nothing the phone wrote gets lost
   // never a new, almost empty document when the apps' one was not found: the phone would take it as the newest
-  if (!wavesMsgs.length) throw new Error('Die gemeinsamen Hör-Daten der Apps wurden nicht gefunden – nichts gespeichert.')
+  if (!wavesMsgs.length) throw new Error(tr('Die gemeinsamen Hör-Daten der Apps wurden nicht gefunden – nichts gespeichert.'))
   if (pinsChange) { doc.pins = { at: Date.now(), list: pinsChange }; pinsChange = null }
   if (hiddenDirty) { const h = myHidden(); if (!doc.feedHidden || doc.feedHidden.at < h.at) doc.feedHidden = h; hiddenDirty = false }
   if (viewsDirty) {
@@ -959,9 +960,9 @@ function chatSrc(d: any): ChatSrc {
   const c: any = d.peer, m: Message | null = d.lastMessage
   if (c.photo && c.id !== savedId) photos.set(c.id, c.photo)
   const kind = c.type === 'user' ? (c.isBot ? 'bot' : 'user') : c.chatType === 'channel' ? 'channel' : 'group'
-  const title = c.id === savedId ? 'Gespeicherte Nachrichten' : c.type === 'user' ? [c.firstName, c.lastName].filter(Boolean).join(' ') || c.username || 'Gelöschtes Konto' : c.title
-  const media: Record<string, string> = { photo: '🖼 Foto', video: '🎬 Video', voice: '🎤 Sprachnachricht', audio: '🎵 Audio', document: '📎 Datei', sticker: 'Sticker', poll: '📊 Umfrage', location: '📍 Standort', contact: '👤 Kontakt' }
-  const text = !m ? '' : m.isService ? 'Hinweis' : trim(m.text || (m.media ? media[m.media.type] ?? '' : ''))
+  const title = c.id === savedId ? tr('Gespeicherte Nachrichten') : c.type === 'user' ? [c.firstName, c.lastName].filter(Boolean).join(' ') || c.username || tr('Gelöschtes Konto') : c.title
+  const media: Record<string, string> = { photo: tr('🖼 Foto'), video: tr('🎬 Video'), voice: tr('🎤 Sprachnachricht'), audio: tr('🎵 Audio'), document: tr('📎 Datei'), sticker: 'Sticker', poll: tr('📊 Umfrage'), location: tr('📍 Standort'), contact: tr('👤 Kontakt') }
+  const text = !m ? '' : m.isService ? tr('Hinweis') : trim(m.text || (m.media ? media[m.media.type] ?? '' : ''))
   return { id: c.id, title, kind, date: m ? m.date.getTime() : 0, unread: d.unreadCount, archived: d.isArchived, pinned: d.isPinned, muted: !!d.isMuted,
     contact: !!c.isContact, mine: !!(c.isCreator || c.isAdmin), text, out: !!m?.isOutgoing }
 }
@@ -991,7 +992,7 @@ export async function chatFolders(): Promise<ChatFolder[]> {
     if (f._ !== 'dialogFilter' && f._ !== 'dialogFilterChatlist') continue
     const inc = new Set<number>([...(f.includePeers ?? []), ...(f.pinnedPeers ?? [])].map(markedId))
     const exc = new Set<number>((f.excludePeers ?? []).map(markedId))
-    const title = typeof f.title === 'string' ? f.title : f.title?.text ?? 'Ordner'
+    const title = typeof f.title === 'string' ? f.title : f.title?.text ?? tr('Ordner')
     out.push({
       id: f.id, title, emoji: f.emoticon ?? '', pinned: (f.pinnedPeers ?? []).map(markedId),
       has: (c) => {

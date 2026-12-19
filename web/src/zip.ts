@@ -2,6 +2,7 @@
 // Works for one .zip and for the split archives the apps make ("zip -s": .z01, .z02 … .zip), also ZIP64.
 import type { Message } from '@mtcute/web'
 import { readRange, tg } from './tg'
+import { tr, loc } from './i18n'
 
 export type ZEntry = { name: string; size: number; csize: number; method: number; flags: number; at: number }
 
@@ -28,7 +29,7 @@ class Joined {
       out.set(await readRange(this.parts[i], from - s, n), done)
       done += n
     }
-    if (done < len) throw new Error('ZIP unvollständig: ein Teil fehlt.')
+    if (done < len) throw new Error(tr('ZIP unvollständig: ein Teil fehlt.'))
     return out
   }
 }
@@ -40,7 +41,7 @@ const u64 = (b: Uint8Array, o: number) => u32(b, o) + u32(b, o + 4) * 0x10000000
 /** One split archive (.z01 … .zip, the parts may sit in several posts), or each .zip on its own ("Teil 2 von 3.zip" are whole ZIPs). */
 export async function openZip(msgs: Message[]) {
   const zips = msgs.filter(isZipPart)
-  if (!zips.length) throw new Error('Keine ZIP-Datei.')
+  if (!zips.length) throw new Error(tr('Keine ZIP-Datei.'))
   if (zips.some((m) => /\.z\d\d$/i.test(nameOf(m)))) return openOne(await allParts(zips))
   const all = await Promise.all(zips.map((m) => openOne([m])))
   const entries = all.flatMap((a) => a.entries.map((e) => ({ ...e, src: a })))
@@ -66,17 +67,17 @@ async function openOne(msgs: Message[]) {
   const tail = await z.read(z.total - tailLen, tailLen)
   let e = -1
   for (let i = tail.length - 22; i >= 0; i--) if (u32(tail, i) === 0x06054b50) { e = i; break }
-  if (e < 0) throw new Error('Kein Inhaltsverzeichnis gefunden – ist es wirklich eine ZIP-Datei?')
+  if (e < 0) throw new Error(tr('Kein Inhaltsverzeichnis gefunden – ist es wirklich eine ZIP-Datei?'))
   let disks = u16(tail, e + 4) + 1 // the .zip is the last one
   let count = u16(tail, e + 10), cdSize = u32(tail, e + 12), cdOff = u32(tail, e + 16), cdDisk = u16(tail, e + 6)
   if (count === 0xffff || cdSize === 0xffffffff || cdOff === 0xffffffff || cdDisk === 0xffff) {
     const l = e - 20 // ZIP64: the locator sits right before
-    if (l < 0 || u32(tail, l) !== 0x07064b50) throw new Error('ZIP64 ohne Verweis.')
+    if (l < 0 || u32(tail, l) !== 0x07064b50) throw new Error(tr('ZIP64 ohne Verweis.'))
     disks = u32(tail, l + 16)
     const z64 = await z.read(z.abs(u32(tail, l + 4), u64(tail, l + 8)), 56)
     cdDisk = u32(z64, 20); count = u64(z64, 32); cdSize = u64(z64, 40); cdOff = u64(z64, 48)
   }
-  if (disks > 1 && z.parts.length < disks) throw new Error(`Es fehlen ZIP-Teile: ${z.parts.length} von ${disks} gefunden.`)
+  if (disks > 1 && z.parts.length < disks) throw new Error(tr('Es fehlen ZIP-Teile: {0} von {1} gefunden.', z.parts.length, disks))
   const cd = await z.read(z.abs(cdDisk, cdOff), cdSize)
   const entries: ZEntry[] = []
   for (let p = 0, k = 0; k < count && p + 46 <= cd.length && u32(cd, p) === 0x02014b50; k++) {
@@ -102,11 +103,11 @@ async function openOne(msgs: Message[]) {
 }
 
 async function extract(z: Joined, en: ZEntry): Promise<Blob> {
-  if (en.flags & 1) throw new Error('Diese Datei im ZIP ist verschlüsselt.')
+  if (en.flags & 1) throw new Error(tr('Diese Datei im ZIP ist verschlüsselt.'))
   const h = await z.read(en.at, 30)
-  if (u32(h, 0) !== 0x04034b50) throw new Error('ZIP beschädigt.')
+  if (u32(h, 0) !== 0x04034b50) throw new Error(tr('ZIP beschädigt.'))
   const data = await z.read(en.at + 30 + u16(h, 26) + u16(h, 28), en.csize)
   if (en.method === 0) return new Blob([data as BlobPart])
-  if (en.method !== 8) throw new Error('Diese Packart kann der Browser nicht entpacken.')
+  if (en.method !== 8) throw new Error(tr('Diese Packart kann der Browser nicht entpacken.'))
   return new Response(new Blob([data as BlobPart]).stream().pipeThrough(new DecompressionStream('deflate-raw'))).blob()
 }

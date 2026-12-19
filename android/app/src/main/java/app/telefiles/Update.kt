@@ -86,7 +86,7 @@ object Updater {
             } finally { c.disconnect() }
         }
         progress = -1f
-        if (!ok) { out.delete(); error = "Download fehlgeschlagen. Bitte später nochmal versuchen."; return }
+        if (!ok) { out.delete(); error = tr("Download fehlgeschlagen. Bitte später nochmal versuchen."); return }
         available = null
         openFile(ctx, out.path, "application/vnd.android.package-archive")
     }
@@ -102,16 +102,16 @@ fun UpdateDialog() {
     val loading = Updater.progress >= 0f
     AlertDialog(
         onDismissRequest = { if (!loading) Updater.later(ctx) },
-        title = { Text("Update verfügbar") },
+        title = { Text(tr("Update verfügbar")) },
         text = {
             Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                Text("Eine neue Version von Telefiles ist da" + (if (u.size > 0) " (${u.size / 1_000_000} MB)." else "."))
+                Text(tr("Eine neue Version von Telefiles ist da") + (if (u.size > 0) tr(" ({0} MB).", u.size / 1_000_000) else "."))
                 if (u.note.isNotBlank()) Text(u.note, style = MaterialTheme.typography.bodySmall)
                 if (loading) LinearProgressIndicator(progress = { Updater.progress }, modifier = Modifier.fillMaxWidth())
                 Updater.error?.let { Text(it, color = MaterialTheme.colorScheme.error) }
             }
         },
-        confirmButton = { Button(onClick = { go = true }, enabled = !loading) { Text(if (loading) "Lädt …" else "Aktualisieren") } },
-        dismissButton = { if (!loading) TextButton(onClick = { Updater.later(ctx) }) { Text("Später") } },
+        confirmButton = { Button(onClick = { go = true }, enabled = !loading) { Text(if (loading) tr("Lädt …") else tr("Aktualisieren")) } },
+        dismissButton = { if (!loading) TextButton(onClick = { Updater.later(ctx) }) { Text(tr("Später")) } },
     )
 }

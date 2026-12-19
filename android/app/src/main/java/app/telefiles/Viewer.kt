@@ -131,21 +131,21 @@ fun FileViewer(files: List<Item>, start: Int, onEdit: ((Item) -> Unit)? = null, 
             else androidx.compose.material3.IconButton(onClick, content = content)
         }
         Row(Modifier.fillMaxWidth().let { if (postBar) it else it.background(if (light) MaterialTheme.colorScheme.surface.copy(alpha = 0.92f) else Color.Black.copy(alpha = 0.45f)) }.statusBarsPadding().padding(horizontal = 8.dp, vertical = 4.dp), verticalAlignment = Alignment.CenterVertically) {
-            IconButton(onClose) { Icon(Icons.Filled.Close, "Schließen", tint = fg) }
+            IconButton(onClose) { Icon(Icons.Filled.Close, tr("Schließen"), tint = fg) }
             Column(Modifier.weight(1f).let { if (postBar) it.padding(horizontal = 10.dp).softGlass(RoundedCornerShape(21.dp)).padding(horizontal = 14.dp, vertical = 3.dp) else it }) {
-                Text(if (cur.isPost) cur.subtitle.ifEmpty { "Post" } else cur.title, color = fg, maxLines = 1, overflow = TextOverflow.Ellipsis, style = MaterialTheme.typography.titleMedium)
-                Text("${pager.currentPage + 1} / ${files.size}" + (if (cur.isPost) " · " + java.text.DateFormat.getDateTimeInstance(java.text.DateFormat.MEDIUM, java.text.DateFormat.SHORT).format(java.util.Date(cur.dateSec * 1000)) else ""),
+                Text(if (cur.isPost) cur.subtitle.ifEmpty { tr("Post") } else cur.title, color = fg, maxLines = 1, overflow = TextOverflow.Ellipsis, style = MaterialTheme.typography.titleMedium)
+                Text("${pager.currentPage + 1} / ${files.size}" + (if (cur.isPost) " · " + java.text.DateFormat.getDateTimeInstance(java.text.DateFormat.MEDIUM, java.text.DateFormat.SHORT, I18n.locale).format(java.util.Date(cur.dateSec * 1000)) else ""),
                     color = fg2, style = MaterialTheme.typography.bodySmall, maxLines = 1)
             }
-            if (scrolls && (!cur.isPost || zipPostItem(cur) != null)) IconButton({ anim(rev, if (rev > 0.5f) 0f else 1f) { rev = it } }) { Icon(Icons.Filled.Info, "Details", tint = fg) }
+            if (scrolls && (!cur.isPost || zipPostItem(cur) != null)) IconButton({ anim(rev, if (rev > 0.5f) 0f else 1f) { rev = it } }) { Icon(Icons.Filled.Info, tr("Details"), tint = fg) }
             // save the post into "Meine Dateien" (Saved Messages)
             if (cur.isPost && cur.chatId != Repo.DEMO_CHAT && Repo.savedFolder()?.let { it.id != cur.chatId } == true) IconButton({
-                Repo.savedFolder()?.let { Repo.copyItems(listOf(cur), it.id); android.widget.Toast.makeText(ctx, "In „Meine Dateien“ gespeichert", android.widget.Toast.LENGTH_SHORT).show() }
-            }) { Icon(Icons.Filled.BookmarkBorder, "In Meine Dateien speichern", tint = fg) }
-            if (cur.chatId != Repo.DEMO_CHAT) IconButton({ Repo.openInTelegram(ctx, cur) }) { Icon(androidx.compose.material.icons.Icons.Filled.Send, "In Telegram öffnen", tint = fg) }
-            if (cur.isPost && onEdit != null) IconButton({ onEdit(cur) }) { Icon(Icons.Filled.Edit, "Bearbeiten", tint = fg) }
+                Repo.savedFolder()?.let { Repo.copyItems(listOf(cur), it.id); android.widget.Toast.makeText(ctx, tr("In „Meine Dateien“ gespeichert"), android.widget.Toast.LENGTH_SHORT).show() }
+            }) { Icon(Icons.Filled.BookmarkBorder, tr("In Meine Dateien speichern"), tint = fg) }
+            if (cur.chatId != Repo.DEMO_CHAT) IconButton({ Repo.openInTelegram(ctx, cur) }) { Icon(androidx.compose.material.icons.Icons.Filled.Send, tr("In Telegram öffnen"), tint = fg) }
+            if (cur.isPost && onEdit != null) IconButton({ onEdit(cur) }) { Icon(Icons.Filled.Edit, tr("Bearbeiten"), tint = fg) }
             else if (!cur.isPost && cur.chatId != Repo.DEMO_CHAT) IconButton({ cur.mainFileId?.let { f -> scope.launch { Repo.path(f)?.let { openFile(ctx, it, cur.mime) } } } }) {
-                Icon(Icons.AutoMirrored.Filled.OpenInNew, "In anderer App öffnen", tint = fg)
+                Icon(Icons.AutoMirrored.Filled.OpenInNew, tr("In anderer App öffnen"), tint = fg)
             }
         }
         if (rev > 0.01f) InfoPanel(cur, Modifier.align(Alignment.BottomCenter).fillMaxWidth().height(380.dp).graphicsLayer { translationY = (1f - rev) * panelPx; alpha = minOf(1f, rev * 3f) })
@@ -405,7 +405,7 @@ private fun ViewerPage(item: Item, active: Boolean, onOpenMedia: (List<Item>, In
             Icon(iconFor(item.symbol), null, Modifier.size(96.dp), tint = Color.White)
             Spacer(Modifier.height(12.dp))
             Text(item.title, color = Color.White, style = MaterialTheme.typography.titleLarge, modifier = Modifier.padding(horizontal = 32.dp))
-            Text("Zum erneuten Öffnen tippen", color = Color.White.copy(alpha = 0.7f), modifier = Modifier.padding(top = 8.dp))
+            Text(tr("Zum erneuten Öffnen tippen"), color = Color.White.copy(alpha = 0.7f), modifier = Modifier.padding(top = 8.dp))
         }
         }
     }
@@ -463,7 +463,7 @@ private fun PdfPage(fileId: Int) {
     DisposableEffect(doc) { onDispose { runCatching { doc?.close() } } }
     // unreadable (e.g. damaged by clearing the cache): fetch it again from Telegram once
     if (doc == null && attempt == 0) { LaunchedEffect(p) { attempt = 1 }; return }
-    if (doc == null) { Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) { Text("PDF konnte nicht gelesen werden", color = Color.White) }; return }
+    if (doc == null) { Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) { Text(tr("PDF konnte nicht gelesen werden"), color = Color.White) }; return }
     val ctx = LocalContext.current
     val scope = rememberCoroutineScope()
     // Loaded in the background as soon as the PDF opens; selection waits for it instead of failing.
@@ -567,7 +567,7 @@ private fun PdfPage(fileId: Int) {
                     onLongPress = { pos, size ->
                         scope.launch {
                             val cs = charsFor(i)
-                            if (cs.isEmpty()) { android.widget.Toast.makeText(ctx, "In diesem PDF gibt es keinen auswählbaren Text.", android.widget.Toast.LENGTH_SHORT).show(); return@launch }
+                            if (cs.isEmpty()) { android.widget.Toast.makeText(ctx, tr("In diesem PDF gibt es keinen auswählbaren Text."), android.widget.Toast.LENGTH_SHORT).show(); return@launch }
                             val (idx, dist) = nearestChar(cs, pos.x / size.width, pos.y / size.height, size.height.toFloat() / size.width)
                             if (idx < 0 || dist > 0.08f) return@launch
                             var a = idx; var b = idx
@@ -594,11 +594,11 @@ private fun PdfPage(fileId: Int) {
                         val text = cs.subList(cur.s, minOf(cur.e + 1, cs.size)).joinToString("") { it.ch }
                         val cm = ctx.getSystemService(android.content.Context.CLIPBOARD_SERVICE) as android.content.ClipboardManager
                         cm.setPrimaryClip(android.content.ClipData.newPlainText("PDF", text))
-                        android.widget.Toast.makeText(ctx, "Kopiert", android.widget.Toast.LENGTH_SHORT).show()
+                        android.widget.Toast.makeText(ctx, tr("Kopiert"), android.widget.Toast.LENGTH_SHORT).show()
                         sel = null
-                    }) { Text("Kopieren", color = Color.White) }
-                    TextButton({ if (cs.isNotEmpty()) sel = PdfSel(cur.page, 0, cs.size - 1) }) { Text("Alles", color = Color.White) }
-                    IconButton({ sel = null }) { Icon(androidx.compose.material.icons.Icons.Filled.Close, "Auswahl beenden", tint = Color.White) }
+                    }) { Text(tr("Kopieren"), color = Color.White) }
+                    TextButton({ if (cs.isNotEmpty()) sel = PdfSel(cur.page, 0, cs.size - 1) }) { Text(tr("Alles"), color = Color.White) }
+                    IconButton({ sel = null }) { Icon(androidx.compose.material.icons.Icons.Filled.Close, tr("Auswahl beenden"), tint = Color.White) }
                 }
             }
         }
@@ -700,17 +700,17 @@ private fun ZipPage(item: Item) {
                     Spacer(Modifier.height(12.dp))
                     Text(item.title, color = MaterialTheme.colorScheme.onSurface, style = MaterialTheme.typography.titleMedium)
                     val single = item.messages.count { parseContent(it.d("content") ?: J()).file != null } == 1
-                    Text(if (single) "Für dieses ZIP gibt es noch kein Inhaltsverzeichnis. Das Handy kann es anlegen: Es liest nur das Ende der Datei. Danach kannst du hineinschauen und einzelne Dateien laden." else "Für dieses ZIP gibt es kein Inhaltsverzeichnis. Geteilte ZIPs verpackt die Mac-App neu (Einstellungen → ZIP-Dateien optimieren).", color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(top = 8.dp))
+                    Text(if (single) tr("Für dieses ZIP gibt es noch kein Inhaltsverzeichnis. Das Handy kann es anlegen: Es liest nur das Ende der Datei. Danach kannst du hineinschauen und einzelne Dateien laden.") else tr("Für dieses ZIP gibt es kein Inhaltsverzeichnis. Geteilte ZIPs verpackt die Mac-App neu (Einstellungen → ZIP-Dateien optimieren)."), color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(top = 8.dp))
                     if (single) {
                         val os = rememberCoroutineScope(); var busyIdx by remember { mutableStateOf(false) }
                         Button({ busyIdx = true; os.launch { val ok = ZipOpt.indexItem(item); busyIdx = false; if (ok) reload++ } }, enabled = !busyIdx, modifier = Modifier.padding(top = 12.dp)) {
-                            Text(if (busyIdx) "Lese Verzeichnis …" else "Inhaltsverzeichnis anlegen")
+                            Text(if (busyIdx) tr("Lese Verzeichnis …") else tr("Inhaltsverzeichnis anlegen"))
                         }
                     }
                     val zs = rememberCoroutineScope(); val zc = LocalContext.current
                     val pc = item.messages.count { parseContent(it.d("content") ?: J()).file != null }
-                    Button({ zs.launch { val n = Repo.unpackZipToDownloads(item); android.widget.Toast.makeText(zc, when { n > 0 -> "$n Dateien in „Downloads“ entpackt"; n < 0 -> "Teile in „Downloads“ gespeichert"; else -> if (Repo.bigDeclined) "Abgebrochen" else "Download nicht möglich" }, android.widget.Toast.LENGTH_LONG).show() } },
-                        Modifier.padding(top = 16.dp)) { Text(if (pc > 1) "Alle $pc ZIP-Teile laden und entpacken" else "ZIP laden und entpacken") }
+                    Button({ zs.launch { val n = Repo.unpackZipToDownloads(item); android.widget.Toast.makeText(zc, when { n > 0 -> tr("{0} Dateien in „Downloads“ entpackt", n); n < 0 -> tr("Teile in „Downloads“ gespeichert"); else -> if (Repo.bigDeclined) tr("Abgebrochen") else tr("Download nicht möglich") }, android.widget.Toast.LENGTH_LONG).show() } },
+                        Modifier.padding(top = 16.dp)) { Text(if (pc > 1) tr("Alle {0} ZIP-Teile laden und entpacken", pc) else tr("ZIP laden und entpacken")) }
                 }
             }
             return@Column
@@ -737,25 +737,25 @@ private fun ZipPage(item: Item) {
         val ctx = LocalContext.current
         val zscope = rememberCoroutineScope()
         val parts = item.messages.count { parseContent(it.d("content") ?: J()).file != null }
-        Button({ zscope.launch { val n = Repo.unpackZipToDownloads(item); android.widget.Toast.makeText(ctx, when { n > 0 -> "$n Dateien in „Downloads“ entpackt"; n < 0 -> "Teile in „Downloads“ gespeichert (zum Entpacken zusammen in einen Ordner legen)"; else -> if (Repo.bigDeclined) "Abgebrochen" else "Download nicht möglich" }, android.widget.Toast.LENGTH_LONG).show() } },
+        Button({ zscope.launch { val n = Repo.unpackZipToDownloads(item); android.widget.Toast.makeText(ctx, when { n > 0 -> tr("{0} Dateien in „Downloads“ entpackt", n); n < 0 -> tr("Teile in „Downloads“ gespeichert (zum Entpacken zusammen in einen Ordner legen)"); else -> if (Repo.bigDeclined) tr("Abgebrochen") else tr("Download nicht möglich") }, android.widget.Toast.LENGTH_LONG).show() } },
             Modifier.padding(horizontal = 20.dp, vertical = 6.dp)) {
-            Text(if (parts > 1) "Alle $parts ZIP-Teile laden und entpacken" else "ZIP laden und entpacken")
+            Text(if (parts > 1) tr("Alle {0} ZIP-Teile laden und entpacken", parts) else tr("ZIP laden und entpacken"))
         }
-        Text("${e.size} Dateien · ${android.text.format.Formatter.formatShortFileSize(ctx, e.sumOf { it.size })}", color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(horizontal = 20.dp, vertical = 4.dp))
-        Text("Mit dem Pfeil bei einer Datei oder einem Ordner lädst du nur die nötigen ZIP-Teile und speicherst sie in „Downloads“.", color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.8f), style = MaterialTheme.typography.bodySmall, modifier = Modifier.padding(horizontal = 20.dp, vertical = 2.dp))
+        Text(tr("{0} Dateien · {1}", e.size, android.text.format.Formatter.formatShortFileSize(ctx, e.sumOf { it.size })), color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(horizontal = 20.dp, vertical = 4.dp))
+        Text(tr("Mit dem Pfeil bei einer Datei oder einem Ordner lädst du nur die nötigen ZIP-Teile und speicherst sie in „Downloads“."), color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.8f), style = MaterialTheme.typography.bodySmall, modifier = Modifier.padding(horizontal = 20.dp, vertical = 2.dp))
         val busy = Repo.zipDl?.finished == false
         fun pickedEntries(): List<Repo.ZipFileEntry> = e.filter { en -> picked.any { p -> en.path == p || en.path.startsWith("$p/") } }
         if (picked.isNotEmpty()) {
             val sel = pickedEntries()
             Row(Modifier.fillMaxWidth().padding(horizontal = 20.dp, vertical = 4.dp), verticalAlignment = Alignment.CenterVertically) {
-                Text("${sel.size} Datei(en) · ${android.text.format.Formatter.formatShortFileSize(ctx, sel.sumOf { it.size })}", color = MaterialTheme.colorScheme.onSurface, modifier = Modifier.weight(1f))
-                TextButton({ picked.clear() }) { Text("Aufheben") }
+                Text(tr("{0} Datei(en) · {1}", sel.size, android.text.format.Formatter.formatShortFileSize(ctx, sel.sumOf { it.size })), color = MaterialTheme.colorScheme.onSurface, modifier = Modifier.weight(1f))
+                TextButton({ picked.clear() }) { Text(tr("Aufheben")) }
                 Button({
                     zscope.launch {
                         val n = Repo.downloadZipEntries(item, zipKeyOf(item), sel)
-                        android.widget.Toast.makeText(ctx, if (n > 0) "$n Datei(en) in „Downloads“ gespeichert" else if (n < 0) "Alles entpackt in „Downloads“" else "Download nicht möglich", android.widget.Toast.LENGTH_LONG).show()
+                        android.widget.Toast.makeText(ctx, if (n > 0) tr("{0} Datei(en) in „Downloads“ gespeichert", n) else if (n < 0) tr("Alles entpackt in „Downloads“") else tr("Download nicht möglich"), android.widget.Toast.LENGTH_LONG).show()
                     }
-                }, enabled = !busy && sel.isNotEmpty()) { Text("Herunterladen") }
+                }, enabled = !busy && sel.isNotEmpty()) { Text(tr("Herunterladen")) }
             }
         }
         Repo.zipDl?.let { d ->
@@ -779,7 +779,7 @@ private fun ZipPage(item: Item) {
                 val ext = path.substringAfterLast('.', "").lowercase()
                 val symbol = when (ext) { "jpg", "jpeg", "png", "gif", "webp", "heic", "bmp", "tif", "tiff", "raw", "dng" -> "photo"; "mp4", "mov", "mkv", "avi", "webm", "m4v" -> "video"; "mp3", "wav", "m4a", "aac", "flac", "ogg" -> "audio"; else -> "doc" }
                 val sizeText = android.text.format.Formatter.formatShortFileSize(ctx, size)
-                val sub = if (isDir) "${dirCnt[path] ?: 0} Dateien · $sizeText" else sizeText + (if (ext.isNotEmpty()) " · ${ext.uppercase()}" else "")
+                val sub = if (isDir) tr("{0} Dateien · {1}", dirCnt[path] ?: 0, sizeText) else sizeText + (if (ext.isNotEmpty()) " · ${ext.uppercase()}" else "")
                 androidx.compose.runtime.CompositionLocalProvider(LocalRowShape provides rowShape(i, visible.size)) {
                     Box(Modifier.padding(horizontal = 12.dp).padding(start = (depth * 14).dp, top = 1.dp, bottom = 1.dp)) {
                         Box(Modifier.clip(LocalRowShape.current).background(rowBg())) {
@@ -793,9 +793,9 @@ private fun ZipPage(item: Item) {
                                         val pick = if (isDir) e.filter { it.path.startsWith("$path/") } else e.filter { it.path == path }
                                         zscope.launch {
                                             val n = Repo.downloadZipEntries(item, zipKeyOf(item), pick)
-                                            android.widget.Toast.makeText(ctx, if (n > 0) "$n Datei(en) in „Downloads“ gespeichert" else if (n < 0) "Alles entpackt in „Downloads“" else "Download nicht möglich", android.widget.Toast.LENGTH_LONG).show()
+                                            android.widget.Toast.makeText(ctx, if (n > 0) tr("{0} Datei(en) in „Downloads“ gespeichert", n) else if (n < 0) tr("Alles entpackt in „Downloads“") else tr("Download nicht möglich"), android.widget.Toast.LENGTH_LONG).show()
                                         }
-                                    }, enabled = !busy) { Icon(Icons.Filled.Download, if (isDir) "Ordner herunterladen" else "Datei herunterladen", tint = MaterialTheme.colorScheme.onSurfaceVariant) }
+                                    }, enabled = !busy) { Icon(Icons.Filled.Download, if (isDir) tr("Ordner herunterladen") else tr("Datei herunterladen"), tint = MaterialTheme.colorScheme.onSurfaceVariant) }
                                 })
                         }
                     }
@@ -830,7 +830,7 @@ private fun InfoPanel(item: Item, modifier: Modifier) {
             // Only look into the file when it is a picture (it is open anyway) or already on the phone; never download a video / archive just for this.
             val path = item.mainFileId?.let { fid -> if (isPhoto || fid in Repo.localFiles) Repo.path(fid) else null }
             var duration: String? = null
-            val dateFmt = java.text.DateFormat.getDateTimeInstance(java.text.DateFormat.LONG, java.text.DateFormat.SHORT)
+            val dateFmt = java.text.DateFormat.getDateTimeInstance(java.text.DateFormat.LONG, java.text.DateFormat.SHORT, I18n.locale)
             var date = dateFmt.format(java.util.Date(item.dateSec * 1000))
             var dim: String? = null; var cam: String? = null; var tech: String? = null
             if (path != null) runCatching {
@@ -861,7 +861,7 @@ private fun InfoPanel(item: Item, modifier: Modifier) {
             rows.add(Triple(Icons.Filled.Event, date, item.fileName ?: item.title))
             rows.add(Triple(when (item.symbol) { "video" -> Icons.Filled.Movie; "audio" -> Icons.Filled.MusicNote; "photo" -> Icons.Filled.Image; else -> Icons.Filled.Description }, item.title, listOfNotNull(dim, duration, if (item.size > 0) Repo.formatSize(item.size) else null).joinToString("  ·  ").ifBlank { null }))
             if (cam != null) rows.add(Triple(Icons.Filled.CameraAlt, cam!!, tech))
-            Repo.folders.firstOrNull { it.id == item.chatId }?.let { rows.add(Triple(Icons.Filled.Folder, Repo.pathName(it), "Ordner in Telefiles")) }
+            Repo.folders.firstOrNull { it.id == item.chatId }?.let { rows.add(Triple(Icons.Filled.Folder, Repo.pathName(it), tr("Ordner in Telefiles"))) }
             Meta(rows, lat, lon)
         }
     }
@@ -878,7 +878,7 @@ private fun InfoPanel(item: Item, modifier: Modifier) {
         Column(Modifier.verticalScroll(rememberScrollState()).padding(horizontal = 24.dp).padding(top = 10.dp, bottom = 32.dp)) {
             Box(Modifier.align(Alignment.CenterHorizontally).width(36.dp).height(4.dp).clip(RoundedCornerShape(50)).background(MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.4f)))
             Spacer(Modifier.height(14.dp))
-            Text("Details", style = MaterialTheme.typography.titleLarge)
+            Text(tr("Details"), style = MaterialTheme.typography.titleLarge)
             Spacer(Modifier.height(10.dp))
             val m = meta
             if (m == null) CircularProgressIndicator(Modifier.size(24.dp), strokeWidth = 2.dp)
@@ -899,8 +899,8 @@ private fun InfoPanel(item: Item, modifier: Modifier) {
                     Column {
                         if (la != null && lo != null) {
                             Text(place ?: "%.5f, %.5f".format(java.util.Locale.US, la, lo), style = MaterialTheme.typography.bodyLarge)
-                            Text((if (place != null) "%.5f, %.5f  ·  ".format(java.util.Locale.US, la, lo) else "") + "In Karten öffnen", style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.primary)
-                        } else Text("Kein Standort gespeichert", style = MaterialTheme.typography.bodyLarge, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                            Text((if (place != null) "%.5f, %.5f  ·  ".format(java.util.Locale.US, la, lo) else "") + tr("In Karten öffnen"), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.primary)
+                        } else Text(tr("Kein Standort gespeichert"), style = MaterialTheme.typography.bodyLarge, color = MaterialTheme.colorScheme.onSurfaceVariant)
                     }
                 }
             }

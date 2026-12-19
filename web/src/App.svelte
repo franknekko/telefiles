@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { tr, loc, lang, LANGS, setLang } from './i18n'
   import Feed from './Feed.svelte'
   import ChatPane from './ChatPane.svelte'
   import Tour, { type Step as TourStep } from './Tour.svelte'
@@ -60,7 +61,7 @@
   })
   function submit(e: Event) { e.preventDefault(); if (ask && answer.trim()) { const a = ask; ask = null; a.done(answer.trim()) } }
   async function logout() {
-    if (!confirm('Abmelden? Telefiles Web vergisst dann dieses Gerät.')) return
+    if (!confirm(tr('Abmelden? Telefiles Web vergisst dann dieses Gerät.'))) return
     await T.tg.logOut(); localStorage.clear(); location.reload()
   }
 
@@ -82,7 +83,7 @@
     if (!ids.length) return
     visBusy = true
     try { await T.setFoldersHidden(ids, hide); for (const r of visRows) if (ids.includes(r.id)) r.hidden = hide; visChanged = true }
-    catch (e: any) { error = (hide ? 'Ausblenden: ' : 'Einblenden: ') + (e?.message ?? e) }
+    catch (e: any) { error = (hide ? tr('Ausblenden: ') : tr('Einblenden: ')) + (e?.message ?? e) }
     finally { visBusy = false }
   }
   function closeVis() { visOpen = false; if (visChanged) refreshFolders() }
@@ -114,8 +115,8 @@
   async function refreshFolders() {
     scanning = true
     const scanT = Date.now()
-    try { folders = await T.scanFolders(); T.warmIndex(); if (Date.now() - scanT > 30_000) S.report('hang', `Ordner einlesen dauerte ${Math.round((Date.now() - scanT) / 1000)} s`, `${folders.length} Ordner`); trashedList = T.trashed; scanned = true; bytes = T.folderBytes(); T.measureFolders(folders.filter((f) => !f.saved).map((f) => f.id), (id, b) => (bytes = { ...bytes, [id]: b })); T.pins().then((p) => (pinned = p)).catch(() => {}); T.views().then((v) => (views = v)).catch(() => {}); if (folders[0]?.saved) { open.add(folders[0].id); open = new Set(open) } if (!current || !folders.some((f) => f.id === current!.id)) openFolder(0) }
-    catch (e: any) { error = 'Ordner laden: ' + (e?.message ?? e) + ' – neuer Versuch in 30 s.'; setTimeout(refreshFolders, 30_000) }
+    try { folders = await T.scanFolders(); T.warmIndex(); if (Date.now() - scanT > 30_000) S.report('hang', tr('Ordner einlesen dauerte {0} s', Math.round((Date.now() - scanT) / 1000)), tr('{0} Ordner', folders.length)); trashedList = T.trashed; scanned = true; bytes = T.folderBytes(); T.measureFolders(folders.filter((f) => !f.saved).map((f) => f.id), (id, b) => (bytes = { ...bytes, [id]: b })); T.pins().then((p) => (pinned = p)).catch(() => {}); T.views().then((v) => (views = v)).catch(() => {}); if (folders[0]?.saved) { open.add(folders[0].id); open = new Set(open) } if (!current || !folders.some((f) => f.id === current!.id)) openFolder(0) }
+    catch (e: any) { error = tr('Ordner laden: ') + (e?.message ?? e) + tr(' – neuer Versuch in 30 s.'); setTimeout(refreshFolders, 30_000) }
     finally { scanning = false }
   }
 
@@ -131,7 +132,7 @@
   let token = 0
 
   // ---------- Papierkorb ----------
-  const trashFolder = $derived<Folder | null>(scanned && T.trashFolderId() ? { id: T.trashFolderId(), title: 'Papierkorb', parent: null, color: '#9ca3af', pos: 1e9 } : null)
+  const trashFolder = $derived<Folder | null>(scanned && T.trashFolderId() ? { id: T.trashFolderId(), title: tr('Papierkorb'), parent: null, color: '#9ca3af', pos: 1e9 } : null)
   const inTrash = $derived(!!current && current.id === trashFolder?.id)
 
   // live: a change in the open folder (from anywhere) shows at once; deleted things go away
@@ -228,7 +229,7 @@
     sort = sort?.key === key ? (sort.dir === (key === 'name' || key === 'kind' ? 1 : -1) ? { key, dir: sort.dir === 1 ? -1 : 1 } : null) : { key, dir: key === 'name' || key === 'kind' ? 1 : -1 }
     localStorage.setItem('tf.sort', JSON.stringify(sort))
   }
-  const coll = new Intl.Collator('de', { numeric: true, sensitivity: 'base' })
+  const coll = new Intl.Collator(loc, { numeric: true, sensitivity: 'base' })
   function sorted<X>(list: X[], name: (x: X) => string, date: (x: X) => number, size: (x: X) => number, kind: (x: X) => string): X[] {
     if (!sort) return list
     const { key, dir } = sort
@@ -265,14 +266,14 @@
       const a = document.createElement('a')
       a.href = URL.createObjectURL(b); a.download = fileNameOf(it)
       a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 60_000)
-    } catch (e: any) { error = 'Download: ' + (e?.message ?? e) }
+    } catch (e: any) { error = tr('Download: ') + (e?.message ?? e) }
     finally { jobs = jobs.filter((j) => j !== job) }
   }
   async function rename(it: Item) {
     if (!writable(it.chatId)) return
-    const n = prompt('Neuer Name', it.title)?.trim()
+    const n = prompt(tr('Neuer Name'), it.title)?.trim()
     if (!n || n === it.title) return
-    try { await T.rename(it, n); it.title = n; items = [...items]; paneRev++ } catch (e: any) { error = 'Umbenennen: ' + (e?.message ?? e) }
+    try { await T.rename(it, n); it.title = n; items = [...items]; paneRev++ } catch (e: any) { error = tr('Umbenennen: ') + (e?.message ?? e) }
   }
   // posts: edit the text in place, put several into one, take one apart again (like the apps)
   let editing = $state<{ it: Item; text: string; max: number } | null>(null)
@@ -281,28 +282,28 @@
     const e = editing
     if (!e) return
     if (e.text.trim() === T.postTextOf(e.it).trim()) { editing = null; return }
-    if (!e.text.trim()) { error = 'Der Text darf nicht leer sein – zum Löschen: „In den Papierkorb“.'; return }
-    busy = 'Speichere …'
-    try { await T.editPost(e.it, e.text.trim()); editing = null; paneRev++ } catch (err: any) { error = 'Bearbeiten: ' + (/MESSAGE_NOT_MODIFIED/.test(err?.message) ? 'nichts geändert.' : /TOO_LONG/.test(err?.message) ? 'Der Text ist zu lang.' : err?.message ?? err) }
+    if (!e.text.trim()) { error = tr('Der Text darf nicht leer sein – zum Löschen: „In den Papierkorb“.'); return }
+    busy = tr('Speichere …')
+    try { await T.editPost(e.it, e.text.trim()); editing = null; paneRev++ } catch (err: any) { error = tr('Bearbeiten: ') + (/MESSAGE_NOT_MODIFIED/.test(err?.message) ? tr('nichts geändert.') : /TOO_LONG/.test(err?.message) ? tr('Der Text ist zu lang.') : err?.message ?? err) }
     finally { busy = '' }
   }
   async function mergeUI(list: Item[]) {
     if (list.length < 2 || !list.every((it) => writable(it.chatId))) return
-    if (!confirm(`${list.length} Einträge zu einem Post zusammenfügen? Danach gibt es nur noch den neuen Post mit allen Dateien und Texten.`)) return
-    busy = 'Füge zusammen …'
-    try { await T.mergeItems(list); items = items.filter((x) => !list.includes(x)); clearPick(); paneRev++ } catch (e: any) { error = 'Zusammenfügen: ' + (e?.message ?? e) }
+    if (!confirm(tr('{0} Einträge zu einem Post zusammenfügen? Danach gibt es nur noch den neuen Post mit allen Dateien und Texten.', list.length))) return
+    busy = tr('Füge zusammen …')
+    try { await T.mergeItems(list); items = items.filter((x) => !list.includes(x)); clearPick(); paneRev++ } catch (e: any) { error = tr('Zusammenfügen: ') + (e?.message ?? e) }
     finally { busy = '' }
   }
   async function splitUI(it: Item) {
     if (!writable(it.chatId) || !T.canSplit(it)) return
-    if (!confirm(`„${it.title}“ in einzelne Einträge aufteilen? Jede Datei wird ein eigener Eintrag, der Text ein eigener Post.`)) return
-    busy = 'Teile auf …'
-    try { await T.splitItem(it); items = items.filter((x) => x.key !== it.key); clearPick(); paneRev++ } catch (e: any) { error = 'Aufteilen: ' + (e?.message ?? e) }
+    if (!confirm(tr('„{0}“ in einzelne Einträge aufteilen? Jede Datei wird ein eigener Eintrag, der Text ein eigener Post.', it.title))) return
+    busy = tr('Teile auf …')
+    try { await T.splitItem(it); items = items.filter((x) => x.key !== it.key); clearPick(); paneRev++ } catch (e: any) { error = tr('Aufteilen: ') + (e?.message ?? e) }
     finally { busy = '' }
   }
   async function del(it: Item) {
     if (!writable(it.chatId)) return
-    if (!confirm(`„${it.title}“ in den Papierkorb legen? Er bleibt dort 30 Tage.`)) return
+    if (!confirm(tr('„{0}“ in den Papierkorb legen? Er bleibt dort 30 Tage.', it.title))) return
     try { await T.remove(it); items = items.filter((x) => x.key !== it.key); if (hits) hits = hits.filter((x) => x !== it); paneRev++ }
     catch (e: any) { error = e?.message ?? String(e) }
   }
@@ -337,11 +338,11 @@
   }
   async function renameFolder(f: Folder) {
     if (!writable(f.id) || f.saved) return
-    const n = prompt('Neuer Name des Ordners', f.title)?.trim()
+    const n = prompt(tr('Neuer Name des Ordners'), f.title)?.trim()
     if (!n || n === f.title) return
-    busy = 'Benenne um …'
+    busy = tr('Benenne um …')
     try { await T.renameFolder(f.id, n); f.title = n; folders = [...folders] }
-    catch (e: any) { error = 'Umbenennen: ' + (e?.message ?? e) }
+    catch (e: any) { error = tr('Umbenennen: ') + (e?.message ?? e) }
     finally { busy = '' }
   }
   // ---------- folder options and pins (shared with the apps through "Telefiles Einstellungen") ----------
@@ -365,13 +366,13 @@
   async function togglePin(k: string) {
     const next = pinned.includes(k) ? pinned.filter((x) => x !== k) : [...pinned, k]
     pinned = next; menu = null
-    try { await T.setPins(next) } catch (e: any) { error = 'Anheften: ' + (e?.message ?? e) }
+    try { await T.setPins(next) } catch (e: any) { error = tr('Anheften: ') + (e?.message ?? e) }
   }
   async function setColor(f: Folder, i: number) {
     menu = null
     const old = f.color
     f.color = i < 0 ? T.paletteColor(Math.abs(f.id) % 7) : T.paletteColor(i); folders = [...folders]
-    try { await T.setFolderColor(f.id, i) } catch (e: any) { f.color = old; folders = [...folders]; error = 'Farbe: ' + (e?.message ?? e) }
+    try { await T.setFolderColor(f.id, i) } catch (e: any) { f.color = old; folders = [...folders]; error = tr('Farbe: ') + (e?.message ?? e) }
   }
   const below = (id: number): number[] => [id, ...kids(id).flatMap((k) => below(k.id))]
   function dropFolder(f: Folder) {
@@ -381,27 +382,27 @@
   }
   async function hideFolder(f: Folder) {
     menu = null
-    if (!writable(f.id) || !confirm(`„${f.title}“ ausblenden? Er verschwindet mit allen Unterordnern auf allen Geräten aus Telefiles. Wieder einblenden kannst du ihn in der Mac- oder Android-App.`)) return
-    try { await T.hideFolder(f.id); dropFolder(f) } catch (e: any) { error = 'Ausblenden: ' + (e?.message ?? e) }
+    if (!writable(f.id) || !confirm(tr('„{0}“ ausblenden? Er verschwindet mit allen Unterordnern auf allen Geräten aus Telefiles. Wieder einblenden kannst du ihn in der Mac- oder Android-App.', f.title))) return
+    try { await T.hideFolder(f.id); dropFolder(f) } catch (e: any) { error = tr('Ausblenden: ') + (e?.message ?? e) }
   }
   async function trashFolderUI(f: Folder) {
     menu = null
     const n = below(f.id).length - 1
-    if (!writable(f.id) || !confirm(`Ordner „${f.title}“${n ? ` mit ${n} Unterordnern` : ''} in den Papierkorb legen? Er bleibt dort 30 Tage und lässt sich wiederherstellen.`)) return
-    try { await T.trashFolder(f.id); dropFolder(f); trashedList = [...trashedList, { ...f, trashed: Math.floor(Date.now() / 1000) }] } catch (e: any) { error = 'Papierkorb: ' + (e?.message ?? e) }
+    if (!writable(f.id) || !confirm(tr('Ordner „{0}“{1} in den Papierkorb legen? Er bleibt dort 30 Tage und lässt sich wiederherstellen.', f.title, n ? tr(' mit {0} Unterordnern', n) : ''))) return
+    try { await T.trashFolder(f.id); dropFolder(f); trashedList = [...trashedList, { ...f, trashed: Math.floor(Date.now() / 1000) }] } catch (e: any) { error = tr('Papierkorb: ') + (e?.message ?? e) }
   }
   let trashedList = $state<Folder[]>([])
   async function restoreFolderUI(f: Folder) {
-    busy = 'Stelle wieder her …'
-    try { await T.restoreFolder(f.id); trashedList = trashedList.filter((x) => x.id !== f.id); await refreshFolders() } catch (e: any) { error = 'Wiederherstellen: ' + (e?.message ?? e) }
+    busy = tr('Stelle wieder her …')
+    try { await T.restoreFolder(f.id); trashedList = trashedList.filter((x) => x.id !== f.id); await refreshFolders() } catch (e: any) { error = tr('Wiederherstellen: ') + (e?.message ?? e) }
     finally { busy = '' }
   }
   async function deleteFolderUI(f: Folder) {
-    if (!f.owner) { error = `„${f.title}“ gehört dir nicht. Nur der Besitzer kann einen Kanal löschen.`; return }
-    if (T.budget('delete') < 1) { error = `Heute wurden schon ${T.DAY_LIMIT} Kanäle gelöscht. Telegram bremst bei etwa 50 am Tag; Telefiles hört vorher auf, damit dein Konto nicht gesperrt wird. Bitte morgen weiter.`; return }
-    if (!confirm(`Ordner „${f.title}“ endgültig löschen? Der Telegram-Kanal mit allen Dateien und Posts darin wird für immer gelöscht, auch auf deinem Handy. Das lässt sich nicht rückgängig machen.`)) return
-    busy = 'Lösche …'
-    try { await T.deleteFolderForever(f.id); trashedList = trashedList.filter((x) => x.id !== f.id) } catch (e: any) { error = 'Löschen: ' + (e?.message ?? e) }
+    if (!f.owner) { error = tr('„{0}“ gehört dir nicht. Nur der Besitzer kann einen Kanal löschen.', f.title); return }
+    if (T.budget('delete') < 1) { error = tr('Heute wurden schon {0} Kanäle gelöscht. Telegram bremst bei etwa 50 am Tag; Telefiles hört vorher auf, damit dein Konto nicht gesperrt wird. Bitte morgen weiter.', T.DAY_LIMIT); return }
+    if (!confirm(tr('Ordner „{0}“ endgültig löschen? Der Telegram-Kanal mit allen Dateien und Posts darin wird für immer gelöscht, auch auf deinem Handy. Das lässt sich nicht rückgängig machen.', f.title))) return
+    busy = tr('Lösche …')
+    try { await T.deleteFolderForever(f.id); trashedList = trashedList.filter((x) => x.id !== f.id) } catch (e: any) { error = tr('Löschen: ') + (e?.message ?? e) }
     finally { busy = '' }
   }
   const daysLeft = (t?: number) => Math.max(0, Math.ceil(((t ?? 0) + 30 * 86400 - Date.now() / 1000) / 86400))
@@ -420,28 +421,28 @@
     const files = Array.from(list).filter((f) => !/(^|\/)\.[^/]*$/.test(f.webkitRelativePath)) // no hidden files (.DS_Store …)
     const dirs = [...new Set(files.flatMap((f) => { const p = f.webkitRelativePath.split('/').slice(0, -1); return p.map((_, i) => p.slice(0, i + 1).join('/')) }))].sort((a, b) => a.split('/').length - b.split('/').length)
     const left = T.budget('create')
-    if (dirs.length > left) { error = limitNote(dirs.length, left, dirs.length === 1 ? 'neuer Kanal' : 'neue Kanäle'); return }
-    if (!confirm(`„${dirs[0]}“ hochladen: ${files.length} Dateien in ${dirs.length} ${dirs.length === 1 ? 'Ordner' : 'Ordnern'} (jeder Ordner ist ein Telegram-Kanal).${dirs.length > 1 ? ` Zwischen zwei neuen Ordnern wartet Telefiles ${T.SPACING_S} s – lass die Seite so lange offen.` : ''} Weiter?`)) return
+    if (dirs.length > left) { error = limitNote(dirs.length, left, dirs.length === 1 ? tr('neuer Kanal') : tr('neue Kanäle')); return }
+    if (!confirm(tr('„{0}“ hochladen: {1} Dateien in {2} {3} (jeder Ordner ist ein Telegram-Kanal).{4} Weiter?', dirs[0], files.length, dirs.length, dirs.length === 1 ? tr('Ordner') : tr('Ordnern'), dirs.length > 1 ? tr(' Zwischen zwei neuen Ordnern wartet Telefiles {0} s – lass die Seite so lange offen.', T.SPACING_S) : ''))) return
     const made = new Map<string, Folder>()
     const base = current
     try {
       for (const d of dirs) {
         const parent = made.get(d.split('/').slice(0, -1).join('/')) ?? base
         const title = d.split('/').pop()!
-        busy = `Lege „${title}“ an …`
-        const id = await T.createFolder(title, parent.id, (sec) => (busy = `Warte ${sec} s vor dem nächsten neuen Ordner (Telegram-Schutz) …`))
+        busy = tr('Lege „{0}“ an …', title)
+        const id = await T.createFolder(title, parent.id, (sec) => (busy = tr('Warte {0} s vor dem nächsten neuen Ordner (Telegram-Schutz) …', sec)))
         const nf: Folder = { id, title, parent: parent.id, color: T.defaultColor(id), pos: 1e6 }
         folders = [...folders, nf]; made.set(d, nf)
       }
       busy = ''
       for (const d of dirs) await uploadFiles(files.filter((f) => f.webkitRelativePath.split('/').slice(0, -1).join('/') === d), made.get(d))
-    } catch (e: any) { error = 'Ordner hochladen: ' + (e?.message ?? e) }
+    } catch (e: any) { error = tr('Ordner hochladen: ') + (e?.message ?? e) }
     finally { busy = '' }
   }
   async function fromWeb() {
     if (!current) return
     const clip = await navigator.clipboard?.readText?.().catch(() => '') ?? ''
-    const url = prompt('Link zur Datei (direkter Link, z. B. …/datei.pdf). YouTube & Co. lädt nur die Android-App.', /^https?:\/\//.test(clip) ? clip : '')?.trim()
+    const url = prompt(tr('Link zur Datei (direkter Link, z. B. …/datei.pdf). YouTube & Co. lädt nur die Android-App.'), /^https?:\/\//.test(clip) ? clip : '')?.trim()
     if (!url) return
     if (!/^https?:\/\//.test(url)) { error = 'Das ist kein Link (er muss mit http:// oder https:// beginnen).'; return }
     const to = current
@@ -449,42 +450,42 @@
     jobs = [...jobs, job]
     try {
       if (!(await T.importUrl(to.id, url, (f) => { job.f = f; jobs = [...jobs] }))) {
-        if (confirm('Die Datei ließ sich nicht holen (die Seite erlaubt das nicht, oder es ist keine Datei). Stattdessen den Link als Notiz speichern?')) await T.postText(to.id, url)
+        if (confirm(tr('Die Datei ließ sich nicht holen (die Seite erlaubt das nicht, oder es ist keine Datei). Stattdessen den Link als Notiz speichern?'))) await T.postText(to.id, url)
       }
-    } catch (e: any) { error = 'Aus dem Web: ' + (e?.message ?? e) }
+    } catch (e: any) { error = tr('Aus dem Web: ') + (e?.message ?? e) }
     finally { jobs = jobs.filter((j) => j !== job) }
   }
   async function newNote() {
     if (!current || !writable(current.id)) return
     const t = prompt('Notiz (wird als Post in diesem Ordner gespeichert)')?.trim()
     if (!t) return
-    try { await T.postText(current.id, t) } catch (e: any) { error = 'Notiz: ' + (e?.message ?? e) }
+    try { await T.postText(current.id, t) } catch (e: any) { error = tr('Notiz: ') + (e?.message ?? e) }
   }
   async function newFolder() {
     if (!current || !writable(current.id)) return
-    const n = prompt('Name des neuen Ordners')?.trim()
+    const n = prompt(tr('Name des neuen Ordners'))?.trim()
     if (!n) return
-    busy = 'Lege Ordner an …'
+    busy = tr('Lege Ordner an …')
     try {
       const id = await T.createFolder(n, current.id)
       folders = [...folders, { id, title: n, parent: current.id, color: T.defaultColor(id), pos: 1e6 }]
-    } catch (e: any) { error = 'Neuer Ordner: ' + (/FLOOD|CHANNELS_TOO_MUCH/.test(e?.message) ? 'Telegram erlaubt gerade keine neuen Kanäle. Bitte später noch einmal.' : e?.message ?? e) }
+    } catch (e: any) { error = tr('Neuer Ordner: ') + (/FLOOD|CHANNELS_TOO_MUCH/.test(e?.message) ? tr('Telegram erlaubt gerade keine neuen Kanäle. Bitte später noch einmal.') : e?.message ?? e) }
     finally { busy = '' }
   }
   async function trashChosen() {
     const list = chosenItems
-    if (!list.length || !confirm(`${list.length} Einträge in den Papierkorb legen? Sie bleiben dort 30 Tage.`)) return
-    await each(list, 'Papierkorb', async (it) => { if (writable(it.chatId)) { await T.remove(it); items = items.filter((x) => x.key !== it.key) } })
+    if (!list.length || !confirm(tr('{0} Einträge in den Papierkorb legen? Sie bleiben dort 30 Tage.', list.length))) return
+    await each(list, tr('Papierkorb'), async (it) => { if (writable(it.chatId)) { await T.remove(it); items = items.filter((x) => x.key !== it.key) } })
   }
   async function restoreItems(list: Item[]) {
     if (!list.length) return
-    busy = 'Stelle wieder her …'
+    busy = tr('Stelle wieder her …')
     try { const note = await T.restore(list); items = items.filter((x) => !list.includes(x)); if (note) error = note }
-    catch (e: any) { error = 'Wiederherstellen: ' + (e?.message ?? e) }
+    catch (e: any) { error = tr('Wiederherstellen: ') + (e?.message ?? e) }
     finally { busy = ''; selecting = false; chosen = new Set() }
   }
   async function deleteForever(list: Item[]) {
-    if (!list.length || !confirm(`${list.length === 1 ? `„${list[0].title}“` : `${list.length} Einträge`} endgültig löschen? Das kann nicht rückgängig gemacht werden.`)) return
+    if (!list.length || !confirm(tr('{0} endgültig löschen? Das kann nicht rückgängig gemacht werden.', list.length === 1 ? `„${list[0].title}“` : tr('{0} Einträge', list.length)))) return
     try { await T.deleteForever(list); items = items.filter((x) => !list.includes(x)) } catch (e: any) { error = e?.message ?? String(e) }
     selecting = false; chosen = new Set()
   }
@@ -500,7 +501,7 @@
   function openArchive() { appOpen = false; archiveAt = Date.now(); if (phone) { mSplit = 'chats'; side = true } else openChats() }
   function openMSearch() { mSearch = true; setTimeout(() => searchBox?.focus()) }
   function closeMSearch() { mSearch = false; if (query) { query = ''; onSearch() } }
-  const sortNames: Record<SortKey, string> = { name: 'Name', date: 'Datum', size: 'Größe', kind: 'Art' }
+  const sortNames: Record<SortKey, string> = { name: tr('Name'), date: tr('Datum'), size: tr('Größe'), kind: tr('Art') }
   function setSort(s: typeof sort) { sort = s; localStorage.setItem('tf.sort', JSON.stringify(s)) }
   const deskQ = matchMedia('(hover: hover) and (pointer: fine)')
   let desk = $state(deskQ.matches)
@@ -556,7 +557,7 @@
       tdrag = null
       if (!el || el.closest('[data-dock]')) return
       const chat = el.closest('[data-chat]')
-      if (chat) { dragList = l; chatDrop.drop({ preventDefault() {}, stopPropagation() {}, dataTransfer: { types: ['application/x-telefiles'] } } as any, Number(chat.getAttribute('data-chat')), chat.getAttribute('data-title') ?? 'Chat'); return }
+      if (chat) { dragList = l; chatDrop.drop({ preventDefault() {}, stopPropagation() {}, dataTransfer: { types: ['application/x-telefiles'] } } as any, Number(chat.getAttribute('data-chat')), chat.getAttribute('data-title') ?? tr('Chat')); return }
       const f = folderAt(el)
       if (f && canDropL(f)) transferTo(f, l, side !== fromSide)
     }
@@ -655,19 +656,19 @@
   function toClip(cut: boolean) {
     if (!chosen.size) return
     clip = { cut, items: chosenItems, folders: chosenFolders }
-    flash = `${chosen.size} ${cut ? 'ausgeschnitten' : 'kopiert'} – mit ${mac ? '⌘' : 'Strg+'}V in einem Ordner einfügen`
+    flash = tr('{0} {1} – mit {2}V in einem Ordner einfügen', chosen.size, cut ? tr('ausgeschnitten') : tr('kopiert'), mac ? '⌘' : tr('Strg+'))
   }
   let flash = $state('')
   $effect(() => { if (flash) { const t = setTimeout(() => (flash = ''), 3500); return () => clearTimeout(t) } })
   async function transferTo(t: Folder, list: { items: Item[]; folders: Folder[] }, copy: boolean) {
-    if (!writable(t.id)) { error = ro(t.id) ? 'Dieser Ordner ist mit dir nur zum Lesen geteilt.' : 'Einen Moment – die Ordner werden noch geladen.'; return }
+    if (!writable(t.id)) { error = ro(t.id) ? tr('Dieser Ordner ist mit dir nur zum Lesen geteilt.') : tr('Einen Moment – die Ordner werden noch geladen.'); return }
     if (copy && list.folders.length && !(await copyFolders(list.folders, t))) return
     const its = list.items.filter((it) => it.chatId !== t.id || copy)
     await each(its, copy ? 'Kopiere' : 'Verschiebe', async (it) => {
       if (copy) await T.copyItem(it, t.id)
       else if (writable(it.chatId)) { await T.moveItem(it, t.id); items = items.filter((x) => x.key !== it.key) }
     })
-    if (!copy) await each(list.folders, 'Verschiebe Ordner', async (f) => {
+    if (!copy) await each(list.folders, tr('Verschiebe Ordner'), async (f) => {
       if (!writable(f.id) || f.parent === t.id || f.id === t.id || below(f.id).includes(t.id)) return
       await T.moveFolder(f.id, f.parent, t.id)
       f.parent = t.id; folders = [...folders]
@@ -677,26 +678,26 @@
   }
   // a copied folder is a new channel (with its subfolders as new channels too) and everything in it forwarded
   const limitNote = (n: number, left: number, what: string) =>
-    `Das wären ${n} ${what}. Telegram sperrt Konten, die zu viele Kanäle auf einmal anlegen. Telefiles legt deshalb (wie die Android-App) höchstens ${T.DAY_LIMIT} am Tag an, mit ${T.SPACING_S} s Pause dazwischen – heute gehen noch ${left}. Es wurde nichts kopiert. Bitte kopiere weniger Ordner auf einmal und mach den Rest langsam, z. B. morgen.`
+    tr('Das wären {0} {1}. Telegram sperrt Konten, die zu viele Kanäle auf einmal anlegen. Telefiles legt deshalb (wie die Android-App) höchstens {2} am Tag an, mit {3} s Pause dazwischen – heute gehen noch {4}. Es wurde nichts kopiert. Bitte kopiere weniger Ordner auf einmal und mach den Rest langsam, z. B. morgen.', n, what, T.DAY_LIMIT, T.SPACING_S, left)
   async function copyFolders(list: Folder[], t: Folder): Promise<boolean> {
-    if (list.some((f) => below(f.id).includes(t.id))) { error = 'Ein Ordner lässt sich nicht in sich selbst kopieren.'; return false }
+    if (list.some((f) => below(f.id).includes(t.id))) { error = tr('Ein Ordner lässt sich nicht in sich selbst kopieren.'); return false }
     const n = list.reduce((a, f) => a + below(f.id).length, 0)
     const left = T.budget('create')
-    if (n > left) { error = limitNote(n, left, n === 1 ? 'neuer Kanal' : 'neue Kanäle'); return false }
-    if (n > T.joinRoom()) { error = `Das wären ${n} neue Kanäle, du kannst aber nur noch ${T.joinRoom()} beitreten, bevor du an Telegrams Grenze (500, mit Premium 1000 Kanäle und Gruppen) kommst. Telefiles hält 10 % Abstand. Bitte erst alte Kanäle löschen oder verlassen.`; return false }
-    if (!confirm(`${n === 1 ? 'Ein neuer Ordner wird' : `${n} neue Ordner werden`} angelegt (jeder Ordner ist ein Telegram-Kanal) und alle Dateien und Posts hineinkopiert.${n > 1 ? ` Zwischen zwei neuen Ordnern wartet Telefiles ${T.SPACING_S} s (ca. ${Math.ceil(((n - 1) * T.SPACING_S) / 60)} min) – lass die Seite so lange offen.` : ''} Weiter?`)) return false
+    if (n > left) { error = limitNote(n, left, n === 1 ? tr('neuer Kanal') : tr('neue Kanäle')); return false }
+    if (n > T.joinRoom()) { error = tr('Das wären {0} neue Kanäle, du kannst aber nur noch {1} beitreten, bevor du an Telegrams Grenze (500, mit Premium 1000 Kanäle und Gruppen) kommst. Telefiles hält 10 % Abstand. Bitte erst alte Kanäle löschen oder verlassen.', n, T.joinRoom()); return false }
+    if (!confirm(tr('{0} angelegt (jeder Ordner ist ein Telegram-Kanal) und alle Dateien und Posts hineinkopiert.{1} Weiter?', n === 1 ? tr('Ein neuer Ordner wird') : tr('{0} neue Ordner werden', n), n > 1 ? tr(' Zwischen zwei neuen Ordnern wartet Telefiles {0} s (ca. {1} min) – lass die Seite so lange offen.', T.SPACING_S, Math.ceil(((n - 1) * T.SPACING_S) / 60)) : ''))) return false
     const one = async (f: Folder, into: Folder, title: string) => {
-      busy = `Lege „${title}“ an …`
-      const id = await T.createFolder(title, into.id, (sec) => (busy = `Warte ${sec} s vor dem nächsten neuen Ordner (Telegram-Schutz) …`))
+      busy = tr('Lege „{0}“ an …', title)
+      const id = await T.createFolder(title, into.id, (sec) => (busy = tr('Warte {0} s vor dem nächsten neuen Ordner (Telegram-Schutz) …', sec)))
       const nf: Folder = { id, title, parent: into.id, color: f.color, pos: 1e6 }
       folders = [...folders, nf]
       const idx = T.PALETTE_NAMES.findIndex((_, i) => T.paletteColor(i) === f.color)
       if (idx >= 0 && f.color !== T.defaultColor(id)) await T.setFolderColor(id, idx).catch(() => {})
-      await T.copyContents(f.id, id, (k) => (busy = `Kopiere „${title}“: ${k} Einträge …`))
+      await T.copyContents(f.id, id, (k) => (busy = tr('Kopiere „{0}“: {1} Einträge …', title, k)))
       for (const k of kids(f.id).filter((x) => x.id !== id)) await one(k, nf, k.title)
     }
     try { for (const f of list) await one(f, t, f.parent === t.id ? f.title + ' Kopie' : f.title) }
-    catch (e: any) { error = 'Kopieren: ' + (/FLOOD|CHANNELS_TOO_MUCH/.test(e?.message) ? 'Telegram bremst gerade. Bitte später den Rest kopieren – was schon kopiert ist, bleibt.' : e?.message ?? e) }
+    catch (e: any) { error = tr('Kopieren: ') + (/FLOOD|CHANNELS_TOO_MUCH/.test(e?.message) ? tr('Telegram bremst gerade. Bitte später den Rest kopieren – was schon kopiert ist, bleibt.') : e?.message ?? e) }
     finally { busy = '' }
     return true
   }
@@ -718,16 +719,16 @@
     if (fs.length === 1 && !chosenItems.length) return trashFolderUI(fs[0])
     const sub = fs.reduce((a, f) => a + below(f.id).length - 1, 0)
     const its = chosenItems.filter((it) => writable(it.chatId))
-    if (!confirm(`${fs.length} Ordner${sub ? ` (mit ${sub} Unterordnern)` : ''}${its.length ? ` und ${its.length} Dateien` : ''} in den Papierkorb legen? Sie bleiben dort 30 Tage und lassen sich wiederherstellen.`)) return
-    busy = 'Papierkorb …'
+    if (!confirm(tr('{0} Ordner{1}{2} in den Papierkorb legen? Sie bleiben dort 30 Tage und lassen sich wiederherstellen.', fs.length, sub ? tr(' (mit {0} Unterordnern)', sub) : '', its.length ? tr(' und {0} Dateien', its.length) : ''))) return
+    busy = tr('Papierkorb …')
     try {
       await T.trashFolder(fs.map((f) => f.id)) // one change in the shared settings: no Telegram limit involved
       const now = Math.floor(Date.now() / 1000)
       trashedList = [...trashedList, ...fs.map((f) => ({ ...f, trashed: now }))]
       for (const f of fs) dropFolder(f)
-    } catch (e: any) { error = 'Papierkorb: ' + (e?.message ?? e) }
+    } catch (e: any) { error = tr('Papierkorb: ') + (e?.message ?? e) }
     finally { busy = '' }
-    await each(its, 'Papierkorb', async (it) => { await T.remove(it); items = items.filter((x) => x.key !== it.key) })
+    await each(its, tr('Papierkorb'), async (it) => { await T.remove(it); items = items.filter((x) => x.key !== it.key) })
   }
   function keys(e: KeyboardEvent) {
     if (e.key === 'Escape' && (menu || info || installHint)) { menu = null; info = null; installHint = false; return }
@@ -775,7 +776,7 @@
     e.dataTransfer!.effectAllowed = 'copyMove'
     e.dataTransfer!.setData('application/x-telefiles', String(chosen.size))
     const n = chosen.size
-    if (n > 1) { const g = document.createElement('div'); g.className = 'dragBadge'; g.textContent = `${n} Objekte`; document.body.append(g); e.dataTransfer!.setDragImage(g, 10, 10); setTimeout(() => g.remove()) }
+    if (n > 1) { const g = document.createElement('div'); g.className = 'dragBadge'; g.textContent = tr('{0} Objekte', n); document.body.append(g); e.dataTransfer!.setDragImage(g, 10, 10); setTimeout(() => g.remove()) }
   }
   // a folder of the sidebar dragged onto another one (the selection of the list is left as it is)
   function treeDragStart(e: DragEvent, f: Folder) {
@@ -815,19 +816,19 @@
       if (e.dataTransfer?.types.includes('application/x-telefiles')) {
         const l = dragList; dragList = null
         const its = (l?.items ?? []).filter((it) => it.chatId !== chatId)
-        if (l?.folders.length && !its.length) { error = 'Ordner lassen sich nicht in einen Chat ziehen – nur Dateien, Posts und Nachrichten.'; return }
-        if (!its.length || !confirm(`${its.length === 1 ? `„${its[0].title}“` : `${its.length} Objekte`} an „${title}“ senden?`)) return
+        if (l?.folders.length && !its.length) { error = tr('Ordner lassen sich nicht in einen Chat ziehen – nur Dateien, Posts und Nachrichten.'); return }
+        if (!its.length || !confirm(tr('{0} an „{1}“ senden?', its.length === 1 ? `„${its[0].title}“` : tr('{0} Objekte', its.length), title))) return
         for (const it of its) {
-          try { await T.sendToChat(it, chatId, !!l?.chat) } catch (err: any) { error = `„${it.title}“ an „${title}“: ` + (err?.message ?? err); break }
+          try { await T.sendToChat(it, chatId, !!l?.chat) } catch (err: any) { error = tr('„{0}“ an „{1}“: ', it.title, title) + (err?.message ?? err); break }
         }
       } else {
         const files = [...(e.dataTransfer?.files ?? [])]
-        if (!files.length || !confirm(`${files.length === 1 ? `„${files[0].name}“` : `${files.length} Dateien`} an „${title}“ senden?`)) return
+        if (!files.length || !confirm(tr('{0} an „{1}“ senden?', files.length === 1 ? `„${files[0].name}“` : tr('{0} Dateien', files.length), title))) return
         for (const f of files) {
           const job = { name: f.name, f: 0, up: true }
           jobs = [...jobs, job]
           try { await C.sendFile(chatId, f, '', undefined, (p) => { job.f = p; jobs = [...jobs] }) }
-          catch (err: any) { error = `„${f.name}“ an „${title}“: ` + (err?.message ?? err); break }
+          catch (err: any) { error = tr('„{0}“ an „{1}“: ', f.name, title) + (err?.message ?? err); break }
           finally { jobs = jobs.filter((j) => j !== job) }
         }
       }
@@ -841,9 +842,9 @@
   async function uploadFiles(files: FileList | File[] | null, target?: Folder) {
     if (!files?.length || !current) return
     const to = target ?? current
-    if (!writable(to.id)) { error = ro(to.id) ? 'Dieser Ordner ist mit dir nur zum Lesen geteilt.' : 'Einen Moment – die Ordner werden noch geladen.'; return }
+    if (!writable(to.id)) { error = ro(to.id) ? tr('Dieser Ordner ist mit dir nur zum Lesen geteilt.') : tr('Einen Moment – die Ordner werden noch geladen.'); return }
     for (const file of Array.from(files)) {
-      if (file.size > 2_000_000_000) { error = `„${file.name}“ ist größer als 2 GB – das geht nur mit der Mac- oder Android-App (ZIP-Teile).`; continue }
+      if (file.size > 2_000_000_000) { error = tr('„{0}“ ist größer als 2 GB – das geht nur mit der Mac- oder Android-App (ZIP-Teile).', file.name); continue }
       const job = { name: file.name, f: 0, up: true }
       jobs = [...jobs, job]
       try { await T.upload(to.id, file, (f) => { job.f = f; jobs = [...jobs] }) }
@@ -904,12 +905,12 @@
     return { date: Math.round(cols.date * f), size: Math.round(cols.size * f), kind: Math.round(cols.kind * f) }
   })
   function colsReset() { cols = { ...COLS }; localStorage.removeItem('tf.cols') }
-  const kindOf = (it: Item) => it.kind === 'post' ? 'Post' : (extOf(it.fileName) || extOf(it.title)).toUpperCase() || ({ photo: 'Foto', video: 'Video', audio: 'Audio' } as any)[it.icon] || 'Datei'
+  const kindOf = (it: Item) => it.kind === 'post' ? tr('Post') : (extOf(it.fileName) || extOf(it.title)).toUpperCase() || ({ photo: 'Foto', video: tr('Video'), audio: tr('Audio') } as any)[it.icon] || tr('Datei')
   const sub2 = (it: Item) => it.kind === 'post' ? `${shortDate(it.date)} · ${it.sub}` : [shortDate(it.date), lenOf(it), T.fmtSize(it.size), kindOf(it)].filter(Boolean).join(' · ')
   function shortDate(d: Date) {
     const now = new Date()
-    if (d.toDateString() === now.toDateString()) return 'Heute, ' + d.toLocaleTimeString('de', { hour: '2-digit', minute: '2-digit' })
-    return d.toLocaleDateString('de', d.getFullYear() === now.getFullYear() ? { day: 'numeric', month: 'short' } : { day: 'numeric', month: 'short', year: 'numeric' })
+    if (d.toDateString() === now.toDateString()) return tr('Heute, ') + d.toLocaleTimeString(loc, { hour: '2-digit', minute: '2-digit' })
+    return d.toLocaleDateString(loc, d.getFullYear() === now.getFullYear() ? { day: 'numeric', month: 'short' } : { day: 'numeric', month: 'short', year: 'numeric' })
   }
   // audio plays in the player at the bottom (the folder is the queue), everything else opens full screen
   // the tour on the first start (on this device), while the folders are read for the first time
@@ -921,22 +922,22 @@
   let tv = $state({ opened: false, qstep: false })
   function tourStep() { tv = { opened: false, qstep: false }; plusOpen = false }
   function startTour() { appOpen = false; tourOpen = true }
-  const K = mac ? '⌘' : 'Strg'
+  const K = mac ? '⌘' : tr('Strg')
   const tourSteps = $derived<TourStep[]>([
-    { title: 'Willkommen bei Telefiles', text: 'Jeder Ordner hier ist ein Telegram-Kanal – deine Dateien bleiben bei Telegram, auf allen Geräten gleich. In ein paar kurzen Schritten probierst du die wichtigsten Dinge selbst aus. Nichts davon verändert deine Dateien.' },
-    { target: '.ltabs', title: 'Dateien, Kanäle, Chats', text: 'Oben wechselst du zwischen deinen Ordnern („Dateien“), deinen Kanälen als Feed und deinen Telegram-Chats.' },
-    { target: '.list', title: 'Einen Ordner öffnen', text: 'Hier stehen deine Ordner und Dateien. Über den Pfad oben kommst du wieder zurück. Dateien und Ordner lassen sich auf einen Ordner oder den Pfad ziehen.', task: 'Öffne einen Ordner', done: () => tv.opened },
-    { target: '.upBtn', title: 'Neu: hochladen, anlegen, aus dem Web', text: 'Hier lädst du Dateien oder ganze Ordner hoch, legst Ordner und Notizen an – und holst mit „Aus dem Web“ eine Datei per Link direkt in den Ordner, ohne Umweg über deinen Computer.', task: 'Öffne das Menü „Neu“', done: () => plusOpen, wait: () => !scanned },
+    { title: tr('Willkommen bei Telefiles'), text: tr('Jeder Ordner hier ist ein Telegram-Kanal – deine Dateien bleiben bei Telegram, auf allen Geräten gleich. In ein paar kurzen Schritten probierst du die wichtigsten Dinge selbst aus. Nichts davon verändert deine Dateien.') },
+    { target: '.ltabs', title: tr('Dateien, Kanäle, Chats'), text: tr('Oben wechselst du zwischen deinen Ordnern („Dateien“), deinen Kanälen als Feed und deinen Telegram-Chats.') },
+    { target: '.list', title: tr('Einen Ordner öffnen'), text: tr('Hier stehen deine Ordner und Dateien. Über den Pfad oben kommst du wieder zurück. Dateien und Ordner lassen sich auf einen Ordner oder den Pfad ziehen.'), task: tr('Öffne einen Ordner'), done: () => tv.opened },
+    { target: '.upBtn', title: tr('Neu: hochladen, anlegen, aus dem Web'), text: tr('Hier lädst du Dateien oder ganze Ordner hoch, legst Ordner und Notizen an – und holst mit „Aus dem Web“ eine Datei per Link direkt in den Ordner, ohne Umweg über deinen Computer.'), task: tr('Öffne das Menü „Neu“'), done: () => plusOpen, wait: () => !scanned },
     ...(desk ? [
-      { target: '.list', title: 'Schnell reinschauen', text: 'Wie Quick Look am Mac: Datei anklicken, Leertaste drücken – eine kleine Vorschau öffnet sich. Mit den Pfeiltasten gehst du zur nächsten Datei, Leertaste oder Esc schließt sie.', task: 'Datei anklicken, Leertaste, dann ↓ drücken', done: () => tv.qstep },
-      { target: '.search', title: 'Suchen – überall oder nur hier', text: 'Die Suche findet Dateien und Posts in allen Ordnern, auch Wortteile. Bist du in einem Ordner, steht vorne „in …“: dann wird nur dort gesucht. Mit × oder Rücktaste suchst du wieder überall.', task: 'Suche nach irgendetwas', done: () => query.trim().length >= 2 },
-      { title: `Ziehen verschiebt, mit ${K} wird kopiert`, text: `Wie im ${mac ? 'Finder' : 'Explorer'}: Dateien und Ordner auf einen Ordner, auf den Pfad oben oder auf die andere Seite ziehen verschiebt sie. Hältst du beim Loslassen ${K} gedrückt, wird kopiert. Probier es hier aus:`, practice: 'drag' as const, task: 'Beides einmal ausprobieren' },
-      ...(room ? [{ target: '.upBtn, .splitBtn, .pane2', title: 'Zwei Seiten nebeneinander', text: 'Unter „+ Neu“ → „Neuer Tab“ öffnest du eine zweite Seite: einen anderen Ordner oder deine Kanäle – wie zwei Tabs. Zwischen beiden Seiten kannst du ziehen.', task: 'Öffne die zweite Seite', done: () => splitOn }] : []),
+      { target: '.list', title: tr('Schnell reinschauen'), text: tr('Wie Quick Look am Mac: Datei anklicken, Leertaste drücken – eine kleine Vorschau öffnet sich. Mit den Pfeiltasten gehst du zur nächsten Datei, Leertaste oder Esc schließt sie.'), task: tr('Datei anklicken, Leertaste, dann ↓ drücken'), done: () => tv.qstep },
+      { target: '.search', title: tr('Suchen – überall oder nur hier'), text: tr('Die Suche findet Dateien und Posts in allen Ordnern, auch Wortteile. Bist du in einem Ordner, steht vorne „in …“: dann wird nur dort gesucht. Mit × oder Rücktaste suchst du wieder überall.'), task: tr('Suche nach irgendetwas'), done: () => query.trim().length >= 2 },
+      { title: tr('Ziehen verschiebt, mit {0} wird kopiert', K), text: tr('Wie im {0}: Dateien und Ordner auf einen Ordner, auf den Pfad oben oder auf die andere Seite ziehen verschiebt sie. Hältst du beim Loslassen {1} gedrückt, wird kopiert. Probier es hier aus:', mac ? 'Finder' : 'Explorer', K), practice: 'drag' as const, task: tr('Beides einmal ausprobieren') },
+      ...(room ? [{ target: '.upBtn, .splitBtn, .pane2', title: tr('Zwei Seiten nebeneinander'), text: tr('Unter „+ Neu“ → „Neuer Tab“ öffnest du eine zweite Seite: einen anderen Ordner oder deine Kanäle – wie zwei Tabs. Zwischen beiden Seiten kannst du ziehen.'), task: tr('Öffne die zweite Seite'), done: () => splitOn }] : []),
     ] : []),
-    { target: '.feedNode', title: 'Kanäle als Feed', text: 'Alle Kanäle, denen du folgst, als ein Feed – Neues zuerst. Kanäle, die dich nicht interessieren, blendest du dort aus; das gilt dann auch in der Android-App.', task: 'Öffne „Kanäle“ oben', done: () => feedOpen },
-    { target: '.tourBtn', title: 'Das war’s!', text: 'Den Rundgang, den Papierkorb und „Abmelden“ findest du jederzeit im Menü oben rechts (☰).' },
+    { target: '.feedNode', title: tr('Kanäle als Feed'), text: tr('Alle Kanäle, denen du folgst, als ein Feed – Neues zuerst. Kanäle, die dich nicht interessieren, blendest du dort aus; das gilt dann auch in der Android-App.'), task: tr('Öffne „Kanäle“ oben'), done: () => feedOpen },
+    { target: '.tourBtn', title: tr('Das war’s!'), text: tr('Den Rundgang, den Papierkorb und „Abmelden“ findest du jederzeit im Menü oben rechts (☰).') },
   ])
-  const demo = [{ t: 'Fotos', c: '#2aabee', s: 'Beispiel · 2 Unterordner' }, { t: 'Projekte', c: '#f4a259', s: 'Beispiel · 5 Unterordner' }, { t: 'Rechnungen', c: '#8bc48a', s: 'Beispiel' }]
+  const demo = [{ t: tr('Fotos'), c: '#2aabee', s: tr('Beispiel · 2 Unterordner') }, { t: tr('Projekte'), c: '#f4a259', s: tr('Beispiel · 5 Unterordner') }, { t: tr('Rechnungen'), c: '#8bc48a', s: tr('Beispiel') }]
   // Quick Look (space): a smaller preview; the arrow keys go to the next or previous file, like in Finder
   let quick = $state(false)
   function quickStep(d: number) {
@@ -964,30 +965,30 @@
 
 
 {#if phase === 'start'}
-  <div class="center"><div class="spinner" aria-label="Lädt"></div></div>
+  <div class="center"><div class="spinner" aria-label={tr('Lädt')}></div></div>
 {:else if phase === 'login'}
   <div class="center">
     <form class="login" onsubmit={submit}>
       <img src="/icon-192.png" alt="" width="72" height="72" />
       <h1>Telefiles</h1>
       {#if qrOn && !ask}
-        <div class="qr" aria-label="QR-Code zum Anmelden">{#if qrSvg && !qrScanned}{@html qrSvg}{:else}<div class="spinner"></div>{/if}</div>
-        {#if qrScanned}<p class="hint">Gescannt – Anmeldung läuft …</p>
-        {:else}<ol class="steps"><li>Öffne Telegram auf deinem Handy</li><li>Einstellungen → Geräte → <b>Gerät verbinden</b></li><li>Scanne diesen Code</li></ol>{/if}
-        <button type="button" class="link" onclick={usePhone}>Stattdessen mit Telefonnummer anmelden</button>
+        <div class="qr" aria-label={tr('QR-Code zum Anmelden')}>{#if qrSvg && !qrScanned}{@html qrSvg}{:else}<div class="spinner"></div>{/if}</div>
+        {#if qrScanned}<p class="hint">{tr('Gescannt – Anmeldung läuft …')}</p>
+        {:else}<ol class="steps"><li>{tr('Öffne Telegram auf deinem Handy')}</li><li>{tr('Einstellungen → Geräte →')} <b>{tr('Gerät verbinden')}</b></li><li>{tr('Scanne diesen Code')}</li></ol>{/if}
+        <button type="button" class="link" onclick={usePhone}>{tr('Stattdessen mit Telefonnummer anmelden')}</button>
       {:else if ask}
-        <label for="ans">{ask.what === 'phone' ? 'Telefonnummer (mit +49 …)' : ask.what === 'code' ? 'Code aus Telegram' : 'Telegram-Passwort (Zwei-Schritt)'}</label>
+        <label for="ans">{ask.what === 'phone' ? tr('Telefonnummer (mit +49 …)') : ask.what === 'code' ? tr('Code aus Telegram') : tr('Telegram-Passwort (Zwei-Schritt)')}</label>
         <!-- svelte-ignore a11y_autofocus -->
         <input id="ans" autofocus bind:value={answer} type={ask.what === 'password' ? 'password' : ask.what === 'phone' ? 'tel' : 'text'}
           autocomplete={ask.what === 'password' ? 'current-password' : ask.what === 'phone' ? 'tel' : 'one-time-code'} inputmode={ask.what === 'code' ? 'numeric' : undefined} />
-        {#if ask.retry}<p class="err">Das war nicht richtig. Bitte noch einmal.</p>{/if}
-        {#if ask.what === 'code'}<p class="hint">Telegram hat dir den Code in die Telegram-App geschickt.</p>{/if}
-        <button class="primary" type="submit" disabled={!answer.trim()}>Weiter</button>
-        {#if ask.what === 'phone'}<button type="button" class="link" onclick={useQr}>Mit QR-Code anmelden</button>{/if}
+        {#if ask.retry}<p class="err">{tr('Das war nicht richtig. Bitte noch einmal.')}</p>{/if}
+        {#if ask.what === 'code'}<p class="hint">{tr('Telegram hat dir den Code in die Telegram-App geschickt.')}</p>{/if}
+        <button class="primary" type="submit" disabled={!answer.trim()}>{tr('Weiter')}</button>
+        {#if ask.what === 'phone'}<button type="button" class="link" onclick={useQr}>{tr('Mit QR-Code anmelden')}</button>{/if}
       {:else if loginError}
-        <p class="err">{loginError}</p><button type="button" onclick={() => location.reload()}>Noch einmal</button>
+        <p class="err">{loginError}</p><button type="button" onclick={() => location.reload()}>{tr('Noch einmal')}</button>
       {:else}<div class="spinner"></div>{/if}
-      <p class="hint">Anmeldung, Dateien und Nachrichten gehen direkt vom Browser zu Telegram – Telefiles speichert davon nichts auf einem Server.{#if S.statsAvailable} Nur eine anonyme Nutzungsstatistik mit Fehlerberichten (abschaltbar).{/if}</p>
+      <p class="hint">{tr('Anmeldung, Dateien und Nachrichten gehen direkt vom Browser zu Telegram – Telefiles speichert davon nichts auf einem Server.')}{#if S.statsAvailable} {tr('Nur eine anonyme Nutzungsstatistik mit Fehlerberichten (abschaltbar).')}{/if}</p>
     </form>
   </div>
 {:else}
@@ -996,10 +997,10 @@
     <main bind:clientWidth={mainW} class:narrow class:mOff={phone && side}>
       {@render lhead()}<!-- once for all three views, so the tab highlight can glide -->
       {#if chatsOpen}
-      <header><h1>Chats</h1></header>
+      <header><h1>{tr('Chats')}</h1></header>
       <div class="chatsMain"><ChatPane keep="main" archiveAt={phone ? 0 : archiveAt} dropin={chatDrop} onmenu={(e, it) => openMenu(e, { item: it })} wide={mainW > 720} onopen={(it, list) => (it.kind === 'file' && A.audioMsg(it) ? A.play(it, list) : (viewing = it))} ondragitems={(its) => (dragList = { items: its, folders: [], chat: true })} oncopy={(it) => (moving = { items: [it], folders: [], copy: true })} /></div>
       {:else if feedOpen}
-      <header><h1>Kanäle</h1></header>
+      <header><h1>{tr('Kanäle')}</h1></header>
       <Feed onopen={(it, list) => (it.kind === 'file' && A.audioMsg(it) ? A.play(it, list) : (viewing = it))} onsave={save} oncopy={(it) => (moving = { items: [it], folders: [], copy: true })} onmenu={(e, it) => openMenu(e, { item: it })} ondragitems={(its) => (dragList = { items: its, folders: [], chat: true })} />
       {:else}
       <div class="topbar">
@@ -1008,33 +1009,33 @@
         </div>
       </div>
       <header>
-        <h1>{hits ? (scope ? `In ${scope.title}: „${query}“` : `Suche: „${query}“`) : current?.title ?? 'Telefiles'}</h1>{#if searching}<span class="spinner small" aria-label="Suche läuft"></span>{/if}
-        {#if current?.readOnly}<span class="badge">Nur lesen</span>{/if}
-        {#if current && !current.saved && !inTrash && !hits && folders.some((f) => f.id === current!.id)}<button class="icon titleMore" onclick={(e) => openMenu(e, { folder: folders.find((f) => f.id === current!.id) })} aria-label="Ordner-Optionen" title="Ordner-Optionen"><Icon name="more" size={18} /></button>{/if}
-        {#if phone && !mSearch && !query}<button class="icon mSearchBtn" onclick={openMSearch} aria-label="Suchen"><Icon name="search" size={20} /></button>{/if}
+        <h1>{hits ? (scope ? tr('In {0}: „{1}“', scope.title, query) : tr('Suche: „{0}“', query)) : current?.title ?? 'Telefiles'}</h1>{#if searching}<span class="spinner small" aria-label={tr('Suche läuft')}></span>{/if}
+        {#if current?.readOnly}<span class="badge">{tr('Nur lesen')}</span>{/if}
+        {#if current && !current.saved && !inTrash && !hits && folders.some((f) => f.id === current!.id)}<button class="icon titleMore" onclick={(e) => openMenu(e, { folder: folders.find((f) => f.id === current!.id) })} aria-label={tr('Ordner-Optionen')} title={tr('Ordner-Optionen')}><Icon name="more" size={18} /></button>{/if}
+        {#if phone && !mSearch && !query}<button class="icon mSearchBtn" onclick={openMSearch} aria-label={tr('Suchen')}><Icon name="search" size={20} /></button>{/if}
         <div class="actions" class:mHide={phone && !mSearch && !query}>
           <div class="search" style:--scopeW="{scope ? scopeW : 0}px">
             <Icon name="search" size={18} color="var(--muted2)" />
-             {#if scope}<span class="scope" bind:offsetWidth={scopeW} title="Es wird nur in „{scope.title}“ und seinen Unterordnern gesucht">in {scope.title}<button onclick={unscope} aria-label="Überall suchen statt nur in {scope.title}" title="Überall suchen"><Icon name="close" size={12} /></button></span>{/if}
-            <input bind:this={searchBox} type="search" placeholder={scope ? 'Hier suchen' : 'Überall suchen'} aria-label={scope ? `In „${scope.title}“ suchen` : 'Überall suchen'} bind:value={query} oninput={onSearch}
+             {#if scope}<span class="scope" bind:offsetWidth={scopeW} title={tr('Es wird nur in „{0}“ und seinen Unterordnern gesucht', scope.title)}>in {scope.title}<button onclick={unscope} aria-label={tr('Überall suchen statt nur in {0}', scope.title)} title={tr('Überall suchen')}><Icon name="close" size={12} /></button></span>{/if}
+            <input bind:this={searchBox} type="search" placeholder={scope ? tr('Hier suchen') : tr('Überall suchen')} aria-label={scope ? tr('In „{0}“ suchen', scope.title) : tr('Überall suchen')} bind:value={query} oninput={onSearch}
               onkeydown={(e) => { if (e.key === 'Backspace' && scope && !query) unscope(); if (e.key === 'Escape' && phone) closeMSearch() }} />
-            {#if phone}<button class="icon mClose" onclick={closeMSearch} aria-label="Suche schließen"><Icon name="close" size={18} /></button>{/if}
+            {#if phone}<button class="icon mClose" onclick={closeMSearch} aria-label={tr('Suche schließen')}><Icon name="close" size={18} /></button>{/if}
           </div>
           {#if !inTrash && !current?.readOnly && !(phone && selecting)}
             <div class="plusWrap">
-              <button class="primary btn upBtn" onclick={() => (plusOpen = !plusOpen)} disabled={!current || !scanned} aria-expanded={plusOpen} aria-haspopup="menu" title="Hochladen oder erstellen"><Icon name="plus" size={18} /><span>Neu</span></button>
+              <button class="primary btn upBtn" onclick={() => (plusOpen = !plusOpen)} disabled={!current || !scanned} aria-expanded={plusOpen} aria-haspopup="menu" title={tr('Hochladen oder erstellen')}><Icon name="plus" size={18} /><span>{tr('Neu')}</span></button>
               {#if plusOpen}
                 <div class="plusMenu" role="menu">
                   {#if desk && room && !splitOn}
-                    <button role="menuitem" onclick={() => { plusOpen = false; setSplit('files') }}><Icon name="splitAdd" size={18} />Neuer Tab<span class="pmNote">rechts daneben</span></button>
+                    <button role="menuitem" onclick={() => { plusOpen = false; setSplit('files') }}><Icon name="splitAdd" size={18} />{tr('Neuer Tab')}<span class="pmNote">{tr('rechts daneben')}</span></button>
                   {/if}
-                  <p class="pmHead">Hochladen</p>
-                  <button role="menuitem" onclick={() => { plusOpen = false; picker?.click() }}><Icon name="upload" size={18} />Dateien</button>
-                  <button role="menuitem" onclick={() => { plusOpen = false; dirPicker?.click() }}><Icon name="folder" size={18} />Ordner</button>
-                  <button role="menuitem" onclick={() => { plusOpen = false; fromWeb() }}><Icon name="globe" size={18} />Aus dem Web (Link)</button>
+                  <p class="pmHead">{tr('Hochladen')}</p>
+                  <button role="menuitem" onclick={() => { plusOpen = false; picker?.click() }}><Icon name="upload" size={18} />{tr('Dateien')}</button>
+                  <button role="menuitem" onclick={() => { plusOpen = false; dirPicker?.click() }}><Icon name="folder" size={18} />{tr('Ordner')}</button>
+                  <button role="menuitem" onclick={() => { plusOpen = false; fromWeb() }}><Icon name="globe" size={18} />{tr('Aus dem Web (Link)')}</button>
                   <p class="pmHead">Erstellen</p>
-                  <button role="menuitem" onclick={() => { plusOpen = false; newFolder() }} disabled={!!hits}><Icon name="folderPlus" size={18} />Ordner</button>
-                  <button role="menuitem" onclick={() => { plusOpen = false; newNote() }}><Icon name="text" size={18} />Notiz</button>
+                  <button role="menuitem" onclick={() => { plusOpen = false; newFolder() }} disabled={!!hits}><Icon name="folderPlus" size={18} />{tr('Ordner')}</button>
+                  <button role="menuitem" onclick={() => { plusOpen = false; newNote() }}><Icon name="text" size={18} />{tr('Notiz')}</button>
                 </div>
               {/if}
             </div>
@@ -1045,48 +1046,48 @@
       </header>
       <div class="toolrow">
         {#if cats.length > 2}
-          <div class="tabs cats" role="tablist" aria-label="Dateityp" use:pill>
+          <div class="tabs cats" role="tablist" aria-label={tr('Dateityp')} use:pill>
             {#each cats as [c, label] (c)}<button role="tab" aria-selected={cat === c} class:sel={cat === c} onclick={() => (cat = c)}>{label}</button>{/each}
           </div>
         {/if}
         {#if phone}
           <div class="mSort">
             <label class="mPick"><span>{sortNames[sort?.key ?? 'date']}</span>
-              <select aria-label="Sortieren nach" value={sort?.key ?? 'date'} onchange={(e) => { const k = e.currentTarget.value as SortKey; setSort({ key: k, dir: k === 'name' || k === 'kind' ? 1 : -1 }) }}>
+              <select aria-label={tr('Sortieren nach')} value={sort?.key ?? 'date'} onchange={(e) => { const k = e.currentTarget.value as SortKey; setSort({ key: k, dir: k === 'name' || k === 'kind' ? 1 : -1 }) }}>
                 {#each Object.entries(sortNames) as [k, label] (k)}<option value={k}>{label}</option>{/each}
               </select></label>
-            <button class="icon dirBtn" class:down={(sort?.dir ?? -1) < 0} onclick={() => setSort({ key: sort?.key ?? 'date', dir: (sort?.dir ?? -1) < 0 ? 1 : -1 })} aria-label={(sort?.dir ?? -1) < 0 ? 'Absteigend – umkehren' : 'Aufsteigend – umkehren'}><Icon name="up" size={16} /></button>
+            <button class="icon dirBtn" class:down={(sort?.dir ?? -1) < 0} onclick={() => setSort({ key: sort?.key ?? 'date', dir: (sort?.dir ?? -1) < 0 ? 1 : -1 })} aria-label={(sort?.dir ?? -1) < 0 ? tr('Absteigend – umkehren') : tr('Aufsteigend – umkehren')}><Icon name="up" size={16} /></button>
           </div>
           {#if cats.length > 2}
             <label class="mPick mFilter" class:on={cat !== 'all'}><Icon name="filter" size={18} />{#if cat !== 'all'}<span>{cats.find(([c]) => c === cat)?.[1]}</span>{/if}
-              <select aria-label="Nach Dateityp filtern" bind:value={cat}>{#each cats as [c, label] (c)}<option value={c}>{c === 'all' ? 'Alle Typen' : label}</option>{/each}</select></label>
+              <select aria-label={tr('Nach Dateityp filtern')} bind:value={cat}>{#each cats as [c, label] (c)}<option value={c}>{c === 'all' ? tr('Alle Typen') : label}</option>{/each}</select></label>
           {/if}
         {/if}
         {#if view === 'gallery' && desk}
-          <label class="galSize" title="Größe der Kacheln"><Icon name="grid" size={13} color="var(--muted)" /><input type="range" min="100" max="320" step="10" bind:value={gal} aria-label="Größe der Kacheln" /><Icon name="grid" size={17} color="var(--muted)" /></label>
+          <label class="galSize" title={tr('Größe der Kacheln')}><Icon name="grid" size={13} color="var(--muted)" /><input type="range" min="100" max="320" step="10" bind:value={gal} aria-label={tr('Größe der Kacheln')} /><Icon name="grid" size={17} color="var(--muted)" /></label>
         {/if}
-        <div class="tabs views" role="radiogroup" aria-label="Ansicht" use:pill>
-          {#each [['compact', 'rows', 'Kompakte Liste'], ['list', 'list', 'Liste'], ['gallery', 'grid', 'Galerie']].filter(([v]) => v !== 'compact' || !small) as [v, ic, label] (v)}
-            <button role="radio" aria-checked={view === v} class:sel={view === v} onclick={() => setView(v as View)} aria-label={label} title="{label} (für diesen Ordner)"><Icon name={ic} size={16} /></button>
+        <div class="tabs views" role="radiogroup" aria-label={tr('Ansicht')} use:pill>
+          {#each [['compact', 'rows', tr('Kompakte Liste')], ['list', 'list', tr('Liste')], ['gallery', 'grid', tr('Galerie')]].filter(([v]) => v !== 'compact' || !small) as [v, ic, label] (v)}
+            <button role="radio" aria-checked={view === v} class:sel={view === v} onclick={() => setView(v as View)} aria-label={label} title={tr('{0} (für diesen Ordner)', label)}><Icon name={ic} size={16} /></button>
           {/each}
         </div>
       </div>
 
-      {#if error}<div class="banner" role="alert"><span>{error}</span><button class="icon" aria-label="Schließen" onclick={() => (error = '')}><Icon name="close" size={16} /></button></div>{/if}
+      {#if error}<div class="banner" role="alert"><span>{error}</span><button class="icon" aria-label={tr('Schließen')} onclick={() => (error = '')}><Icon name="close" size={16} /></button></div>{/if}
 
       <!-- svelte-ignore a11y_click_events_have_key_events, a11y_no_noninteractive_element_interactions -->
       <div class="list" class:compact={view === 'compact'} class:gallery={view === 'gallery'} style:--gal="{gal}px" style:--wDate="{colsFit.date}px" style:--wSize="{colsFit.size}px" style:--wKind="{colsFit.kind}px" role="list"
         ondragover={(e) => current && !hits && dragOver(e, current)} ondragleave={(e) => { if (!(e.currentTarget as HTMLElement).contains(e.relatedTarget as Node)) dropOn = 0 }} ondrop={(e) => current && !hits && dropTo(e, current)} onclick={(e) => { if (desk && !selecting && !(e.target as HTMLElement).closest('.row')) { chosen = new Set(); anchor = lead = '' } }}>
-        {#if subfolders.length || shown.length || (inTrash && trashedList.length)}<div class="thead">{#each [['name', 'Name', 'th1'], ['date', 'Datum', 'date'], ['size', 'Größe', 'size'], ['kind', 'Art', 'kind']] as [k, label, cls] (k)}<button class="thBtn {cls}" class:on={sort?.key === k} onclick={() => sortBy(k as SortKey)} aria-label="Nach {label} sortieren" aria-pressed={sort?.key === k}>{label}{#if sort?.key === k}<span class="arrow">{sort.dir === 1 ? '▲' : '▼'}</span>{/if}{#if k !== 'name' && view === 'compact'}<span class="grip" role="presentation" title="Ziehen: Spalte breiter oder schmaler (Doppelklick: zurücksetzen)" onpointerdown={(e) => colDrag(e, k as 'date' | 'size' | 'kind')} onclick={(e) => e.stopPropagation()} ondblclick={(e) => { e.stopPropagation(); colsReset() }}></span>{/if}</button>{/each}<span class="thAct"></span></div>{/if}
+        {#if subfolders.length || shown.length || (inTrash && trashedList.length)}<div class="thead">{#each [['name', tr('Name'), 'th1'], ['date', tr('Datum'), 'date'], ['size', tr('Größe'), 'size'], ['kind', tr('Art'), 'kind']] as [k, label, cls] (k)}<button class="thBtn {cls}" class:on={sort?.key === k} onclick={() => sortBy(k as SortKey)} aria-label="Nach {label} sortieren" aria-pressed={sort?.key === k}>{label}{#if sort?.key === k}<span class="arrow">{sort.dir === 1 ? '▲' : '▼'}</span>{/if}{#if k !== 'name' && view === 'compact'}<span class="grip" role="presentation" title={tr('Ziehen: Spalte breiter oder schmaler (Doppelklick: zurücksetzen)')} onpointerdown={(e) => colDrag(e, k as 'date' | 'size' | 'kind')} onclick={(e) => e.stopPropagation()} ondblclick={(e) => { e.stopPropagation(); colsReset() }}></span>{/if}</button>{/each}<span class="thAct"></span></div>{/if}
         {#if inTrash && !hits && cat === 'all'}
           {#each trashedList as f (f.id)}
             <div class="row" role="listitem">
               <div class="main static">
                 <span class="ic folder"><PaperFolder color={f.color} size={40} last={f.last} seed={f.id} /></span>
-                <span class="txt"><span class="name">{f.title}</span><span class="sub">Ordner · noch {daysLeft(f.trashed)} Tage im Papierkorb</span></span>
+                <span class="txt"><span class="name">{f.title}</span><span class="sub">{tr('Ordner · noch {0} Tage im Papierkorb', daysLeft(f.trashed))}</span></span>
               </div>
-              <button class="icon vis" onclick={() => restoreFolderUI(f)} aria-label="{f.title} wiederherstellen" title="Wiederherstellen"><Icon name="restore" size={18} /></button>
-              {#if f.owner}<button class="icon vis danger" onclick={() => deleteFolderUI(f)} aria-label="{f.title} endgültig löschen" title="Endgültig löschen"><Icon name="trash" size={18} /></button>{/if}
+              <button class="icon vis" onclick={() => restoreFolderUI(f)} aria-label="{f.title} wiederherstellen" title={tr('Wiederherstellen')}><Icon name="restore" size={18} /></button>
+              {#if f.owner}<button class="icon vis danger" onclick={() => deleteFolderUI(f)} aria-label="{f.title} endgültig löschen" title={tr('Endgültig löschen')}><Icon name="trash" size={18} /></button>{/if}
             </div>
           {/each}
         {/if}
@@ -1102,11 +1103,11 @@
             {#if selecting}<input type="checkbox" class="pick" aria-label="{f.title} auswählen" checked={chosen.has('f' + f.id)} onchange={() => toggle('f' + f.id)} />{/if}
             <button class="main" data-fid={f.id} use:hold={'f' + f.id} onclick={(e) => rowClick(e, 'f' + f.id, () => openFolder(f.id))} ondblclick={() => desk && !selecting && openFolder(f.id)} oncontextmenu={(e) => desk && !selecting && ctxMenu(e, 'f' + f.id)}>
               <span class="ic folder"><PaperFolder color={f.color} size={view === 'gallery' ? Math.round(gal * 0.64) : icSize} last={f.last} seed={f.id} /></span>
-              <span class="txt"><span class="name">{#if pinned.includes(T.pinKeyFolder(f.id))}<span class="pinMark" title="Angeheftet"><Icon name="pin" size={13} /></span>{/if}{f.title}</span><span class="sub">{[f.readOnly ? 'Geteilt · nur lesen' : 'Ordner', kids(f.id).length ? `${kids(f.id).length} Unterordner` : '', totalBytes(f.id) != null ? (totalBytes(f.id) ? T.fmtSize(totalBytes(f.id)!) : 'Leer') : ''].filter(Boolean).join(' · ')}</span></span>
+              <span class="txt"><span class="name">{#if pinned.includes(T.pinKeyFolder(f.id))}<span class="pinMark" title={tr('Angeheftet')}><Icon name="pin" size={13} /></span>{/if}{f.title}</span><span class="sub">{[f.readOnly ? tr('Geteilt · nur lesen') : tr('Ordner'), kids(f.id).length ? (kids(f.id).length === 1 ? tr('1 Unterordner') : tr('{0} Unterordner', kids(f.id).length)) : '', totalBytes(f.id) != null ? (totalBytes(f.id) ? T.fmtSize(totalBytes(f.id)!) : tr('Leer')) : ''].filter(Boolean).join(' · ')}</span></span>
               <span class="meta date">{f.last ? fmtDate(new Date(f.last * 1000)) : ''}</span>
-              <span class="meta size">{totalBytes(f.id) != null ? (totalBytes(f.id) ? T.fmtSize(totalBytes(f.id)!) : 'Leer') : '…'}</span><span class="meta kind">Ordner</span>
+              <span class="meta size">{totalBytes(f.id) != null ? (totalBytes(f.id) ? T.fmtSize(totalBytes(f.id)!) : tr('Leer')) : '…'}</span><span class="meta kind">{tr('Ordner')}</span>
             </button>
-            {#if !selecting}<span class="icon slot" aria-hidden="true"></span><button class="icon" onclick={(e) => openMenu(e, { folder: f })} aria-label="Optionen für {f.title}" title="Optionen" disabled={!scanned}><Icon name="more" size={18} /></button>{/if}
+            {#if !selecting}<span class="icon slot" aria-hidden="true"></span><button class="icon" onclick={(e) => openMenu(e, { folder: f })} aria-label={tr('Optionen für {0}', f.title)} title={tr('Optionen')} disabled={!scanned}><Icon name="more" size={18} /></button>{/if}
           </div>
         {/each}
         {#each shown as it (it.key)}
@@ -1115,40 +1116,40 @@
             {#if selecting}<input type="checkbox" class="pick" aria-label="{it.title} auswählen" checked={chosen.has(it.key)} onchange={() => toggle(it.key)} />{/if}
             <button class="main" use:hold={it.key} onclick={(e) => rowClick(e, it.key, () => open1(it))} ondblclick={() => desk && !selecting && open1(it)} oncontextmenu={(e) => desk && !selecting && ctxMenu(e, it.key)}>
               <span class="ic" use:thumb={it}><FileIcon name={it.fileName || it.title} kind={it.kind === 'post' ? 'post' : it.icon} size={icSize} /></span>
-              <span class="txt"><span class="name">{#if pinned.includes(T.pinKeyItem(it))}<span class="pinMark" title="Angeheftet"><Icon name="pin" size={13} /></span>{/if}{it.title}</span><span class="sub">{sub2(it)}{#if hits} · {folderTitle(it.chatId)}{/if}</span></span>
+              <span class="txt"><span class="name">{#if pinned.includes(T.pinKeyItem(it))}<span class="pinMark" title={tr('Angeheftet')}><Icon name="pin" size={13} /></span>{/if}{it.title}</span><span class="sub">{sub2(it)}{#if hits} · {folderTitle(it.chatId)}{/if}</span></span>
               <span class="meta date">{fmtDate(it.date)}</span>
               <span class="meta size">{it.kind === 'post' ? '–' : T.fmtSize(it.size)}</span><span class="meta kind">{lenOf(it).includes(':') ? `${kindOf(it)} · ${lenOf(it)}` : kindOf(it)}</span>
             </button>
             {#if !selecting}
-              {#if it.msgs.some((m) => m.media)}<button class="icon" onclick={() => save(it)} aria-label="Herunterladen" title="Herunterladen"><Icon name="download" size={18} /></button>{:else}<span class="icon slot" aria-hidden="true"></span>{/if}
+              {#if it.msgs.some((m) => m.media)}<button class="icon" onclick={() => save(it)} aria-label={tr('Herunterladen')} title={tr('Herunterladen')}><Icon name="download" size={18} /></button>{:else}<span class="icon slot" aria-hidden="true"></span>{/if}
               {#if inTrash}
-                <button class="icon" onclick={() => restoreItems([it])} aria-label="Wiederherstellen" title="Wiederherstellen"><Icon name="restore" size={18} /></button>
-                <button class="icon danger" onclick={() => deleteForever([it])} aria-label="Endgültig löschen" title="Endgültig löschen"><Icon name="trash" size={18} /></button>
+                <button class="icon" onclick={() => restoreItems([it])} aria-label={tr('Wiederherstellen')} title={tr('Wiederherstellen')}><Icon name="restore" size={18} /></button>
+                <button class="icon danger" onclick={() => deleteForever([it])} aria-label={tr('Endgültig löschen')} title={tr('Endgültig löschen')}><Icon name="trash" size={18} /></button>
               {:else}
-                <button class="icon" onclick={(e) => openMenu(e, { item: it })} aria-label="Optionen für {it.title}" title="Optionen"><Icon name="more" size={18} /></button>
+                <button class="icon" onclick={(e) => openMenu(e, { item: it })} aria-label={tr('Optionen für {0}', it.title)} title={tr('Optionen')}><Icon name="more" size={18} /></button>
               {/if}
             {/if}
           </div>
         {/each}
         {#if !hits && more}<div class="end" use:endOfList>{#if loading}<div class="spinner small"></div>{/if}</div>{/if}
         {#if !loading && !shown.length && !subfolders.length && !(inTrash && trashedList.length)}
-          <p class="empty">{hits ? (searching ? 'Suche …' : 'Nichts gefunden.') : cat !== 'all' ? 'Hier gibt es (noch) nichts von dieser Art.' : 'Dieser Ordner ist leer. Zieh Dateien hierher oder tippe auf „Hochladen“.'}</p>
+          <p class="empty">{hits ? (searching ? tr('Suche …') : tr('Nichts gefunden.')) : cat !== 'all' ? tr('Hier gibt es (noch) nichts von dieser Art.') : tr('Dieser Ordner ist leer. Zieh Dateien hierher oder tippe auf „Hochladen“.')}</p>
         {/if}
       </div>
       {/if}
     </main>
     {#if splitOn || (phone && side)}
       <!-- svelte-ignore a11y_no_noninteractive_tabindex, a11y_no_noninteractive_element_interactions (a focusable separator is a widget: arrow keys move it) -->
-      <div class="splitter" role="separator" aria-orientation="vertical" aria-label="Breite der beiden Seiten" aria-valuenow={Math.round(splitAt * 100)} aria-valuemin={20} aria-valuemax={80} tabindex="0" title="Ziehen, um die Breite zu ändern (Doppelklick: halbe-halbe)"
+      <div class="splitter" role="separator" aria-orientation="vertical" aria-label={tr('Breite der beiden Seiten')} aria-valuenow={Math.round(splitAt * 100)} aria-valuemin={20} aria-valuemax={80} tabindex="0" title={tr('Ziehen, um die Breite zu ändern (Doppelklick: halbe-halbe)')}
         onpointerdown={splitDrag} onkeydown={splitKey} ondblclick={() => { splitAt = 0.5; localStorage.removeItem('tf.splitAt') }}></div>
-      <section class="pane2" aria-label="Zweite Seite">
+      <section class="pane2" aria-label={tr('Zweite Seite')}>
         <div class="p2head">
-          <div class="tabs" role="radiogroup" aria-label="Was rechts zu sehen ist" use:pill>
-            <button role="radio" aria-checked={split === 'files'} class:sel={split === 'files'} onclick={() => setSplit('files')}>Dateien</button>
-            <button role="radio" aria-checked={split === 'feed'} class:sel={split === 'feed'} onclick={() => setSplit('feed')}>Kanäle</button>
-            <button role="radio" aria-checked={split === 'chats'} class:sel={split === 'chats'} onclick={() => setSplit('chats')}>Chats</button>
+          <div class="tabs" role="radiogroup" aria-label={tr('Was rechts zu sehen ist')} use:pill>
+            <button role="radio" aria-checked={split === 'files'} class:sel={split === 'files'} onclick={() => setSplit('files')}>{tr('Dateien')}</button>
+            <button role="radio" aria-checked={split === 'feed'} class:sel={split === 'feed'} onclick={() => setSplit('feed')}>{tr('Kanäle')}</button>
+            <button role="radio" aria-checked={split === 'chats'} class:sel={split === 'chats'} onclick={() => setSplit('chats')}>{tr('Chats')}</button>
           </div>
-          <button class="icon" onclick={() => setSplit(null)} aria-label="Zweite Seite schließen" title="Zweite Seite schließen"><Icon name="close" size={18} /></button>
+          <button class="icon" onclick={() => setSplit(null)} aria-label={tr('Zweite Seite schließen')} title={tr('Zweite Seite schließen')}><Icon name="close" size={18} /></button>
         </div>
         {#if p2 === 'feed'}
           <Feed onopen={(it, list) => (it.kind === 'file' && A.audioMsg(it) ? A.play(it, list) : (viewing = it))} onsave={save} oncopy={(it) => (moving = { items: [it], folders: [], copy: true })} onmenu={(e, it) => openMenu(e, { item: it })} ondragitems={(its) => (dragList = { items: its, folders: [], chat: true })} />
@@ -1161,48 +1162,49 @@
       </section>
     {/if}
     {#if phone}
-      {@const leftName = feedOpen ? 'Kanäle' : chatsOpen ? 'Chats' : current?.title ?? 'Meine Dateien'}
-      <nav class="dock" class:r={side} aria-label="Seiten">
+      {@const leftName = feedOpen ? tr('Kanäle') : chatsOpen ? tr('Chats') : current?.title ?? tr('Meine Dateien')}
+      <nav class="dock" class:r={side} aria-label={tr('Seiten')}>
         <div class="bub left">
           <button class="chip named" class:on={!side} data-dock="left" onclick={dockLeft} aria-current={!side ? 'page' : undefined}><Icon name={chatsOpen ? 'chat' : feedOpen ? 'feed' : 'folder'} size={20} /><span>{leftName}</span></button>
         </div>
         <div class="bub right">
-          <button class="chip" class:on={side && mSplit === 'files'} class:named={side && mSplit === 'files'} data-dock="files" onclick={() => dockRight('files')} aria-label="Zweiter Ordner"><Icon name="folder" size={20} />{#if side && mSplit === 'files'}<span>{p2Folder?.title ?? 'Meine Dateien'}</span>{/if}</button>
-          <button class="chip" class:on={side && mSplit === 'chats'} class:named={side && mSplit === 'chats'} data-dock="chats" onclick={() => dockRight('chats')} aria-label="Chats"><Icon name="chat" size={20} />{#if side && mSplit === 'chats'}<span>Chats</span>{/if}</button>
-          <button class="chip" class:on={side && mSplit === 'feed'} class:named={side && mSplit === 'feed'} data-dock="feed" onclick={() => dockRight('feed')} aria-label="Kanäle"><Icon name="feed" size={20} />{#if side && mSplit === 'feed'}<span>Kanäle</span>{/if}</button>
+          <button class="chip" class:on={side && mSplit === 'files'} class:named={side && mSplit === 'files'} data-dock="files" onclick={() => dockRight('files')} aria-label={tr('Zweiter Ordner')}><Icon name="folder" size={20} />{#if side && mSplit === 'files'}<span>{p2Folder?.title ?? tr('Meine Dateien')}</span>{/if}</button>
+          <button class="chip" class:on={side && mSplit === 'chats'} class:named={side && mSplit === 'chats'} data-dock="chats" onclick={() => dockRight('chats')} aria-label={tr('Chats')}><Icon name="chat" size={20} />{#if side && mSplit === 'chats'}<span>{tr('Chats')}</span>{/if}</button>
+          <button class="chip" class:on={side && mSplit === 'feed'} class:named={side && mSplit === 'feed'} data-dock="feed" onclick={() => dockRight('feed')} aria-label={tr('Kanäle')}><Icon name="feed" size={20} />{#if side && mSplit === 'feed'}<span>{tr('Kanäle')}</span>{/if}</button>
         </div>
       </nav>
-      {#if tdrag}<div class="tghost" style="left: {tdrag.x}px; top: {tdrag.y}px"><Icon name="copy" size={16} />{tdrag.n === 1 ? '1 Objekt' : `${tdrag.n} Objekte`}</div>{/if}
+      {#if tdrag}<div class="tghost" style="left: {tdrag.x}px; top: {tdrag.y}px"><Icon name="copy" size={16} />{tdrag.n === 1 ? tr('1 Objekt') : tr('{0} Objekte', tdrag.n)}</div>{/if}
     {/if}
   </div>
 
   <!-- the head of the left page: what it shows (like the tabs of the right page), "Neuer Tab", and the app's menu -->
   {#snippet lhead()}
     <div class="lhead">
-      <div class="ltabs" role="tablist" aria-label="Was links zu sehen ist" use:pill>
-        <button role="tab" class="filesTab" aria-selected={!feedOpen && !chatsOpen} class:sel={!feedOpen && !chatsOpen} onclick={() => openFolder(current?.id ?? 0)}><span class="tIc"><Icon name="folder" size={22} /></span><span>Dateien</span></button>
-        <button role="tab" class="feedNode" aria-selected={feedOpen} class:sel={feedOpen} onclick={openFeed}><span class="tIc"><Icon name="feed" size={22} /></span><span>Kanäle</span></button>
-        <button role="tab" class="chatsNode" aria-selected={chatsOpen} class:sel={chatsOpen} onclick={openChats}><span class="tIc"><Icon name="chat" size={22} /></span><span>Chats</span></button>
+      <div class="ltabs" role="tablist" aria-label={tr('Was links zu sehen ist')} use:pill>
+        <button role="tab" class="filesTab" aria-selected={!feedOpen && !chatsOpen} class:sel={!feedOpen && !chatsOpen} onclick={() => openFolder(current?.id ?? 0)}><span class="tIc"><Icon name="folder" size={22} /></span><span>{tr('Dateien')}</span></button>
+        <button role="tab" class="feedNode" aria-selected={feedOpen} class:sel={feedOpen} onclick={openFeed}><span class="tIc"><Icon name="feed" size={22} /></span><span>{tr('Kanäle')}</span></button>
+        <button role="tab" class="chatsNode" aria-selected={chatsOpen} class:sel={chatsOpen} onclick={openChats}><span class="tIc"><Icon name="chat" size={22} /></span><span>{tr('Chats')}</span></button>
       </div>
       {#if feedOpen || chatsOpen || inTrash || current?.readOnly}{@render splitBtn()}{/if}<!-- otherwise "Neuer Tab" is the first entry of "+ Neu" -->
       <div class="appWrap">
-        <button class="icon appBtn tourBtn" onclick={() => (appOpen = !appOpen)} aria-label="Menü" title="Papierkorb, Rundgang, Abmelden …" aria-expanded={appOpen} aria-haspopup="menu"><span class:spin={scanning}><Icon name="menu" size={18} /></span></button>
+        <button class="icon appBtn tourBtn" onclick={() => (appOpen = !appOpen)} aria-label={tr('Menü')} title={tr('Papierkorb, Rundgang, Abmelden …')} aria-expanded={appOpen} aria-haspopup="menu"><span class:spin={scanning}><Icon name="menu" size={18} /></span></button>
         {#if appOpen}
-          <button class="appScrim" aria-label="Menü schließen" onclick={() => (appOpen = false)}></button>
+          <button class="appScrim" aria-label={tr('Menü schließen')} onclick={() => (appOpen = false)}></button>
           <div class="appMenu" role="menu">
             <p class="amHead"><img src="/icon-192.png" alt="" width="20" height="20" />Telefiles</p>
-            {#if trashFolder}<button role="menuitem" onclick={() => { appOpen = false; openFolder(trashFolder!.id) }}><Icon name="trash" size={18} />Papierkorb</button>{/if}
-            <button role="menuitem" onclick={() => { appOpen = false; refreshFolders() }} disabled={scanning}><Icon name="refresh" size={18} />Ordner neu laden</button>
-            <button role="menuitem" onclick={openArchive}><Icon name="archive" size={18} />Archivierte Chats</button>
-            <button role="menuitem" onclick={openVis} disabled={!scanned}><Icon name="eyeOff" size={18} />Ordner ein-/ausblenden{#if T.folderRows.some((r) => r.hidden)}<span class="amCount">{T.folderRows.filter((r) => r.hidden).length}</span>{/if}</button>
-            {#if !standalone && (installEvent || ios)}<button role="menuitem" onclick={() => { appOpen = false; install() }}><Icon name="download" size={18} />Als App installieren</button>{/if}
-            <button role="menuitem" class="quiet" onclick={() => { appOpen = false; startTour() }}><Icon name="help" size={18} />Rundgang</button>
+            {#if trashFolder}<button role="menuitem" onclick={() => { appOpen = false; openFolder(trashFolder!.id) }}><Icon name="trash" size={18} />{tr('Papierkorb')}</button>{/if}
+            <button role="menuitem" onclick={() => { appOpen = false; refreshFolders() }} disabled={scanning}><Icon name="refresh" size={18} />{tr('Ordner neu laden')}</button>
+            <button role="menuitem" onclick={openArchive}><Icon name="archive" size={18} />{tr('Archivierte Chats')}</button>
+            <button role="menuitem" onclick={openVis} disabled={!scanned}><Icon name="eyeOff" size={18} />{tr('Ordner ein-/ausblenden')}{#if T.folderRows.some((r) => r.hidden)}<span class="amCount">{T.folderRows.filter((r) => r.hidden).length}</span>{/if}</button>
+            {#if !standalone && (installEvent || ios)}<button role="menuitem" onclick={() => { appOpen = false; install() }}><Icon name="download" size={18} />{tr('Als App installieren')}</button>{/if}
+            <button role="menuitem" class="quiet" onclick={() => { appOpen = false; startTour() }}><Icon name="help" size={18} />{tr('Rundgang')}</button>
+            <div class="langOpt" role="group" aria-label={tr('Sprache')}><Icon name="globe" size={18} /><span>{tr('Sprache')}</span>{#each LANGS as l}<button class:on={l.id === lang} aria-pressed={l.id === lang} onclick={() => { if (l.id !== lang) setLang(l.id) }}>{l.name}</button>{/each}</div>
             {#if S.statsAvailable}
-              <label class="statsOpt" title="Hilft, Fehler zu finden. Gesendet werden nur eine anonyme Kennung, die Nutzungsdauer, Gerät/Browser und Fehlermeldungen – nie Telefonnummer, Name, Dateien, Ordnernamen oder Nachrichten.">
-                <input type="checkbox" checked={!statsOffNow} onchange={(e) => { S.setStatsOff(!e.currentTarget.checked); statsOffNow = S.statsOff() }} />Anonyme Statistik und Fehlerberichte</label>
+              <label class="statsOpt" title={tr('Hilft, Fehler zu finden. Gesendet werden nur eine anonyme Kennung, die Nutzungsdauer, Gerät/Browser und Fehlermeldungen – nie Telefonnummer, Name, Dateien, Ordnernamen oder Nachrichten.')}>
+                <input type="checkbox" checked={!statsOffNow} onchange={(e) => { S.setStatsOff(!e.currentTarget.checked); statsOffNow = S.statsOff() }} />{tr('Anonyme Statistik und Fehlerberichte')}</label>
             {/if}
             <div class="sep"></div>
-            <button role="menuitem" onclick={() => { appOpen = false; logout() }}><Icon name="logout" size={18} />Abmelden</button>
+            <button role="menuitem" onclick={() => { appOpen = false; logout() }}><Icon name="logout" size={18} />{tr('Abmelden')}</button>
           </div>
         {/if}
       </div>
@@ -1210,7 +1212,7 @@
   {/snippet}
 
   {#snippet splitBtn()}
-    {#if desk && room && !splitOn}<button class="splitBtn" onclick={() => setSplit('files')} title="Öffnet rechts einen zweiten Tab: einen anderen Ordner, deine Kanäle oder Chats – nebeneinander"><Icon name="splitAdd" size={18} /><span>Neuer Tab</span></button>{/if}
+    {#if desk && room && !splitOn}<button class="splitBtn" onclick={() => setSplit('files')} title={tr('Öffnet rechts einen zweiten Tab: einen anderen Ordner, deine Kanäle oder Chats – nebeneinander')}><Icon name="splitAdd" size={18} /><span>{tr('Neuer Tab')}</span></button>{/if}
   {/snippet}
 
   {#if jobs.length}
@@ -1220,28 +1222,28 @@
   {/if}
   {#if flash}<div class="flash" role="status">{flash}</div>{/if}
   {#if selbarOn && !(phone && side)}
-    <div class="selbar" role="toolbar" aria-label="Auswahl">
+    <div class="selbar" role="toolbar" aria-label={tr('Auswahl')}>
       <span>{chosen.size} ausgewählt</span>
       {#if inTrash}
-        <button onclick={() => restoreItems(chosenItems)} disabled={!chosenItems.length}><Icon name="restore" size={18} /> Wiederherstellen</button>
-        <button class="dangerBtn" onclick={() => deleteForever(chosenItems)} disabled={!chosenItems.length}><Icon name="trash" size={18} /> Endgültig</button>
+        <button onclick={() => restoreItems(chosenItems)} disabled={!chosenItems.length}><Icon name="restore" size={18} /> {tr('Wiederherstellen')}</button>
+        <button class="dangerBtn" onclick={() => deleteForever(chosenItems)} disabled={!chosenItems.length}><Icon name="trash" size={18} /> {tr('Endgültig')}</button>
       {:else}
-        <button onclick={() => (moving = { items: chosenItems, folders: chosenFolders })} disabled={!chosen.size || !scanned}><Icon name="move" size={18} /> Verschieben</button>
-        {#if chosenFolders.length === 1 && chosen.size === 1}<button onclick={() => { renameFolder(chosenFolders[0]); selecting = false; chosen = new Set() }}><Icon name="edit" size={18} /> Umbenennen</button>{/if}
-        {#if chosenItems.length === 1 && chosen.size === 1 && chosenItems[0].kind === 'file'}<button onclick={() => { rename(chosenItems[0]); selecting = false; chosen = new Set() }}><Icon name="edit" size={18} /> Umbenennen</button>{/if}
-        {#if chosenItems.length >= 2 && !chosenFolders.length && chosenItems.every((it) => it.chatId === chosenItems[0].chatId && writable(it.chatId))}<button onclick={() => mergeUI(chosenItems)}><Icon name="merge" size={18} /> Zusammenfügen</button>{/if}
-        {#if chosenItems.length === 1 && chosen.size === 1 && writable(chosenItems[0].chatId) && chosenItems[0].kind === 'post'}<button onclick={() => editPostUI(chosenItems[0])}><Icon name="edit" size={18} /> Bearbeiten</button>{/if}
-        {#if chosenItems.length === 1 && chosen.size === 1 && writable(chosenItems[0].chatId) && T.canSplit(chosenItems[0])}<button onclick={() => splitUI(chosenItems[0])}><Icon name="split" size={18} /> Aufteilen</button>{/if}
-        <button onclick={trashPicked} disabled={!chosen.size}><Icon name="trash" size={18} /> Papierkorb</button>
+        <button onclick={() => (moving = { items: chosenItems, folders: chosenFolders })} disabled={!chosen.size || !scanned}><Icon name="move" size={18} /> {tr('Verschieben')}</button>
+        {#if chosenFolders.length === 1 && chosen.size === 1}<button onclick={() => { renameFolder(chosenFolders[0]); selecting = false; chosen = new Set() }}><Icon name="edit" size={18} /> {tr('Umbenennen')}</button>{/if}
+        {#if chosenItems.length === 1 && chosen.size === 1 && chosenItems[0].kind === 'file'}<button onclick={() => { rename(chosenItems[0]); selecting = false; chosen = new Set() }}><Icon name="edit" size={18} /> {tr('Umbenennen')}</button>{/if}
+        {#if chosenItems.length >= 2 && !chosenFolders.length && chosenItems.every((it) => it.chatId === chosenItems[0].chatId && writable(it.chatId))}<button onclick={() => mergeUI(chosenItems)}><Icon name="merge" size={18} /> {tr('Zusammenfügen')}</button>{/if}
+        {#if chosenItems.length === 1 && chosen.size === 1 && writable(chosenItems[0].chatId) && chosenItems[0].kind === 'post'}<button onclick={() => editPostUI(chosenItems[0])}><Icon name="edit" size={18} /> {tr('Bearbeiten')}</button>{/if}
+        {#if chosenItems.length === 1 && chosen.size === 1 && writable(chosenItems[0].chatId) && T.canSplit(chosenItems[0])}<button onclick={() => splitUI(chosenItems[0])}><Icon name="split" size={18} /> {tr('Aufteilen')}</button>{/if}
+        <button onclick={trashPicked} disabled={!chosen.size}><Icon name="trash" size={18} /> {tr('Papierkorb')}</button>
       {/if}
-      <button class="icon" onclick={clearPick} aria-label="Auswahl beenden"><Icon name="close" size={18} /></button>
+      <button class="icon" onclick={clearPick} aria-label={tr('Auswahl beenden')}><Icon name="close" size={18} /></button>
     </div>
   {/if}
   {#if busy}<div class="busy" role="status"><div class="spinner small"></div>{busy}</div>{/if}
   {#if moving}
     <div class="modalBg" role="presentation" onclick={(e) => { if (e.target === e.currentTarget) moving = null }}>
       <div class="modal" role="dialog" aria-modal="true" aria-labelledby="mvTitle">
-        <header><strong id="mvTitle">{moving.copy ? 'Kopieren nach …' : 'Verschieben nach …'}</strong><button class="icon" onclick={() => (moving = null)} aria-label="Abbrechen"><Icon name="close" /></button></header>
+        <header><strong id="mvTitle">{moving.copy ? tr('Kopieren nach …') : tr('Verschieben nach …')}</strong><button class="icon" onclick={() => (moving = null)} aria-label={tr('Abbrechen')}><Icon name="close" /></button></header>
         <div class="targets">
           {#each targets as t (t.f.id)}
             <button class="target" style="padding-left: {12 + t.depth * 18}px" onclick={() => moveTo(t.f)}
@@ -1255,13 +1257,13 @@
   {#if editing}
     <div class="modalBg" role="presentation" onclick={(e) => { if (e.target === e.currentTarget) editing = null }} onkeydown={(e) => e.key === 'Escape' && (editing = null)}>
       <div class="modal editModal" role="dialog" aria-modal="true" aria-labelledby="edTitle">
-        <header><strong id="edTitle">Post bearbeiten</strong><button class="icon" onclick={() => (editing = null)} aria-label="Abbrechen"><Icon name="close" /></button></header>
+        <header><strong id="edTitle">{tr('Post bearbeiten')}</strong><button class="icon" onclick={() => (editing = null)} aria-label={tr('Abbrechen')}><Icon name="close" /></button></header>
         <!-- svelte-ignore a11y_autofocus -->
-        <textarea class="edText" bind:value={editing.text} autofocus aria-label="Text des Posts" onkeydown={(e) => { if (e.key === 'Enter' && (e.metaKey || e.ctrlKey)) saveEdit() }}></textarea>
+        <textarea class="edText" bind:value={editing.text} autofocus aria-label={tr('Text des Posts')} onkeydown={(e) => { if (e.key === 'Enter' && (e.metaKey || e.ctrlKey)) saveEdit() }}></textarea>
         <footer class="visFoot edFoot">
           <span class="edCount" class:over={editing.text.trim().length > editing.max}>{editing.text.trim().length} / {editing.max}</span>
-          <button class="btn" onclick={() => (editing = null)}>Abbrechen</button>
-          <button class="primary btn" onclick={saveEdit} disabled={!!busy || editing.text.trim().length > editing.max}>Speichern</button>
+          <button class="btn" onclick={() => (editing = null)}>{tr('Abbrechen')}</button>
+          <button class="primary btn" onclick={saveEdit} disabled={!!busy || editing.text.trim().length > editing.max}>{tr('Speichern')}</button>
         </footer>
       </div>
     </div>
@@ -1269,26 +1271,26 @@
   {#if visOpen}
     <div class="modalBg" role="presentation" onclick={(e) => { if (e.target === e.currentTarget) closeVis() }} onkeydown={(e) => e.key === 'Escape' && closeVis()}>
       <div class="modal visModal" role="dialog" aria-modal="true" aria-labelledby="visTitle">
-        <header><strong id="visTitle">Ordner ein-/ausblenden</strong><button class="icon" onclick={closeVis} aria-label="Fertig"><Icon name="close" /></button></header>
-        <p class="visNote">Ohne Haken ist ein Ordner mit allem darin ausgeblendet – auf allen Geräten. Der Kanal in Telegram bleibt unverändert, und Telefiles legt in ausgeblendeten Ordnern nichts ab.</p>
+        <header><strong id="visTitle">{tr('Ordner ein-/ausblenden')}</strong><button class="icon" onclick={closeVis} aria-label={tr('Fertig')}><Icon name="close" /></button></header>
+        <p class="visNote">{tr('Ohne Haken ist ein Ordner mit allem darin ausgeblendet – auf allen Geräten. Der Kanal in Telegram bleibt unverändert, und Telefiles legt in ausgeblendeten Ordnern nichts ab.')}</p>
         <div class="visBar">
-          <input type="search" placeholder="Suchen" aria-label="Ordner suchen" bind:value={visQ} />
-          <button class="btn" onclick={() => setVis(visShown, false)} disabled={visBusy}>Alle anzeigen</button>
-          <button class="btn" onclick={() => confirm(`${visShown.filter((r) => !r.hidden).length} Ordner ausblenden?`) && setVis(visShown, true)} disabled={visBusy}>Alle ausblenden</button>
+          <input type="search" placeholder={tr('Suchen')} aria-label={tr('Ordner suchen')} bind:value={visQ} />
+          <button class="btn" onclick={() => setVis(visShown, false)} disabled={visBusy}>{tr('Alle anzeigen')}</button>
+          <button class="btn" onclick={() => confirm(tr('{0} Ordner ausblenden?', visShown.filter((r) => !r.hidden).length)) && setVis(visShown, true)} disabled={visBusy}>{tr('Alle ausblenden')}</button>
         </div>
         <div class="targets visList">
           {#each visShown as r (r.id)}
-            <label class="visRow" class:off={r.hidden || r.under} title={r.under && !r.hidden ? 'Ein Ordner darüber ist ausgeblendet' : r.path}>
+            <label class="visRow" class:off={r.hidden || r.under} title={r.under && !r.hidden ? tr('Ein Ordner darüber ist ausgeblendet') : r.path}>
               <input type="checkbox" checked={!r.hidden} disabled={visBusy} onchange={(e) => setVis([r], !e.currentTarget.checked)} />
-              <span>{r.path}</span>{#if r.under && !r.hidden}<small>darüber ausgeblendet</small>{/if}
+              <span>{r.path}</span>{#if r.under && !r.hidden}<small>{tr('darüber ausgeblendet')}</small>{/if}
             </label>
-          {:else}<p class="visNote">Keine Treffer.</p>{/each}
+          {:else}<p class="visNote">{tr('Keine Treffer.')}</p>{/each}
         </div>
-        <footer class="visFoot"><button class="primary btn" onclick={closeVis}>Fertig</button></footer>
+        <footer class="visFoot"><button class="primary btn" onclick={closeVis}>{tr('Fertig')}</button></footer>
       </div>
     </div>
   {/if}
-  {#if dragging}<div class="drop"><Icon name="upload" size={40} /><p>In „{current?.title}“ hochladen</p></div>{/if}
+  {#if dragging}<div class="drop"><Icon name="upload" size={40} /><p>{tr('In „{0}“ hochladen', current?.title)}</p></div>{/if}
   {#if menu}
     {@const f = menu?.folder}{@const it = menu?.item}
     <div class="menuBg" role="presentation" onclick={() => (menu = null)} onkeydown={(e) => e.key === 'Escape' && (menu = null)}></div>
@@ -1297,48 +1299,48 @@
       {#if menu.many}
         {@const keys = [...chosen].map((k) => k.startsWith('f') ? T.pinKeyFolder(Number(k.slice(1))) : T.pinKeyItem(shown.find((i) => i.key === k)!)).filter(Boolean)}
         <p class="mlabel">{chosen.size} ausgewählt</p>
-        <button role="menuitem" onclick={() => { const all = keys.every((k) => pinned.includes(k)); const next = all ? pinned.filter((k) => !keys.includes(k)) : [...pinned, ...keys.filter((k) => !pinned.includes(k))]; pinned = next; menu = null; T.setPins(next).catch((e) => (error = 'Anheften: ' + e.message)) }}><Icon name="pin" size={18} />{keys.every((k) => pinned.includes(k)) ? 'Nicht mehr anpinnen' : 'Oben anpinnen'}</button>
-        {#if chosenItems.some((i) => i.msgs.some((m) => m.media))}<button role="menuitem" onclick={() => { chosenItems.forEach((i) => save(i)); menu = null }}><Icon name="download" size={18} />Herunterladen</button>{/if}
+        <button role="menuitem" onclick={() => { const all = keys.every((k) => pinned.includes(k)); const next = all ? pinned.filter((k) => !keys.includes(k)) : [...pinned, ...keys.filter((k) => !pinned.includes(k))]; pinned = next; menu = null; T.setPins(next).catch((e) => (error = tr('Anheften: ') + e.message)) }}><Icon name="pin" size={18} />{keys.every((k) => pinned.includes(k)) ? tr('Nicht mehr anpinnen') : tr('Oben anpinnen')}</button>
+        {#if chosenItems.some((i) => i.msgs.some((m) => m.media))}<button role="menuitem" onclick={() => { chosenItems.forEach((i) => save(i)); menu = null }}><Icon name="download" size={18} />{tr('Herunterladen')}</button>{/if}
         {#if !inTrash}
           <div class="sep"></div>
-          <button role="menuitem" onclick={() => { moving = { items: chosenItems, folders: chosenFolders }; menu = null }} disabled={!scanned}><Icon name="move" size={18} />Verschieben …</button>
-          <button role="menuitem" onclick={() => { moving = { items: chosenItems, folders: chosenFolders, copy: true }; menu = null }} disabled={!scanned}><Icon name="copy" size={18} />Kopieren nach …</button>
-          <button role="menuitem" onclick={() => { toClip(false); menu = null }}><Icon name="copy" size={18} />Kopieren<span class="kbd">{mac ? '⌘C' : 'Strg+C'}</span></button>
+          <button role="menuitem" onclick={() => { moving = { items: chosenItems, folders: chosenFolders }; menu = null }} disabled={!scanned}><Icon name="move" size={18} />{tr('Verschieben …')}</button>
+          <button role="menuitem" onclick={() => { moving = { items: chosenItems, folders: chosenFolders, copy: true }; menu = null }} disabled={!scanned}><Icon name="copy" size={18} />{tr('Kopieren nach …')}</button>
+          <button role="menuitem" onclick={() => { toClip(false); menu = null }}><Icon name="copy" size={18} />{tr('Kopieren')}<span class="kbd">{mac ? '⌘C' : tr('Strg+C')}</span></button>
           <div class="sep"></div>
         {/if}
-        <button role="menuitem" class="dangerBtn" onclick={() => { trashPicked(); menu = null }}><Icon name="trash" size={18} />{inTrash ? 'Endgültig löschen' : 'In den Papierkorb'}</button>
+        <button role="menuitem" class="dangerBtn" onclick={() => { trashPicked(); menu = null }}><Icon name="trash" size={18} />{inTrash ? tr('Endgültig löschen') : tr('In den Papierkorb')}</button>
       {:else if f}
-        {#if desk}<button role="menuitem" onclick={() => { openFolder(f.id); menu = null }}><Icon name="folder" size={18} />Öffnen</button>{/if}
-        <button role="menuitem" onclick={() => togglePin(T.pinKeyFolder(f.id))}><Icon name="pin" size={18} />{pinned.includes(T.pinKeyFolder(f.id)) ? 'Nicht mehr anheften' : 'Anheften'}</button>
+        {#if desk}<button role="menuitem" onclick={() => { openFolder(f.id); menu = null }}><Icon name="folder" size={18} />{tr('Öffnen')}</button>{/if}
+        <button role="menuitem" onclick={() => togglePin(T.pinKeyFolder(f.id))}><Icon name="pin" size={18} />{pinned.includes(T.pinKeyFolder(f.id)) ? tr('Nicht mehr anheften') : tr('Anheften')}</button>
         {#if !f.readOnly}
-          <button role="menuitem" onclick={() => { renameFolder(f); menu = null }}><Icon name="edit" size={18} />Umbenennen</button>
-          <button role="menuitem" onclick={() => { moving = { items: [], folders: [f] }; menu = null }}><Icon name="move" size={18} />Verschieben …</button>
-          <button role="menuitem" onclick={() => { moving = { items: [], folders: [f], copy: true }; menu = null }}><Icon name="copy" size={18} />Kopieren nach …</button>
+          <button role="menuitem" onclick={() => { renameFolder(f); menu = null }}><Icon name="edit" size={18} />{tr('Umbenennen')}</button>
+          <button role="menuitem" onclick={() => { moving = { items: [], folders: [f] }; menu = null }}><Icon name="move" size={18} />{tr('Verschieben …')}</button>
+          <button role="menuitem" onclick={() => { moving = { items: [], folders: [f], copy: true }; menu = null }}><Icon name="copy" size={18} />{tr('Kopieren nach …')}</button>
           <div class="sep"></div>
           <p class="mlabel">Farbe</p>
           <div class="swatches">
-            {#each T.PALETTE_NAMES as n, i}<button class="sw" style="background: {T.paletteColor(i)}" class:on={f.color === T.paletteColor(i)} onclick={() => setColor(f, i)} aria-label={n} title={n}></button>{/each}
-            <button class="sw reset" onclick={() => setColor(f, -1)} aria-label="Farbe zurücksetzen" title="Zurücksetzen"><Icon name="close" size={12} /></button>
+            {#each T.PALETTE_NAMES as n, i}<button class="sw" style="background: {T.paletteColor(i)}" class:on={f.color === T.paletteColor(i)} onclick={() => setColor(f, i)} aria-label={tr(n)} title={tr(n)}></button>{/each}
+            <button class="sw reset" onclick={() => setColor(f, -1)} aria-label={tr('Farbe zurücksetzen')} title={tr('Zurücksetzen')}><Icon name="close" size={12} /></button>
           </div>
           <div class="sep"></div>
           <button role="menuitem" onclick={() => hideFolder(f)}><Icon name="eyeOff" size={18} />Ausblenden</button>
-          <button role="menuitem" class="dangerBtn" onclick={() => trashFolderUI(f)}><Icon name="trash" size={18} />In den Papierkorb</button>
+          <button role="menuitem" class="dangerBtn" onclick={() => trashFolderUI(f)}><Icon name="trash" size={18} />{tr('In den Papierkorb')}</button>
         {/if}
       {:else if it}
-        {#if desk}<button role="menuitem" onclick={() => { open1(it); menu = null }}><Icon name="play" size={18} />Öffnen</button>{/if}
-        {#if it.msgs.some((m) => m.media)}<button role="menuitem" onclick={() => { save(it); menu = null }}><Icon name="download" size={18} />Herunterladen</button>{/if}
-        <button role="menuitem" onclick={() => { info = it; menu = null }}><Icon name="info" size={18} />Informationen</button>
+        {#if desk}<button role="menuitem" onclick={() => { open1(it); menu = null }}><Icon name="play" size={18} />{tr('Öffnen')}</button>{/if}
+        {#if it.msgs.some((m) => m.media)}<button role="menuitem" onclick={() => { save(it); menu = null }}><Icon name="download" size={18} />{tr('Herunterladen')}</button>{/if}
+        <button role="menuitem" onclick={() => { info = it; menu = null }}><Icon name="info" size={18} />{tr('Informationen')}</button>
         <div class="sep"></div>
-        {#if folders.some((f) => f.id === it.chatId)}<button role="menuitem" onclick={() => togglePin(T.pinKeyItem(it))}><Icon name="pin" size={18} />{pinned.includes(T.pinKeyItem(it)) ? 'Nicht mehr anheften' : 'Anheften'}</button>{/if}
-        {#if !folders.some((f) => f.id === it.chatId)}<button role="menuitem" onclick={() => { moving = { items: [it], folders: [], copy: true }; menu = null }} disabled={!scanned}><Icon name="copy" size={18} />In einen Ordner kopieren …</button>{/if}
+        {#if folders.some((f) => f.id === it.chatId)}<button role="menuitem" onclick={() => togglePin(T.pinKeyItem(it))}><Icon name="pin" size={18} />{pinned.includes(T.pinKeyItem(it)) ? tr('Nicht mehr anheften') : tr('Anheften')}</button>{/if}
+        {#if !folders.some((f) => f.id === it.chatId)}<button role="menuitem" onclick={() => { moving = { items: [it], folders: [], copy: true }; menu = null }} disabled={!scanned}><Icon name="copy" size={18} />{tr('In einen Ordner kopieren …')}</button>{/if}
         {#if writable(it.chatId)}
-          {#if it.kind === 'file'}<button role="menuitem" onclick={() => { rename(it); menu = null }}><Icon name="edit" size={18} />Umbenennen</button>{/if}
-          {#if it.kind === 'post'}<button role="menuitem" onclick={() => { editPostUI(it); menu = null }}><Icon name="edit" size={18} />Bearbeiten</button>{/if}
-          {#if T.canSplit(it)}<button role="menuitem" onclick={() => { splitUI(it); menu = null }}><Icon name="split" size={18} />In einzelne Einträge aufteilen</button>{/if}
-          <button role="menuitem" onclick={() => { moving = { items: [it], folders: [] }; menu = null }} disabled={!scanned}><Icon name="move" size={18} />Verschieben …</button>
-          <button role="menuitem" onclick={() => { moving = { items: [it], folders: [], copy: true }; menu = null }} disabled={!scanned}><Icon name="copy" size={18} />Kopieren nach …</button>
+          {#if it.kind === 'file'}<button role="menuitem" onclick={() => { rename(it); menu = null }}><Icon name="edit" size={18} />{tr('Umbenennen')}</button>{/if}
+          {#if it.kind === 'post'}<button role="menuitem" onclick={() => { editPostUI(it); menu = null }}><Icon name="edit" size={18} />{tr('Bearbeiten')}</button>{/if}
+          {#if T.canSplit(it)}<button role="menuitem" onclick={() => { splitUI(it); menu = null }}><Icon name="split" size={18} />{tr('In einzelne Einträge aufteilen')}</button>{/if}
+          <button role="menuitem" onclick={() => { moving = { items: [it], folders: [] }; menu = null }} disabled={!scanned}><Icon name="move" size={18} />{tr('Verschieben …')}</button>
+          <button role="menuitem" onclick={() => { moving = { items: [it], folders: [], copy: true }; menu = null }} disabled={!scanned}><Icon name="copy" size={18} />{tr('Kopieren nach …')}</button>
           <div class="sep"></div>
-          <button role="menuitem" class="dangerBtn" onclick={() => { del(it); menu = null }}><Icon name="trash" size={18} />In den Papierkorb</button>
+          <button role="menuitem" class="dangerBtn" onclick={() => { del(it); menu = null }}><Icon name="trash" size={18} />{tr('In den Papierkorb')}</button>
         {/if}
       {/if}
     </div>
@@ -1346,29 +1348,29 @@
   {#if info}
     {@const m = mediaOf(info)}
     <div class="menuBg" role="presentation" onclick={() => (info = null)}></div>
-    <div class="hint infoBox" role="dialog" aria-label="Informationen">
+    <div class="hint infoBox" role="dialog" aria-label={tr('Informationen')}>
       <strong>{info.title}</strong>
       <dl>
-        <dt>Art</dt><dd>{kindOf(info)}{info.mime ? ` (${info.mime})` : ''}</dd>
-        {#if info.size}<dt>Größe</dt><dd>{T.fmtSize(info.size)} ({info.size.toLocaleString('de')} Byte)</dd>{/if}
-        {#if lenOf(info)}<dt>{lenOf(info).includes(':') ? 'Länge' : 'Bildgröße'}</dt><dd>{lenOf(info)}</dd>{/if}
-        <dt>Datum</dt><dd>{info.date.toLocaleString('de', { dateStyle: 'full', timeStyle: 'short' })}</dd>
-        <dt>Ordner</dt><dd>{folderTitle(info.chatId) || current?.title}</dd>
+        <dt>{tr('Art')}</dt><dd>{kindOf(info)}{info.mime ? ` (${info.mime})` : ''}</dd>
+        {#if info.size}<dt>{tr('Größe')}</dt><dd>{T.fmtSize(info.size)} ({info.size.toLocaleString(loc)} Byte)</dd>{/if}
+        {#if lenOf(info)}<dt>{lenOf(info).includes(':') ? tr('Länge') : tr('Bildgröße')}</dt><dd>{lenOf(info)}</dd>{/if}
+        <dt>{tr('Datum')}</dt><dd>{info.date.toLocaleString(loc, { dateStyle: 'full', timeStyle: 'short' })}</dd>
+        <dt>{tr('Ordner')}</dt><dd>{folderTitle(info.chatId) || current?.title}</dd>
         {#if info.fileName && info.fileName !== info.title}<dt>Dateiname</dt><dd>{info.fileName}</dd>{/if}
-        {#if info.kind === 'post'}<dt>Inhalt</dt><dd>{info.msgs.length} {info.msgs.length === 1 ? 'Nachricht' : 'Nachrichten'}</dd>{/if}
+        {#if info.kind === 'post'}<dt>Inhalt</dt><dd>{info.msgs.length} {info.msgs.length === 1 ? tr('Nachricht') : 'Nachrichten'}</dd>{/if}
         {#if m?.performer || m?.title}<dt>Titel</dt><dd>{[m.performer, m.title].filter(Boolean).join(' – ')}</dd>{/if}
       </dl>
-      <button class="btn" onclick={() => (info = null)}>Schließen</button>
+      <button class="btn" onclick={() => (info = null)}>{tr('Schließen')}</button>
     </div>
   {/if}
   {#if installHint}
     <div class="menuBg" role="presentation" onclick={() => (installHint = false)}></div>
-    <div class="hint" role="dialog" aria-label="Als App installieren">
-      <strong>Telefiles auf den Home-Bildschirm</strong>
+    <div class="hint" role="dialog" aria-label={tr('Als App installieren')}>
+      <strong>{tr('Telefiles auf den Home-Bildschirm')}</strong>
       <ol>
-        <li>In <b>Safari</b> unten (iPad: oben) auf <b>Teilen</b> tippen – das Quadrat mit dem Pfeil.</li>
-        <li><b>Zum Home-Bildschirm</b> wählen (evtl. etwas nach unten scrollen).</li>
-        <li>Rechts oben <b>Hinzufügen</b>.</li>
+        <li>{@html tr('In <b>Safari</b> unten (iPad: oben) auf <b>Teilen</b> tippen – das Quadrat mit dem Pfeil.')}</li>
+        <li>{@html tr('<b>Zum Home-Bildschirm</b> wählen (evtl. etwas nach unten scrollen).')}</li>
+        <li>{@html tr('Rechts oben <b>Hinzufügen</b>.')}</li>
       </ol>
       <button class="btn" onclick={() => (installHint = false)}>Verstanden</button>
     </div>
@@ -1579,6 +1581,11 @@
   .appMenu .amHead img { border-radius: 5px; }
   .appMenu .statsOpt { margin: 4px 10px; font-size: 12px; }
   .appMenu .sep { height: 1px; background: var(--line); margin: 4px 0; }
+  .appMenu .langOpt { display: flex; align-items: center; gap: 10px; padding: 6px 10px; font-size: 14px; color: var(--muted2); }
+  .appMenu .langOpt span { flex: 1; }
+  .appMenu .langOpt button { all: unset; cursor: pointer; font-size: 12px; padding: 3px 8px; border-radius: 6px; color: var(--muted); }
+  .appMenu .langOpt button:hover { background: var(--hover); }
+  .appMenu .langOpt button.on { background: var(--hover); color: var(--fg); font-weight: 600; }
   .app.split main { margin-right: 0; }
   .splitter { position: relative; align-self: stretch; width: 12px; cursor: col-resize; z-index: 6; touch-action: none; }
   .splitter::after { content: ''; position: absolute; left: 4px; top: 50%; width: 4px; height: 40px; margin-top: -20px; border-radius: 2px; background: var(--line); transition: background .15s; }
