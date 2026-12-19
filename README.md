@@ -2,107 +2,109 @@
 
 # 📁 Telefiles
 
-**Deine Telegram-Kanäle als Ordner – ein Dateimanager mit unbegrenztem Speicher.**
+**Your Telegram channels as folders – a file manager with unlimited storage.**
 
-Fotos, Videos, Musik, PDFs und Notizen liegen in deinem eigenen Telegram-Konto.
-Telefiles macht daraus Ordner, Unterordner und eine Suche, wie du sie von deinem Computer kennst – im Browser, auf Android und auf dem Mac.
+Photos, videos, music, PDFs and notes live in your own Telegram account.
+Telefiles turns them into folders, subfolders and a search, just like on your computer – in the browser, on Android and on the Mac.
 
-[**Web-App öffnen**](https://telefiles.franknekko.workers.dev) · [**Android-App laden**](../../releases/latest) · [Funktionen](#funktionen) · [Selbst bauen](#selbst-bauen)
+[**Open the web app**](https://telefiles.franknekko.workers.dev) · [**Get the Android app**](../../releases/latest) · [Features](#features) · [Build it yourself](#build-it-yourself) · 🇩🇪 [Deutsch](README.de.md)
 
 <br>
 
-<img src="docs/web.png" alt="Telefiles im Browser: links die Ordnerliste, rechts ein zweiter Ordner in der Galerie-Ansicht" width="100%">
+<img src="docs/web.png" alt="Telefiles in the browser: the folder list on the left, a second folder in gallery view on the right" width="100%">
 
 </div>
 
-## Warum Telefiles?
+## Why Telefiles?
 
-- **Unbegrenzter Speicher.** Telegram speichert deine Dateien kostenlos und ohne Limit – Telefiles gibt ihnen Ordnung.
-- **Überall dieselben Ordner.** Was du am Computer ablegst, ist sofort auf dem Handy da – und umgekehrt.
-- **Nichts dazwischen.** Du meldest dich direkt bei Telegram an. Deine Dateien gehen nie über einen fremden Server.
-- **Fühlt sich an wie ein Dateimanager**, nicht wie ein Chat: Ordner, Drag & Drop, Spalten, Galerie, Papierkorb.
+- **Unlimited storage.** Telegram stores your files for free with no limit – Telefiles brings order to them.
+- **The same folders everywhere.** What you put away on your computer is on your phone right away – and the other way round.
+- **Nothing in between.** You sign in directly with Telegram. Your files never pass through anyone else's server.
+- **Feels like a file manager**, not like a chat: folders, drag & drop, columns, gallery, trash.
 
 <div align="center">
-<img src="docs/android.png" alt="Telefiles auf dem Handy: Ordner, Kanäle-Feed und Chats mit Audio-Player" width="100%">
+<img src="docs/android.png" alt="Telefiles on the phone: folders, the channels feed and chats with the audio player" width="100%">
 </div>
 
-## Funktionen
+## Features
 
-### 📂 Dateien und Ordner
-- Jeder eigene Telegram-Kanal ist ein **Ordner** – mit beliebig tiefen **Unterordnern**
-- **Drag & Drop** überall: Dateien vom Computer hochladen, zwischen Ordnern verschieben, sogar in Chats
-- **Zwei Ordner nebeneinander**, auf dem Handy als zwei Seiten zum Hin- und Herwechseln
-- Ansichten **Liste, kompakt und Galerie**, sortierbare Spalten (Name, Datum, Größe, Art), Filter nach Dateityp
-- **Sofortsuche** über alle Ordner – findet Dateien, Posts und Ordnernamen in Millisekunden
-- Mehrfachauswahl mit ⌘/Strg und Shift, auf dem Handy durch langes Drücken
-- Ordner **anheften** und **ausblenden**
-- **Papierkorb**: Gelöschtes bleibt 30 Tage und lässt sich wiederherstellen
+### 📂 Files and folders
+- Each of your own Telegram channels is a **folder** – with **subfolders** as deep as you like
+- **Drag & drop** everywhere: upload from your computer, move between folders, even into chats
+- **Two folders side by side**; on the phone, two pages to switch between
+- **List, compact and gallery** views, sortable columns (name, date, size, kind), filters by file type
+- **Instant search** across all folders – finds files, posts and folder names in milliseconds
+- Multi-select with ⌘/Ctrl and Shift; on the phone, by long-pressing
+- **Pin** and **hide** folders
+- **Trash**: deleted items stay for 30 days and can be restored
 
-### ▶️ Ansehen und Abspielen
-- **Videos streamen sofort** – kein Warten auf den Download, auch bei mehreren Gigabyte
-- **Audio-Player** mit Wellenform, der weiterspielt, während du durch Ordner gehst
-- Posts lesen sich wie eine **Zeitungsseite**: Text links, Bild oder Video rechts
-- Vorschau mit der **Leertaste**, Vollbild per Doppelklick
-- In **ZIP-Archive hineinschauen** und einzelne Dateien daraus laden
+### ▶️ View and play
+- **Videos stream instantly** – no waiting for the download, even with several gigabytes
+- **Audio player** with waveform that keeps playing while you browse folders
+- Posts read like a **newspaper page**: text on the left, picture or video on the right
+- Quick look with the **space bar**, full screen with a double click
+- **Look inside ZIP archives** and download single files from them
 
 <div align="center">
-<img src="docs/post.png" alt="Ein Post in der Leseansicht: Überschrift, Text links, Video rechts" width="100%">
+<img src="docs/post.png" alt="A post in reading view: headline, text on the left, video on the right" width="100%">
 </div>
 
 ### ✏️ Posts
-- Posts **bearbeiten** – Formatierung bleibt erhalten
-- Mehrere Einträge zu **einem Post zusammenfügen** oder einen Post wieder **in einzelne Dateien aufteilen**
-- Notizen und Links als eigene Posts
+- **Edit** posts – formatting is kept
+- **Merge** several entries into one post, or **split** a post into single files again
+- Notes and links as posts of their own
 
-### 💬 Kanäle und Chats
-- Alle Kanäle, denen du folgst, als **ein Feed** – zuerst das Ungelesene
-- **Chats** mit Nachrichten, Reaktionen und Stickern – und den Dateien eines Chats in derselben Ordneransicht
-- Archivierte Chats getrennt im Menü
-- Automatische **Übersetzung** von Posts in deine Sprache (Android)
+### 💬 Channels and chats
+- All channels you follow as **one feed** – unread first
+- **Chats** with messages, reactions and stickers – and a chat's files in the same folder view
+- Archived chats kept separately in the menu
+- Automatic **translation** of posts into your language (Android)
 
-### 🤝 Teilen und zusammenarbeiten
-- Ordner mit anderen **teilen**
-- **Wer ist da?** – sieh, wer gerade im geteilten Ordner ist (Android)
-- **Direktübertragung** zwischen deinen Geräten, wie ein Torrent (Android, Mac)
-- **Gemeinsam schreiben**: eine Textdatei live mit anderen bearbeiten (Android, Mac)
+### 🤝 Share and work together
+- **Share** folders with others
+- **Who's here?** – see who is in a shared folder right now (Android)
+- **Direct transfer** between your devices, like a torrent (Android, Mac)
+- **Write together**: edit a text file live with others (Android, Mac)
 
-### 📱 Nur auf Android
-- **Offline verfügbar**: ausgewählte Ordner bleiben fest auf dem Handy
-- **Ordner synchronisieren**: ein Handy-Ordner wie „Download“ landet automatisch in Telegram
-- **Große Dateien** über 2 GB: Videos verkleinern oder in ZIP-Teile aufteilen
-- **Aus dem Web**: Links von YouTube, Instagram, TikTok und anderen Seiten als Datei speichern – auf Wunsch nur der Ton, wie ein Podcast
-- **YouTube-Feed** ohne Konto und ohne Werbung
-- **ZIP-Optimierer**: große Archive neu packen, damit man hineinschauen kann
-- **Automatische Updates** direkt von GitHub
+### 📱 Android only
+- **Available offline**: chosen folders stay on the phone for good
+- **Sync folders**: a phone folder such as "Download" goes to Telegram automatically
+- **Big files** over 2 GB: make videos smaller or split them into ZIP parts
+- **From the web**: save links from YouTube, Instagram, TikTok and other sites as files – just the sound if you like, as a podcast
+- **YouTube feed** without an account and without ads
+- **ZIP optimizer**: repack big archives so you can look inside
+- **Automatic updates** straight from GitHub
 
-### 🔄 Überall gleich
-Einstellungen, angeheftete und ausgeblendete Ordner und der Suchindex liegen in einem privaten Kanal in deinem Konto – so sind sie auf allen deinen Geräten gleich.
+### 🔄 The same everywhere
+Settings, pinned and hidden folders and the search index live in a private channel in your account – so they are the same on all your devices.
 
 ## Apps
 
-| Ordner | App | Technik | Stand |
+| Folder | App | Built with | State |
 | --- | --- | --- | --- |
-| [`web/`](web) | Web-App (läuft in jedem Browser, auch auf dem Handy) | Svelte 5, Vite, [mtcute](https://github.com/mtcute/mtcute), Cloudflare Worker | aktiv |
-| [`android/`](android) | Android-App | Kotlin, Jetpack Compose, [TDLib](https://github.com/tdlib/td) | aktiv |
-| [`mac/`](mac) | macOS-App | SwiftUI, TDLib | pausiert |
+| [`web/`](web) | Web app (any browser, phones too) | Svelte 5, Vite, [mtcute](https://github.com/mtcute/mtcute), Cloudflare Worker | active |
+| [`android/`](android) | Android app | Kotlin, Jetpack Compose, [TDLib](https://github.com/tdlib/td) | active |
+| [`mac/`](mac) | macOS app | SwiftUI, TDLib | paused |
+
+The app speaks **German** for now; **English** is on its way.
 
 ## Download
 
-- **Web:** einfach öffnen – <https://telefiles.franknekko.workers.dev>
-- **Android:** die neueste APK unter [**Releases**](../../releases/latest) laden und installieren. Danach meldet die App neue Versionen selbst.
+- **Web:** just open <https://telefiles.franknekko.workers.dev>
+- **Android:** get the newest APK from [**Releases**](../../releases/latest) and install it. After that, the app tells you about new versions itself.
 
-## Datenschutz
+## Privacy
 
-- Die Anmeldung (Telefonnummer, Code, Passwort) geht **direkt vom Gerät zu Telegram**.
-- Dateien und Nachrichten laufen **nur zwischen deinem Gerät und Telegram**.
-- Die Web-App sendet eine **anonyme Nutzungsstatistik** und Fehlermeldungen – nie Dateien, Ordnernamen, Nachrichten, Kontakte, Nummer oder Name. Sie lässt sich im Menü ausschalten.
+- Signing in (phone number, code, password) goes **straight from your device to Telegram**.
+- Files and messages travel **only between your device and Telegram**.
+- The web app sends **anonymous usage statistics** and error reports – never files, folder names, messages, contacts, your number or your name. You can turn them off in the menu.
 
-## Selbst bauen
+## Build it yourself
 
-Du brauchst eine eigene Telegram API-ID und einen API-Hash von <https://my.telegram.org>.
+You need your own Telegram API ID and API hash from <https://my.telegram.org>.
 
-- **Web:** `VITE_API_ID=…` und `VITE_API_HASH=…` in `web/.env.local` eintragen, dann in `web/`: `npm install && npm run dev`
-- **Android:** JDK 17, dann in `android/`: `./gradlew assembleRelease`. Die App fragt beim ersten Start nach API-ID und Hash.
-- **Mac:** TDLib über Homebrew (`brew install tdlib`), dann in `mac/`: `./build.sh`
+- **Web:** put `VITE_API_ID=…` and `VITE_API_HASH=…` into `web/.env.local`, then in `web/`: `npm install && npm run dev`
+- **Android:** JDK 17, then in `android/`: `./gradlew assembleRelease`. The app asks for the API ID and hash at the first start.
+- **Mac:** TDLib from Homebrew (`brew install tdlib`), then in `mac/`: `./build.sh`
 
-<sub>Die Bilder oben sind Mockups mit erfundenen Beispieldaten (Quelle in [`docs/mockups`](docs/mockups)).</sub>
+<sub>The pictures above are mockups with made-up sample data (source in [`docs/mockups`](docs/mockups)).</sub>
